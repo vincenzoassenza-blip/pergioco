@@ -17,6 +17,7 @@ function ptApply(ed){const card=V.querySelector('.card');if(!card||!$('#save')||
  const sec=document.createElement('div');sec.className='ptsec';h2.after(sec);
  const lm=lab(card,'Modalità'),mode=$('#mode'),hint=mode&&mode.nextElementSibling,coop=$('#coop');
  if(mode){if(lm)lm.classList.add('sr');sec.append(...[lm,mode].filter(Boolean));if(hint&&hint.classList.contains('hint')){hint.textContent='ⓘ Cooperativa: si vince o si perde tutti insieme.';sec.append(hint)}}
+ const scbox=$('#scbox');if(scbox)sec.append(scbox);
  if(coop)sec.append(coop);if(lS)lS.remove();if(lG){lG.classList.add('sr');sec.append(lG)}if(pl)sec.append(pl);
  // 6 — pulsanti affiancati; l'ospite si scrive in un riquadro che si apre con «+ Ospite»
  const bt=document.createElement('div');bt.className='ptbtns';sec.append(bt);if(pk){pk.removeAttribute('style');bt.append(pk)}
@@ -35,11 +36,16 @@ function ptApply(ed){const card=V.querySelector('.card');if(!card||!$('#save')||
    const p=d.querySelector('.ps');if(p){p.addEventListener('input',upd)}
    d.addEventListener('click',e=>{if(e.target.closest('input,button'))return;const p=d.querySelector('.ps');if(p&&!p.hidden){p.focus();p.select&&p.select()}})});
   upd()};
- const upd=()=>{const comp=!(mode&&mode.querySelector('[data-m="1"].on'));const ps=[...pl.querySelectorAll('.ps')];const nums=ps.map(p=>p.value.trim()===''||isNaN(+p.value.replace(',','.'))?null:+p.value.replace(',','.'));
+ const wlOn=()=>!!($('#scbox')&&!$('#scbox').hidden&&$('#scmode [data-sc="winloss"].on'));
+ const h2tit=()=>{const sp=h2.querySelector('span:last-child');if(sp)sp.textContent=wlOn()?'Giocatori e esito':'Giocatori e punti'};
+ const upd=()=>{h2tit();const comp=!(mode&&mode.querySelector('[data-m="1"].on'));const wl=wlOn();
+  if(wl){pl.querySelectorAll('.prow').forEach(d=>{const t=d.querySelector('.pttr');if(t)t.textContent=d.querySelector('.ptres [data-w="1"].on')?'🏆':'';const p=d.querySelector('.ps');if(p)p.classList.remove('ptv')});pl.classList.remove('ptcoop');const w=$('#ptw');if(w)w.hidden=true;return}
+  const ps=[...pl.querySelectorAll('.ps')];const nums=ps.map(p=>p.value.trim()===''||isNaN(+p.value.replace(',','.'))?null:+p.value.replace(',','.'));
   const mx=Math.max(...nums.filter(x=>x!=null));ps.forEach((p,i)=>{p.classList.toggle('ptv',nums[i]!=null);const t=p.closest('.prow').querySelector('.pttr');if(t)t.textContent=comp&&nums.filter(x=>x!=null).length>1&&nums[i]===mx?'🏆':''});
   pl.classList.toggle('ptcoop',!comp);const miss=nums.filter(x=>x==null).length,w=$('#ptw');
   if(w){const on=comp&&ps.length>1&&miss>0&&miss<ps.length;w.hidden=!on;if(on)w.textContent=`⚠️ Punti mancanti per ${miss} giocator${miss==1?'e':'i'}: puoi salvare lo stesso`}};
- new MutationObserver(rows).observe(pl,{childList:true});if(mode)mode.addEventListener('click',()=>setTimeout(upd,0));rows();
+ new MutationObserver(rows).observe(pl,{childList:true});if(mode)mode.addEventListener('click',()=>setTimeout(upd,0));
+ const scmode=$('#scmode');if(scmode)scmode.addEventListener('click',()=>setTimeout(upd,0));rows();
  // 7 — Altro, data, avviso
  const al=$('#uxaltro'),sv=$('#save');if(al){const sm=al.querySelector('summary');const lbl=()=>{sm.textContent='Altro (durata, nota)'};lbl();
   const dt=document.createElement('button');dt.type='button';dt.id='ptdate';dt.className='ptdate';al.after(dt);

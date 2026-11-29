@@ -5,7 +5,8 @@ const root=path.join(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 let n=0,ok=0;const chk=(c,m,x)=>{n++;if(c)ok++;else console.error('FAIL',m,x??'')}
 
-chk(APP_VERSION==='41.21'&&swCache()&&hasAsset('app.js')&&hasAsset('privacy.js')&&hasAsset('styles.css'),'APP_VERSION 41.21 e cache SW allineata');
+const verOk=v=>{const m=String(v).match(/^41\.(\d+)/);return m&&+m[1]>=21};
+chk(verOk(APP_VERSION)&&swCache()&&hasAsset('app.js')&&hasAsset('privacy.js')&&hasAsset('styles.css'),'APP_VERSION 41.21+ e cache SW allineata');
 
 const app=read('app.js'),priv=read('privacy.js'),gio=read('giochi.js'),ev=read('eventi.js'),tt=read('tavoli-tipi.js'),so=read('sondaggi.js'),xp=read('xp.js'),css=read('styles.css'),br=read('brand.js'),sql=read('supabase/migrate-v41.21.sql'),al=read('altro.js');
 

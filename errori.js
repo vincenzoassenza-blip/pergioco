@@ -73,6 +73,7 @@ function errSpiega(e,area){const C=errCtx();if(!area||area==='APP')area=C.area||
  const dove=C.schermo?`nella schermata ${C.schermo}`:`(${ERR_AREE[area]||'app'})`;
  return{code:c,msg:`Qualcosa non ha funzionato ${dove}. Riprova; se succede ancora chiudi e riapri l'app e avvisa lo staff con il codice.`}}
 // mostra l'errore all'utente; prefisso opzionale (es. "Salvataggio non riuscito")
-function toastErr(e,area,prefisso){let {code,msg}=errSpiega(e,area);if(area==='COPPA'&&typeof TXT!=='undefined')msg=TXT.cp(msg);toast(`⚠️ ${prefisso&&!/^Non sono riuscito/.test(msg)?prefisso+': ':''}${msg} [${code}]`,true);return code}
+function errStaffDettaglio(e){if(typeof adminMode!=='function'||!adminMode())return '';const raw=errPulisci(errTesto(e).replace(/^.*?ERROR:\s*/,'').trim());return raw?` Dettaglio tecnico (solo staff): ${raw.slice(0,220)}`:''}
+function toastErr(e,area,prefisso){let {code,msg}=errSpiega(e,area);if(area==='COPPA'&&typeof TXT!=='undefined')msg=TXT.cp(msg);msg+=errStaffDettaglio(e);toast(`⚠️ ${prefisso&&!/^Non sono riuscito/.test(msg)?prefisso+': ':''}${msg} [${code}]`,true);return code}
 // messaggio di validazione con codice fisso (non viene loggato: è un errore di compilazione)
 function toastVal(msg,code){toast(`✋ ${msg}${code?' ['+code+']':''}`)}

@@ -432,6 +432,11 @@ details[open]>summary::after{content:'▾'}
 .pt .ptdate{display:inline-block;width:auto;background:color-mix(in srgb,var(--b2) 12%,#fff);color:var(--b);border:0;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;margin:4px 0 10px;min-height:36px}
 .pt .ptw{background:color-mix(in srgb,var(--a) 18%,#fff);border:1px solid var(--a);color:var(--t);border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:10px}
 .pt .ptw[hidden]{display:none}
+.pt #scbox{margin:0 0 8px}
+.pt .prow.ptwl{flex-wrap:wrap;cursor:default}
+.pt .prow.ptwl .ptres{flex:1 1 100%;order:3;margin:4px 0 2px;justify-content:stretch}
+.pt .prow.ptwl .ptres button{flex:1;width:auto;min-height:40px;font-weight:700}
+.pt .prow.ptwl>button.s{order:2}
 /* Sfida equilibrata ben visibile (solo in Partita) */
 #eqo.eqc{background:color-mix(in srgb,var(--a) 18%,#fff);border-color:var(--a);box-shadow:0 2px 8px color-mix(in srgb,var(--a) 30%,transparent)}
 #eqo .eqgo{background:var(--b)}

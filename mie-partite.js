@@ -62,7 +62,9 @@ function esitoMine(p,me){
     return '';
   }
   if(p.coop)return p.groupWin?T.vittoria:T.sconfitta;
-  return me.winner?T.vittoria:'';
+  if(me.winner)return T.vittoria;
+  if(p.scoring==='winloss')return T.sconfitta;
+  return '';
 }
 function playerLabel(x,ms){
   if(x.memberId){const m=(ms||[]).find(y=>y.id===x.memberId);return m?(typeof memberName==='function'?memberName(m):(m.nome||'Socio')):'Socio'}
