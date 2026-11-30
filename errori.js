@@ -26,7 +26,7 @@ const ERR_TIPI=[
 
 // —— contesto: schermata attuale e ultima azione dell'utente ——
 const ERR_SCHERMI={ludoteca:['Giochi','GIOCO'],nuova:['Nuova partita','PARTITA'],record:['Record','STAT'],giocatori:['Soci','SOCI'],serata:['Serata','EVENTO'],eventi:['Eventi','EVENTO'],
- altro:['Gestione','SOCI'],stats:['Statistiche','STAT'],profilo:['Profilo','PROF'],desideri:['Lista desideri','DES'],coppa:['Coppa Antero','COPPA'],libri:['Registro soci e volontari','LIBRI'],wrapped:['Wrapped','WRAP']};
+ altro:['Gestione','SOCI'],stats:['Statistiche','STAT'],profilo:['Profilo','PROF'],partita:['Dettaglio partita','PARTITA'],miepartite:['Le mie partite','PARTITA'],desideri:['Lista desideri','DES'],coppa:['Coppa Antero','COPPA'],libri:['Registro soci e volontari','LIBRI'],wrapped:['Wrapped','WRAP']};
 // id del pulsante (eventualmente "schermata#id") -> [area, cosa stavi facendo, è un modulo con dati inseriti?]
 const ERR_AZIONI={save:['PARTITA','salvare la partita',1],'nuova#ga':['PARTITA','aggiungere un ospite',0],pko:['PARTITA','confermare i giocatori',0],
  'ludoteca#ga':['GIOCO','aggiungere il gioco',1],gbq:['BGG','cercare il gioco su BGG',0],

@@ -961,3 +961,11 @@ body.priv-lock nav,body.priv-lock header{pointer-events:none;opacity:.45}
 .prow.ptm .tmassign button{flex:1;min-width:2.2em;font-weight:700}
 .prow.ptm>button.s{order:2}
 .pt #teambox{margin:0 0 8px}
+
+/* v41.22.3 — dettaglio partita */
+.rec.pclick,.pclick,.mpbox .mprow{cursor:pointer}
+.pdd .mpdl{margin:2px 0}
+.pdd .pdesito,.pdd .pdtms{flex:1;min-width:0;overflow-wrap:anywhere}
+.pdd .tmout{margin:2px 0}
+.pdd .mpnames{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.pdd .mpn{overflow-wrap:anywhere}

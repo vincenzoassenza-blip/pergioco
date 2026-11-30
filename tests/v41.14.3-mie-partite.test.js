@@ -97,22 +97,19 @@ const seed=async(p,opt={})=>{
     await c.close();
   }
 
-  // 2) riga intera ▸/▾ con dettagli; punteggio degli altri non esposto
+  // 2) riga intera apre il dettaglio partita
   {
     const{c,p}=await ctx();
     await seed(p,{});
     await p.evaluate(async()=>{window._pv=null;await views.miepartite()});await W(700);
     const first=p.locator('.mpbox .mprow').first();
-    await first.click();await W(200);
-    chk(await first.evaluate(el=>el.getAttribute('aria-expanded')==='true'&&el.querySelector('.ar').textContent==='▾'),'riga aperta ▾');
-    const det=await p.locator('.mpdet').first().innerText();
-    chk(/Catan|Azul/.test(det)&&/EXP/.test(det)&&/Giocatori/.test(det)&&/Punteggio|tu/.test(det),'dettagli: gioco, EXP, giocatori');
-    chk(!/999/.test(det),'niente punteggio 999 di un altro socio nelle prime righe (è della sessione GDR più in basso)');
-    // punteggio di Giulia sulla prima partita board (i=0, score 20)
-    chk(!/ · 20\b/.test(det)&&/Vincenzo|tu/.test(det),'punteggio degli altri assente, c\'è il mio nome (tu)');
+    await first.click();await W(700);
+    const det=await p.evaluate(()=>({hash:location.hash,cur:window._cur,txt:(document.querySelector('.pdd')||document.getElementById('view')).innerText}));
+    chk(det.cur==='partita'&&/^#partita\//.test(det.hash),'apre #partita/<id> '+det.hash);
+    chk(/Catan|Azul/.test(det.txt)&&/Giocatori/.test(det.txt)&&/Vincenzo|tu/.test(det.txt),'dettagli: gioco, giocatori, il mio nome');
+    chk(/Modalità/.test(det.txt),'mostra la modalità');
+    chk(!/@/.test(det.txt)&&!/socio@example/.test(det.txt),'nessuna email nel dettaglio');
     await p.screenshot({path:path.join(OUT,'03-dettaglio-aperti.png')});
-    await first.click();await W(150);
-    chk(await first.evaluate(el=>el.getAttribute('aria-expanded')==='false'&&el.querySelector('.ar').textContent==='▸'),'richiude ▸');
     await c.close();
   }
 
@@ -123,10 +120,12 @@ const seed=async(p,opt={})=>{
     await p.evaluate(async()=>{window._pv=null;await views.miepartite()});await W(700);
     await p.selectOption('#mptipo','gdr');await W(400);
     chk(await p.evaluate(()=>document.querySelectorAll('.mpbox .mprow').length===1&&/Dungeons/.test(document.querySelector('.mprow').innerText)),'filtro Tipo: solo la sessione GDR');
-    await p.locator('.mprow').click();await W(200);
-    const g=await p.locator('.mpdet').innerText();
-    chk(/Rovine di Shadowfell/.test(g)&&/Campagna/.test(g)&&/Dungeon Master/.test(g)&&/In corso/.test(g)&&/Lunga sessione/.test(g),'dettaglio GDR: avventura, sessione, personaggio, esito, note');
-    chk(!/999/.test(g),'punteggio di Thorn (999) non esposto');
+    await p.locator('.mprow').click();await W(700);
+    const g=await p.evaluate(()=>({hash:location.hash,txt:(document.querySelector('.pdd')||document.getElementById('view')).innerText}));
+    chk(/^#partita\/gdr1/.test(g.hash),'apre il dettaglio della sessione GDR '+g.hash);
+    chk(/Rovine di Shadowfell/.test(g.txt)&&/Campagna/.test(g.txt)&&/Dungeon Master/.test(g.txt)&&/In corso/.test(g.txt)&&/Lunga sessione/.test(g.txt),'dettaglio GDR: avventura, sessione, personaggio, esito, note');
+    chk(!/999/.test(g.txt),'punteggio di Thorn (999) non esposto');
+    await p.evaluate(async()=>{window._pv=null;await views.miepartite()});await W(500);
     await p.screenshot({path:path.join(OUT,'04-filtro-gdr-dettaglio.png')});
     await p.selectOption('#mptipo','all');await W(200);
     await p.selectOption('#mpper','y');await W(300);

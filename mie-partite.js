@@ -14,7 +14,7 @@ const stopA=e=>e.stopPropagation();
 const aGame=(id,name)=>{if(!id)return el('span',null,name||'');const a=el('a','gl',name);a.href='#gioco/'+encodeURIComponent(id);a.dataset.gid=id;a.addEventListener('click',stopA);return a};
 const aMember=(id,name)=>{if(!id)return el('span',null,name||'');const a=el('a','pv',name);a.href='#profilo/'+encodeURIComponent(id);a.dataset.pv=id;a.addEventListener('click',stopA);return a};
 const aEve=(d,name)=>{const day=String(d||'').slice(0,10);if(!(typeof isoOk==='function'?isoOk(day):/^\d{4}-\d{2}-\d{2}$/.test(day)))return el('span',null,name||'');const a=el('a','el',name||day);a.href='#serata/'+day;a.dataset.eve=day;a.addEventListener('click',stopA);return a};
-const keyAct=(r,f)=>{r.tabIndex=0;r.setAttribute('role','button');r.onclick=e=>{if(e.target.closest('a'))return;f()};r.onkeydown=e=>{if(e.target.closest('a'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}};
+const keyAct=(r,f)=>{r.tabIndex=0;r.setAttribute('role','button');r.onclick=e=>{if(e.target.closest('a'))return;e.stopPropagation();f()};r.onkeydown=e=>{if(e.target.closest('a'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}};
 
 function periodRange(k,today){
   const t=today||((typeof romeToday==='function')?romeEveningDate():new Date().toISOString().slice(0,10));
@@ -190,11 +190,9 @@ async function draw(){
     const xp=playXp(p,me.id,allAsc);chips.append(el('span','pfc y','+'+xp.total+' EXP'));
     t.append(chips);row.append(t);
     const ar=el('span','ar','▸');ar.setAttribute('aria-hidden','true');row.append(ar);
-    const det=el('div','mpdet');det.hidden=true;
-    row.setAttribute('aria-expanded','false');
-    const tog=()=>{const op=det.hidden;if(op&&!det.dataset.ready){renderDetails(det,p,gs,ms,me.id,allAsc);det.dataset.ready='1'}det.hidden=!op;ar.textContent=op?'▾':'▸';row.setAttribute('aria-expanded',String(op))};
-    keyAct(row,tog);
-    box.append(row,det);
+    if(p.id)row.dataset.pid=p.id;
+    keyAct(row,()=>typeof openPlay==='function'?openPlay(p.id):null);
+    box.append(row);
   });
   if(list.length>shown.length){
     const more=el('button','more','');more.type='button';

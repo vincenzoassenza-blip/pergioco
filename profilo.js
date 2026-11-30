@@ -12,7 +12,7 @@ const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=
 const chip=(txt,k)=>el('span','pfc'+(k?' '+k:''),txt);
 const short=s=>String(s||'').replace(' '+Y,'').trim();
 const arrow=()=>{const a=el('span','ar','▸');a.setAttribute('aria-hidden','true');return a};
-const keyAct=(r,f)=>{r.tabIndex=0;r.setAttribute('role','button');r.onclick=f;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}};
+const keyAct=(r,f)=>{r.tabIndex=0;r.setAttribute('role','button');r.onclick=e=>{e.stopPropagation();f(e)};r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f(e)}}};
 // riga elenco: icona, testo (nome + chip), valore opzionale, ▸; tutta la riga è cliccabile
 function row(ic,name,chips,val,act,data){const r=el('div','lr');if(data)for(const k in data)r.dataset[k]=data[k];r.append(el('span','ic',ic));const t=el('span','t');t.append(el('b',null,name));
  if(chips&&chips.length){const c=el('span','pfcs');c.append(...chips);t.append(c)}r.append(t);if(val!=null)r.append(el('b','v',val));r.append(arrow());
@@ -80,7 +80,7 @@ function hist(V){const c=cardOf(V,'🕑');if(!c||c.dataset.p413)return;c.dataset
  const rs=[...c.querySelectorAll(':scope>.rec')],lst=[];rs.forEach(r=>{const a=r.querySelector('[data-gid]'),nm=(a||r.querySelector('span')).textContent.trim(),pr=(r.querySelector('.prd')||{}).textContent||'';
   const [d,day,pt]=pr.split(' · ').map(s=>s.trim()),win=(r.querySelector('.win')||{}).textContent.trim();
   const cs=[chip(`📅 ${day?day.slice(0,3).toLowerCase()+' ':''}${short(d)}`)];if(pt)cs.push(chip(pt,'y'));if(/🏆/.test(win))cs.push(chip(T.vinta,'g'));else if(win)cs.push(chip(win.toLowerCase()));
-  const x=row('🎲',nm,cs,null,null,a?{gid:a.dataset.gid}:null);r.replaceWith(x);lst.push(x)});more(c,T.tutteP,lst.length,lst.slice(PREP))}
+  const pid=r.dataset.pid;const x=row('🎲',nm,cs,null,pid&&typeof openPlay==='function'?()=>openPlay(pid):null,pid?{pid}: (a?{gid:a.dataset.gid}:null));r.replaceWith(x);lst.push(x)});more(c,T.tutteP,lst.length,lst.slice(PREP))}
 
 function apply(V,ctx){if(!V.querySelector('.card.prof'))return;V.classList.add('pf');hero(V);badges(V);mates(V);hist(V);stats(V,ctx);
  // «Giochi più giocati» è un doppione di «I miei giochi» quando ci sono le statistiche complete
