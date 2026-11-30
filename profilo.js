@@ -21,6 +21,12 @@ function row(ic,name,chips,val,act,data){const r=el('div','lr');if(data)for(cons
 function more(card,label,n,items){if(items.length<=0)return;const b=el('button','more');b.type='button';const l=el('span',null,`${label} (${n})`),a=arrow();b.append(l,a);b.setAttribute('aria-expanded','false');
  b.onclick=()=>{const op=b.getAttribute('aria-expanded')!=='true';items.forEach(x=>x.hidden=!op);b.setAttribute('aria-expanded',String(op));l.textContent=op?T.meno:`${label} (${n})`;a.textContent=op?'▾':'▸'};
  items.forEach(x=>x.hidden=true);card.append(b)}
+// Nel proprio profilo «Tutte le partite (N) ▸» apre la pagina con i filtri, senza espandere qui
+function moreGo(card,label,n,goFn){if(n<=0)return;const b=el('button','more');b.type='button';b.id='pfhistall';
+ const l=el('span',null,`${label} (${n})`),a=arrow();b.append(l,a);
+ b.setAttribute('aria-label',`${label} (${n})`);
+ b.onclick=e=>{e.preventDefault();e.stopPropagation();goFn()};
+ card.append(b)}
 const cardOf=(V,emo)=>[...V.querySelectorAll(':scope>.card')].find(c=>{const b=c.querySelector(':scope>b');return b&&b.textContent.trim().startsWith(emo)});
 function head(card,txt){const h=el('div','pfsec',txt);card.prepend(h);return h}
 
@@ -76,13 +82,14 @@ function mates(V){const c=cardOf(V,'👥');if(!c||c.dataset.p413)return;c.datase
  const rs=[...c.querySelectorAll(':scope>.rec')],lst=[];rs.forEach(r=>{const a=r.querySelector('[data-pv]'),nm=(r.querySelector('span')||r).textContent.trim(),n=(r.querySelector(':scope>b')||{}).textContent||'';
   const x=row('👤',nm,null,n,null,a?{pv:a.dataset.pv}:null);if(!a)x.classList.add('nolink');r.replaceWith(x);lst.push(x)});more(c,T.tuttiCompagni,lst.length,lst.slice(PREC))}
 
-function hist(V){const c=cardOf(V,'🕑');if(!c||c.dataset.p413)return;c.dataset.p413='1';c.id='pfhist';c.classList.add('pfl');c.querySelector(':scope>b').remove();head(c,T.storico);
+function hist(V,own){const c=cardOf(V,'🕑');if(!c||c.dataset.p413)return;c.dataset.p413='1';c.id='pfhist';c.classList.add('pfl');c.querySelector(':scope>b').remove();head(c,T.storico);
  const rs=[...c.querySelectorAll(':scope>.rec')],lst=[];rs.forEach(r=>{const a=r.querySelector('[data-gid]'),nm=(a||r.querySelector('span')).textContent.trim(),pr=(r.querySelector('.prd')||{}).textContent||'';
   const [d,day,pt]=pr.split(' · ').map(s=>s.trim()),win=(r.querySelector('.win')||{}).textContent.trim();
   const cs=[chip(`📅 ${day?day.slice(0,3).toLowerCase()+' ':''}${short(d)}`)];if(pt)cs.push(chip(pt,'y'));if(/🏆/.test(win))cs.push(chip(T.vinta,'g'));else if(win)cs.push(chip(win.toLowerCase()));
-  const pid=r.dataset.pid;const x=row('🎲',nm,cs,null,pid&&typeof openPlay==='function'?()=>openPlay(pid):null,pid?{pid}: (a?{gid:a.dataset.gid}:null));r.replaceWith(x);lst.push(x)});more(c,T.tutteP,lst.length,lst.slice(PREP))}
+  const pid=r.dataset.pid;const x=row('🎲',nm,cs,null,pid&&typeof openPlay==='function'?()=>openPlay(pid):null,pid?{pid}: (a?{gid:a.dataset.gid}:null));r.replaceWith(x);lst.push(x)});
+ const n=lst.length;if(own){lst.slice(PREP).forEach(x=>x.remove());if(n>=1)moreGo(c,T.tutteP,n,()=>typeof go==='function'&&go('miepartite'))}else more(c,T.tutteP,n,lst.slice(PREP))}
 
-function apply(V,ctx){if(!V.querySelector('.card.prof'))return;V.classList.add('pf');hero(V);badges(V);mates(V);hist(V);stats(V,ctx);
+function apply(V,ctx){if(!V.querySelector('.card.prof'))return;V.classList.add('pf');hero(V);badges(V);mates(V);hist(V,!!(ctx&&ctx.own));stats(V,ctx);
  // «Giochi più giocati» è un doppione di «I miei giochi» quando ci sono le statistiche complete
  const gg=cardOf(V,'🎲');if(gg&&V.querySelector('#pfgames')&&gg.id!=='pfgames')gg.remove();
  const gm=V.querySelector('#pfgames'),bd=V.querySelector('.pfbd');if(gm&&bd&&gm.nextElementSibling!==bd)gm.after(bd);
@@ -94,7 +101,7 @@ const _pf=views.profilo;views.profilo=async(...a)=>{await _pf(...a);try{const V=
  if(rw){rw.querySelectorAll('.card').forEach(c=>{const l=(c.querySelector('.muted')||{}).textContent,v=(c.querySelector('.big')||{}).textContent;if(l==='Tavoli')ctx.tav=v;if(l==='Tavoli organizzati')ctx.org=v});rw.remove()}
  const rx=[...V.querySelectorAll(':scope>.row')].find(r=>/Giochi spiegati|Spiegazioni/.test(r.textContent)&&V.querySelector('#st33'));
  if(rx){rx.querySelectorAll('.card').forEach(c=>{const l=(c.querySelector('.muted')||{}).textContent,v=(c.querySelector('.big')||{}).textContent;if(l==='Spiegazioni')ctx.exp=v;if(l==='Giochi spiegati')ctx.expd=v});rx.remove()}
- try{const ms=await DB.members(),u=DB.remote&&DB.status==='online'?await DB.remote.user():null;const m=window._pv?ms.find(x=>x.id===window._pv):(u?ms.find(x=>x.userId===u.id):null);if(m){ctx.mid=m.id;ctx.ts=await DB.allTables()}}catch(e){}
+ try{const ms=await DB.members(),u=DB.remote&&DB.status==='online'?await DB.remote.user():null;const me=u?ms.find(x=>x.userId===u.id):null;const m=window._pv?ms.find(x=>x.id===window._pv):me;if(m){ctx.mid=m.id;ctx.ts=await DB.allTables()}ctx.own=!!(me&&m&&me.id===m.id)}catch(e){}
  apply(V,ctx);if(typeof pwProfilo==='function')try{pwProfilo(V)}catch(e){console.warn('cambia-password',e)};const h=V.querySelector('#st33h');if(h&&!h._pfo){h._pfo=new MutationObserver(()=>{if(h.querySelector('#st33:not([data-p413])'))stats(V,ctx)});h._pfo.observe(h,{childList:true,subtree:true})}}catch(e){console.warn('profilo v41.3',e)}};
 window.PF413={apply,T};
 })();

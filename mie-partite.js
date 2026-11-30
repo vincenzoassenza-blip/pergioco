@@ -72,17 +72,9 @@ function playerLabel(x,ms){
 }
 
 function mineLink(V){
-  if(!V||window._pv)return;
-  if(V.querySelector('#pfmyp'))return;
-  const hist=V.querySelector('#pfhist');if(!hist)return;
-  const card=el('div','card pfl');card.id='pfmyp';
-  const row=el('div','lr');row.id='pfmypgo';
-  row.append(el('span','ic','🎲'),el('span','t'));
-  row.querySelector('.t').append(el('b',null,T.titolo));
-  const a=el('span','ar','▸');a.setAttribute('aria-hidden','true');row.append(a);
-  keyAct(row,()=>go('miepartite'));
-  card.append(row);
-  hist.after(card);
+  // v41.22.4: nel proprio profilo si arriva da «Tutte le partite» dello Storico; niente riga doppione.
+  if(!V)return;
+  const old=V.querySelector('#pfmyp');if(old)old.remove();
 }
 
 function line(lab,val){

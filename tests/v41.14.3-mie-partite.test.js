@@ -78,15 +78,15 @@ const seed=async(p,opt={})=>{
     return {c,p};
   };
 
-  // 1) dal Profilo: riga «Le mie partite ▸», non nel profilo altrui
+  // 1) dal Profilo: «Tutte le partite» dello Storico apre la pagina con i filtri; niente riga doppione
   {
     const{c,p}=await ctx();
     await seed(p,{});
     await p.evaluate(async()=>{window._pv=null;await views.profilo()});await W(600);
-    chk(await p.$('#pfmyp #pfmypgo'),'riga Le mie partite nel proprio Profilo');
-    chk(await p.evaluate(()=>document.querySelector('#pfmypgo b').textContent==='Le mie partite'&&document.querySelector('#pfmypgo .ar').textContent==='▸'),'etichetta e freccia ▸');
+    chk(await p.evaluate(()=>!document.getElementById('pfmyp')&&!document.getElementById('pfmypgo')),'nel proprio Profilo non c\'è la riga doppione «Le mie partite»');
+    chk(await p.evaluate(()=>{const c=document.getElementById('pfhist');const b=c&&(c.querySelector('#pfhistall')||c.querySelector('.more'));return c&&[...c.querySelectorAll('.lr')].filter(x=>!x.hidden).length===3&&b&&/Tutte le partite \(24\)/.test(b.textContent)}),'storico: ultime 3 e «Tutte le partite (24) ▸»');
     await p.screenshot({path:path.join(OUT,'01-profilo-link.png')});
-    await p.click('#pfmypgo');await W(700);
+    await p.click('#pfhistall');await W(700);
     chk(await p.evaluate(()=>window._cur==='miepartite'&&/Le mie partite/.test(document.querySelector('h2').textContent)),'apre la pagina Le mie partite');
     chk(await p.$('#mpper')&&await p.$('#mptipo'),'tendine Periodo e Tipo');
     chk(await p.evaluate(()=>document.querySelector('#mpper').options[0].textContent==='Tutto'&&document.querySelector('#mptipo').options[0].textContent==='Tutto'),'prima voce delle tendine: Tutto');
@@ -132,7 +132,7 @@ const seed=async(p,opt={})=>{
     chk(await p.evaluate(()=>document.querySelector('#mpper').value==='y'&&document.querySelectorAll('.mprow').length>=1),'filtro Periodo: Anno corrente funziona');
     await p.screenshot({path:path.join(OUT,'05-filtro-periodo.png')});
     await p.click('#bk');await W(500);
-    chk(await p.$('#pfmyp'),'Indietro torna al Profilo');
+    chk(await p.evaluate(()=>!!document.getElementById('pfhist')&&!document.getElementById('pfmyp')&&/Il mio profilo|Profilo/.test(document.body.innerText)),'Indietro torna al Profilo, senza riga doppione');
     await c.close();
   }
 
@@ -141,7 +141,16 @@ const seed=async(p,opt={})=>{
     const{c,p}=await ctx();
     await seed(p,{other:'m2',staff:true});
     await p.evaluate(async()=>{window._pv='m2';await views.profilo()});await W(700);
-    chk(await p.evaluate(()=>!document.getElementById('pfmyp')),'nel profilo altrui non c\'è Le mie partite');
+    chk(await p.evaluate(()=>!document.getElementById('pfmyp')&&!document.getElementById('pfhistall')),'nel profilo altrui non c\'è Le mie partite né il link alla propria pagina');
+    const exp=await p.evaluate(()=>{
+      const c=document.getElementById('pfhist');if(!c)return{ok:false,why:'no hist'};
+      const vis=[...c.querySelectorAll('.lr')].filter(x=>!x.hidden).length;
+      const b=c.querySelector('.more');if(!b)return{ok:false,why:'no more',vis};
+      b.click();
+      const vis2=[...c.querySelectorAll('.lr')].filter(x=>!x.hidden).length;
+      return{ok:vis===3&&vis2>3&&b.getAttribute('aria-expanded')==='true'&&/Mostra meno/.test(b.textContent),vis,vis2,txt:b.textContent};
+    });
+    chk(exp.ok,'nel profilo altrui «Tutte le partite» continua a espandere lo storico '+JSON.stringify(exp));
     await p.screenshot({path:path.join(OUT,'06-profilo-altrui.png')});
     await c.close();
   }
