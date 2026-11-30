@@ -944,3 +944,20 @@ body.priv-lock nav,body.priv-lock header{pointer-events:none;opacity:.45}
 .priv-reg .s{width:auto;margin:8px 0 0;padding:8px 12px}
 .agnone .agnew,.agnone button.p{width:auto;margin-top:8px;display:inline-block}
 .gpchg{background:#d4dcec;color:var(--b);font-weight:600}
+
+/* v41.22.2 — partite a squadre */
+#teambox{margin:0 0 8px}
+#tmlist{margin-top:8px}
+#tmadd{width:auto;margin-top:8px}
+.tmrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.tmid{flex:0 0 28px;font-weight:800;text-align:center}
+.tmnm{flex:1 1 8em;min-width:0}
+.tmsc{flex:0 0 78px;width:78px;text-align:center;font-weight:800}
+.tmres{flex:1 1 100%}
+.tmres button{flex:1;min-height:40px;font-weight:700}
+.tmrm{flex:0 0 40px}
+.prow.ptm{flex-wrap:wrap}
+.prow.ptm .tmassign{flex:1 1 100%;order:3;margin:4px 0 2px;justify-content:stretch}
+.prow.ptm .tmassign button{flex:1;min-width:2.2em;font-weight:700}
+.prow.ptm>button.s{order:2}
+.pt #teambox{margin:0 0 8px}

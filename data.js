@@ -20,9 +20,21 @@ const memberName=m=>m?(`${m.nome} ${m.cognome||''}`.trim()+(m.soprannome?` (${m.
 const socioAttivo=m=>!!(m&&m.active!==false&&!m.sospeso);
 function isGdrPlay(p){if(!p)return false;const k=p.playKind||p.play_kind;if(k==='gdr')return true;const typ=p.typeId||p.type_id;return typ==='gdr'}
 function isBoardGamePlay(p){return !!(p&&p.gameId)&&!isGdrPlay(p)}
-function isWinLoss(p){return !!(p&&p.scoring==='winloss'&&!p.coop&&!isGdrPlay(p))}
+const TEAM_NAME_MAX=30,TEAM_MAX=8;
+function isTeamPlay(p){return !!(p&&!p.coop&&!isGdrPlay(p)&&Array.isArray(p.teams)&&p.teams.length>=2)}
 function lastScoring(gameId,plays){const l=(plays||[]).filter(p=>p&&p.gameId===gameId&&!p.coop&&!isGdrPlay(p)).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));return l[0]&&l[0].scoring==='winloss'?'winloss':'points'}
+function lastTeamPlay(gameId,plays){const l=(plays||[]).filter(p=>p&&p.gameId===gameId&&!p.coop&&!isGdrPlay(p)).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));return !!(l[0]&&isTeamPlay(l[0]))}
+function isWinLoss(p){return !!(p&&p.scoring==='winloss'&&!p.coop&&!isGdrPlay(p))}
+function defaultTeams(){return[{id:'a',name:'Squadra A',score:'',winner:false},{id:'b',name:'Squadra B',score:'',winner:false}]}
+function nextTeamId(teams){const used=new Set((teams||[]).map(t=>t&&t.id));for(const id of 'abcdefgh')if(!used.has(id))return id;return ''}
+function teamNameOk(s){const n=String(s||'').trim();return n.length>=1&&n.length<=TEAM_NAME_MAX&&n.indexOf('<')<0&&n.indexOf('>')<0}
 function setWinners(p){if(isGdrPlay(p)){p.players.forEach(x=>x.winner=false);return}
+ if(isTeamPlay(p)){
+  const ts=p.teams||[];
+  if(p.scoring==='winloss'){ts.forEach(t=>{t.winner=!!t.winner;t.score=null})}
+  else{const s=ts.filter(t=>t.score!==null&&t.score!=='');const top=Math.max(...s.map(t=>+t.score));ts.forEach(t=>t.winner=s.length>0&&t.score!==null&&t.score!==''&&+t.score===top)}
+  p.players.forEach(x=>{x.winner=!!(ts.find(t=>t.id===x.teamId)||{}).winner;x.score=null});
+  return}
  if(isWinLoss(p)){p.players.forEach(x=>{x.winner=!!x.winner;x.score=null});return}
  if(!p.coop){const s=p.players.filter(x=>x.score!==null&&x.score!=='');const top=Math.max(...s.map(x=>+x.score));p.players.forEach(x=>x.winner=s.length>0&&+x.score===top)}else p.players.forEach(x=>x.winner=!!p.groupWin)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);

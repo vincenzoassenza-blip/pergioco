@@ -535,29 +535,61 @@ async function registraAltro(t,typ,ed){
   const save=el('button','p',src&&src.id?'Salva modifiche':'Salva partita');save.type='button';save.id='save';
   const cx=el('button','s','Annulla');cx.type='button';cx.id='cx';cx.style.width='100%';cx.style.marginTop='6px';
   const explNode=(typeof explainerHTML==='function'&&staff)?(()=>{const w=document.createElement('div');w.innerHTML=explainerHTML();return w.firstElementChild})():null;
-  card.append(lbN,inN,lbD,inD,dday,lbM,mode,hint,coopBox,lbPl,pk,lbO,rowO,pl,...(explNode?[explNode]:[]),lbDu,du,lbNt,nt,save,cx);
+  const scW=document.createElement('div');scW.innerHTML='<div id="scbox"><label class="sr">Tipo di esito</label><div class="seg" id="scmode"><button type="button" data-sc="points" class="on">Con punteggio</button><button type="button" data-sc="winloss">Solo vittoria o sconfitta</button></div><p class="muted hint" id="schint">ⓘ Con punteggio: vince chi ha più punti. Senza punteggio: indichi tu chi ha vinto e chi ha perso (anche più di uno, in caso di pari).</p></div>';
+  const tmW=document.createElement('div');tmW.innerHTML=typeof teamBoxHTML==='function'?teamBoxHTML():'<div id="teambox" hidden></div>';
+  card.append(lbN,inN,lbD,inD,dday,lbM,mode,hint,scW.firstElementChild,tmW.firstElementChild,coopBox,lbPl,pk,lbO,rowO,pl,...(explNode?[explNode]:[]),lbDu,du,lbNt,nt,save,cx);
   if(typeof explainerBind==='function')explainerBind(all,src&&src.explainedMemberId);
-  let coop=!!(src&&src.coop),win=src&&src.groupWin!==false;
+  let coop=!!(src&&src.coop),win=src&&src.groupWin!==false,scoring='points',teamsOn=false,teams=[];
   const sel=[];
-  (players0||[]).forEach(x=>sel.push({...x,score:x.score??''}));
+  (players0||[]).forEach(x=>sel.push({...x,score:x.score??'',winner:!!x.winner,teamId:x.teamId||''}));
   const drawSel=()=>{pl.replaceChildren();if(!sel.length)pl.append(el('p','muted','Nessuno selezionato.'));
-    sel.forEach((s,i)=>{const d=el('div','prow');
+    const wl=!coop&&!teamsOn&&scoring==='winloss';const tm=teamsOn&&!coop;
+    sel.forEach((s,i)=>{
       const name=s.memberId?memberName(all.find(m=>m.id===s.memberId)):((s.name||'')+(s.guest?' (ospite)':''));
+      const d=el('div','prow'+(wl?' ptwl':'')+(tm?' ptm':''));
       const a=el('input');a.disabled=true;a.value=name;
-      const b=el('input','ps');b.placeholder='Punti';b.value=s.score??'';b.hidden=coop;b.oninput=e=>s.score=e.target.value;
+      const b=el('input','ps');b.placeholder='Punti';b.value=s.score??'';b.hidden=coop||wl||tm;b.oninput=e=>s.score=e.target.value;
+      if(typeof nA==='function'){/* already on input if set */}
+      if(wl){const g=el('div','seg ptres');g.setAttribute('role','group');g.setAttribute('aria-label','Esito di '+name);
+        const w1=el('button',s.winner?'on':'','Vittoria');w1.type='button';w1.dataset.w='1';
+        const w0=el('button',s.winner?'':'on','Sconfitta');w0.type='button';w0.dataset.w='0';
+        w1.onclick=ev=>{ev.preventDefault();s.winner=true;drawSel()};w0.onclick=ev=>{ev.preventDefault();s.winner=false;drawSel()};
+        g.append(w1,w0);d.append(a,b,g)}
+      else if(tm){const g=el('div','seg tmassign');g.setAttribute('role','group');g.setAttribute('aria-label','Squadra di '+name);
+        teams.forEach(tm0=>{const bt=el('button',s.teamId===tm0.id?'on':'',(tm0.id||'').toUpperCase());bt.type='button';bt.dataset.tid=tm0.id;bt.onclick=ev=>{ev.preventDefault();s.teamId=tm0.id;drawSel()};g.append(bt)});
+        d.append(a,b,g)}
+      else d.append(a,b);
       const rm=el('button','s','✕');rm.type='button';rm.onclick=()=>{sel.splice(i,1);drawSel()};
-      d.append(a,b,rm);pl.append(d)});
+      d.append(rm);pl.append(d)});
   };
-  const setMode=c=>{coop=c;coopBox.hidden=!c;card.querySelectorAll('.ps').forEach(i=>i.hidden=c);[...mode.querySelectorAll('button')].forEach(b=>b.classList.toggle('on',(b.dataset.m==='1')===c))};
+  const drawTeams=()=>{const list=card.querySelector('#tmlist'),add=card.querySelector('#tmadd');if(!list)return;if(!teamsOn||coop){list.innerHTML='';list.hidden=true;if(add)add.hidden=true;return}
+    list.hidden=false;if(add)add.hidden=teams.length>=(typeof TEAM_MAX==='number'?TEAM_MAX:8);
+    const wl=scoring==='winloss';
+    list.innerHTML=teams.map(tm0=>{const n=esc(tm0.name||'');const canRm=teams.length>2;
+      const na=typeof nA==='function'?nA('sdec',-99999,99999,'Punti di '+(tm0.name||'squadra')):'';const score='<input class="ps tmsc"'+na+' data-ti="'+esc(tm0.id)+'" placeholder="Punti" value="'+(tm0.score==null?'':esc(String(tm0.score)))+'"'+(wl?' hidden':'')+'>';
+      const wbtn=wl?('<div class="seg tmres" role="group" aria-label="Esito di '+n+'"><button type="button" data-ti="'+esc(tm0.id)+'" data-w="1"'+(tm0.winner?' class="on"':'')+'>Vittoria</button><button type="button" data-ti="'+esc(tm0.id)+'" data-w="0"'+(tm0.winner?'':' class="on"')+'>Sconfitta</button></div>'):'';
+      return '<div class="tmrow" data-ti="'+esc(tm0.id)+'"><span class="tmid" aria-hidden="true">'+esc((tm0.id||'').toUpperCase())+'</span><input class="tmnm" maxlength="30" data-ti="'+esc(tm0.id)+'" aria-label="Nome squadra" value="'+n+'">'+score+wbtn+(canRm?'<button type="button" class="s tmrm" data-ti="'+esc(tm0.id)+'" aria-label="Togli squadra">✕</button>':'')+'</div>'}).join('');
+    list.querySelectorAll('.tmnm').forEach(inp=>inp.oninput=()=>{const x=teams.find(y=>y.id===inp.dataset.ti);if(x)x.name=inp.value.slice(0,typeof TEAM_NAME_MAX==='number'?TEAM_NAME_MAX:30)});
+    list.querySelectorAll('.tmsc').forEach(inp=>inp.oninput=()=>{const x=teams.find(y=>y.id===inp.dataset.ti);if(x)x.score=inp.value});
+    list.querySelectorAll('.tmres [data-w]').forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();const x=teams.find(y=>y.id===b.dataset.ti);if(!x)return;x.winner=b.dataset.w==='1';drawTeams();drawSel()});
+    list.querySelectorAll('.tmrm').forEach(b=>b.onclick=()=>{if(teams.length<=2)return;const id=b.dataset.ti;teams=teams.filter(x=>x.id!==id);sel.forEach(s=>{if(s.teamId===id)s.teamId='';});drawTeams();drawSel()});
+  };
+  const setTeamsOn=on=>{if(coop){teamsOn=false}else{const next=!!on;if(next&&!teamsOn){if(!teams.length)teams=typeof defaultTeams==='function'?defaultTeams():[{id:'a',name:'Squadra A',score:'',winner:false},{id:'b',name:'Squadra B',score:'',winner:false}];if(sel.every(s=>!s.teamId))sel.forEach((s,i)=>s.teamId=teams[i%teams.length].id)}if(!next&&teamsOn)sel.forEach(s=>{s.teamId=''});teamsOn=next}
+    const box=card.querySelector('#teambox');if(box)box.hidden=!!coop;card.querySelectorAll('#tmmode [data-tm]').forEach(b=>b.classList.toggle('on',(+b.dataset.tm===1)===teamsOn));drawTeams();drawSel()};
+  const setScoring=s=>{const next=coop?'points':(s==='winloss'?'winloss':'points');if(next==='points'&&scoring==='winloss')sel.forEach(x=>{x.winner=false});scoring=next;const box=card.querySelector('#scbox');if(box)box.hidden=!!coop;card.querySelectorAll('#scmode [data-sc]').forEach(b=>b.classList.toggle('on',b.dataset.sc===scoring));if(teamsOn)drawTeams();drawSel()};
+  const setMode=c=>{coop=c;coopBox.hidden=!c;const box=card.querySelector('#scbox');if(box)box.hidden=!!c;card.querySelectorAll('.ps').forEach(i=>i.hidden=c||scoring==='winloss'||teamsOn);[...mode.querySelectorAll('button')].forEach(b=>b.classList.toggle('on',(b.dataset.m==='1')===c));setScoring(c?'points':scoring);setTeamsOn(c?false:teamsOn)};
   const setRes=w=>{win=w;[...res.querySelectorAll('button')].forEach(b=>b.classList.toggle('on',(b.dataset.r==='1')===w))};
   mode.onclick=e=>e.target.dataset.m&&setMode(e.target.dataset.m==='1');
   res.onclick=e=>e.target.dataset.r&&setRes(e.target.dataset.r==='1');
+  const scmode=card.querySelector('#scmode');if(scmode)scmode.onclick=e=>e.target.dataset.sc&&setScoring(e.target.dataset.sc);
+  const tmmode=card.querySelector('#tmmode');if(tmmode)tmmode.onclick=e=>e.target.dataset.tm!=null&&setTeamsOn(e.target.dataset.tm==='1');
+  const tmadd=card.querySelector('#tmadd');if(tmadd)tmadd.onclick=()=>{if(teams.length>=(typeof TEAM_MAX==='number'?TEAM_MAX:8))return;const id=typeof nextTeamId==='function'?nextTeamId(teams):'';if(!id)return;teams.push({id,name:'Squadra '+id.toUpperCase(),score:'',winner:false});drawTeams();drawSel()};
   pk.onclick=async()=>{const ids=await pickMembers(ms,sel.filter(x=>x.memberId).map(x=>x.memberId),'Aggiungi giocatori');if(!ids)return;
     for(let i=sel.length-1;i>=0;i--)if(sel[i].memberId&&!ids.includes(sel[i].memberId))sel.splice(i,1);
-    ids.forEach(id=>sel.some(x=>x.memberId===id)||sel.push({memberId:id,score:''}));drawSel()};
-  ga.onclick=()=>{const n=escTxt(gn.value).slice(0,40);if(!n)return toast('Scrivi il nome dell\'ospite');sel.push({guest:true,name:n,score:''});gn.value='';drawSel()};
+    ids.forEach(id=>sel.some(x=>x.memberId===id)||sel.push({memberId:id,score:'',teamId:teamsOn&&teams[0]?teams[0].id:undefined}));drawSel()};
+  ga.onclick=()=>{const n=escTxt(gn.value).slice(0,40);if(!n)return toast('Scrivi il nome dell\'ospite');sel.push({guest:true,name:n,score:'',teamId:teamsOn&&teams[0]?teams[0].id:undefined});gn.value='';drawSel()};
   const dd=()=>{dday.textContent=(typeof dayLbl==='function'&&dayLbl(inD.value))?'📅 '+dayLbl(inD.value):''};inD.oninput=dd;inD.onchange=dd;dd();
-  if(src){inSc.value=src.scenario||'';nt.value=src.note||'';du.value=src.duration??'';setMode(!!src.coop);if(src.coop)setRes(!!src.groupWin)}
+  if(src){inSc.value=src.scenario||'';nt.value=src.note||'';du.value=src.duration??'';setMode(!!src.coop);if(src.coop)setRes(!!src.groupWin);else{setScoring(src.scoring==='winloss'?'winloss':'points');if(Array.isArray(src.teams)&&src.teams.length>=2){teams=src.teams.map(tm0=>({id:tm0.id,name:tm0.name||'',score:tm0.score==null?'':tm0.score,winner:!!tm0.winner}));setTeamsOn(true)}else setTeamsOn(false)}}
   else setMode(false);
   drawSel();
   cx.onclick=()=>go(src&&src.id?'altro':'serata');
@@ -565,13 +597,24 @@ async function registraAltro(t,typ,ed){
     const name=escTxt(inN.value).slice(0,100);if(name.length<1)return toast('Indica il nome della partita');
     if(!isoOk(inD.value))return toast('Data non valida');
     if(!sel.length)return toast('Aggiungi almeno un giocatore');
-    const players=sel.map(s=>s.memberId?{memberId:s.memberId,score:coop?null:(s.score===''?null:s.score)}:{guest:true,name:s.name,score:coop?null:(s.score===''?null:s.score)});
-    const p={gameId:null,playKind:typ.kind||'custom',typeId:typ.id,gameName:name,versione:typ.kind==='war'?name.slice(0,60):null,date:inD.value,evening:dayName(inD.value),coop,groupWin:coop?win:null,scenario:coop?escTxt(inSc.value).slice(0,100):'',players,note:escTxt(nt.value).slice(0,1000),duration:durOk(du.value.trim())};if(staff&&typeof explainerRead==='function'){const v=explainerRead();if(v!==undefined)p.explainedMemberId=v}
+    const tv=typeof toastVal==='function'?toastVal:toast;
+    if(!coop&&!teamsOn&&scoring==='winloss'&&!sel.some(s=>s.winner))return tv('Indica almeno un vincitore, oppure passa a «Con punteggio».','E-PARTITA-V5');
+    if(!coop&&teamsOn){
+      if(teams.length<2)return tv('Servono almeno due squadre.','E-PARTITA-V6');
+      if(sel.some(s=>!s.teamId||!teams.some(tm0=>tm0.id===s.teamId)))return tv('Assegna ogni giocatore a una squadra.','E-PARTITA-V6');
+      if(teams.some(tm0=>!sel.some(s=>s.teamId===tm0.id)))return tv('Ogni squadra deve avere almeno un giocatore.','E-PARTITA-V6');
+      if(teams.some(tm0=>typeof teamNameOk==='function'?!teamNameOk(tm0.name):!String(tm0.name||'').trim()))return tv('Ogni squadra deve avere un nome (massimo 30 caratteri, senza < o >).','E-PARTITA-V6');
+      if(scoring==='winloss'&&!teams.some(tm0=>tm0.winner))return tv('Indica almeno una squadra vincitrice, oppure passa a «Con punteggio».','E-PARTITA-V5');
+      if(scoring!=='winloss'&&typeof numForm==='function'){const list=card.querySelector('#tmlist');if(list&&!numForm(list))return}
+    }
+    if(!coop&&!teamsOn&&scoring!=='winloss'&&typeof numForm==='function'&&!numForm(pl))return;
+    const players=sel.map(s=>{const o=s.memberId?{memberId:s.memberId}:{guest:true,name:s.name};if(teamsOn&&s.teamId)o.teamId=s.teamId;if(coop){o.score=null;return o}if(teamsOn||scoring==='winloss'){o.score=null;if(!teamsOn)o.winner=!!s.winner;return o}o.score=(s.score===''?null:s.score);return o});
+    const p={gameId:null,playKind:typ.kind||'custom',typeId:typ.id,gameName:name,versione:typ.kind==='war'?name.slice(0,60):null,date:inD.value,evening:dayName(inD.value),coop,groupWin:coop?win:null,scenario:coop?escTxt(inSc.value).slice(0,100):'',scoring:coop?'points':scoring,players,note:escTxt(nt.value).slice(0,1000),duration:durOk(du.value.trim())};if(teamsOn&&!coop)p.teams=teams.map(x=>({id:x.id,name:String(x.name||'').trim().slice(0,typeof TEAM_NAME_MAX==='number'?TEAM_NAME_MAX:30),score:scoring==='winloss'?null:(x.score===''||x.score==null?null:String(x.score).replace(',','.')),winner:!!x.winner}));if(staff&&typeof explainerRead==='function'){const v=explainerRead();if(v!==undefined)p.explainedMemberId=v}
     try{
       if(src&&src.id){p.id=src.id;await DB.updatePlay(p);toast('Partita aggiornata');return go('altro')}
       const r=await DB.addPlay(p);if(t&&t.id)await DB.saveTable({id:t.id,status:'closed',playId:r.id});
       if(typeof XP!=='undefined'&&XP.refresh)XP.refresh();
-      toast(coop?(win?'Vittoria del gruppo! 🎉':'Sconfitta… alla prossima!'):'Partita salvata');
+      toast(coop?(win?'Vittoria del gruppo! 🎉':'Sconfitta… alla prossima!'):(typeof isTeamPlay==='function'&&isTeamPlay(r)?('Vince '+((r.teams||[]).filter(x=>x.winner).map(x=>x.name).join(' e ')||'—')+' 🏆'):'Partita salvata'));
       go('record');
     }catch(e){if(typeof toastErr==='function')toastErr(e,'PARTITA','Non è stato possibile salvare');else toast('⚠️ '+(e.message||'Non è stato possibile salvare'))}
   };

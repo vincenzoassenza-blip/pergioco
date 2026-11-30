@@ -124,7 +124,7 @@ function renderDetails(box,p,gs,ms,meId,allAsc){
   const names=el('div','mpnames');
   (p.players||[]).forEach(x=>{
     const chip=el('span','mpn');
-    const lab=playerLabel(x,ms)+(x.memberId===meId?(' ('+T.tu+')'):'');
+    const tn=(typeof isTeamPlay==='function'&&isTeamPlay(p)&&x.teamId&&((p.teams||[]).find(t=>t.id===x.teamId)||{}).name)||'';const lab=playerLabel(x,ms)+(x.memberId===meId?(' ('+T.tu+')'):'')+(tn?(' · '+tn):'');
     chip.append(x.memberId?aMember(x.memberId,lab):el('span',null,lab));
     // Solo il proprio punteggio; gli altri soci restano nome (e personaggio GDR, che è della sessione)
     if(x.memberId===meId&&x.score!=null&&x.score!=='')chip.append(el('span','muted',' · '+String(x.score)));
