@@ -18,7 +18,7 @@ function ptApply(ed){const card=V.querySelector('.card');if(!card||!$('#save')||
  const lm=lab(card,'Modalità'),mode=$('#mode'),hint=mode&&mode.nextElementSibling,coop=$('#coop');
  if(mode){if(lm)lm.classList.add('sr');sec.append(...[lm,mode].filter(Boolean));if(hint&&hint.classList.contains('hint')){hint.textContent='ⓘ Cooperativa: si vince o si perde tutti insieme.';sec.append(hint)}}
  const scbox=$('#scbox');if(scbox)sec.append(scbox);
- if(coop)sec.append(coop);if(lS)lS.remove();if(lG){lG.classList.add('sr');sec.append(lG)}if(pl)sec.append(pl);
+ if(coop)sec.append(coop);if(lS)lS.remove();if(lG){lG.classList.add('sr');sec.append(lG)}if(pl)sec.append(pl);const expl=$('#explbox');if(expl)sec.append(expl);
  // 6 — pulsanti affiancati; l'ospite si scrive in un riquadro che si apre con «+ Ospite»
  const bt=document.createElement('div');bt.className='ptbtns';sec.append(bt);if(pk){pk.removeAttribute('style');bt.append(pk)}
  const gn=$('#gn'),lo=lab(card,'Ospite');if(gn){const box=document.createElement('div');box.id='ptosp';box.className='ptosp';box.hidden=true;

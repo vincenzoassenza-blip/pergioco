@@ -534,7 +534,9 @@ async function registraAltro(t,typ,ed){
   const nt=document.createElement('textarea');nt.id='nt';nt.rows=2;nt.maxLength=1000;
   const save=el('button','p',src&&src.id?'Salva modifiche':'Salva partita');save.type='button';save.id='save';
   const cx=el('button','s','Annulla');cx.type='button';cx.id='cx';cx.style.width='100%';cx.style.marginTop='6px';
-  card.append(lbN,inN,lbD,inD,dday,lbM,mode,hint,coopBox,lbPl,pk,lbO,rowO,pl,lbDu,du,lbNt,nt,save,cx);
+  const explNode=(typeof explainerHTML==='function'&&staff)?(()=>{const w=document.createElement('div');w.innerHTML=explainerHTML();return w.firstElementChild})():null;
+  card.append(lbN,inN,lbD,inD,dday,lbM,mode,hint,coopBox,lbPl,pk,lbO,rowO,pl,...(explNode?[explNode]:[]),lbDu,du,lbNt,nt,save,cx);
+  if(typeof explainerBind==='function')explainerBind(all,src&&src.explainedMemberId);
   let coop=!!(src&&src.coop),win=src&&src.groupWin!==false;
   const sel=[];
   (players0||[]).forEach(x=>sel.push({...x,score:x.score??''}));
@@ -564,14 +566,14 @@ async function registraAltro(t,typ,ed){
     if(!isoOk(inD.value))return toast('Data non valida');
     if(!sel.length)return toast('Aggiungi almeno un giocatore');
     const players=sel.map(s=>s.memberId?{memberId:s.memberId,score:coop?null:(s.score===''?null:s.score)}:{guest:true,name:s.name,score:coop?null:(s.score===''?null:s.score)});
-    const p={gameId:null,playKind:typ.kind||'custom',typeId:typ.id,gameName:name,versione:typ.kind==='war'?name.slice(0,60):null,date:inD.value,evening:dayName(inD.value),coop,groupWin:coop?win:null,scenario:coop?escTxt(inSc.value).slice(0,100):'',players,note:escTxt(nt.value).slice(0,1000),duration:durOk(du.value.trim())};
+    const p={gameId:null,playKind:typ.kind||'custom',typeId:typ.id,gameName:name,versione:typ.kind==='war'?name.slice(0,60):null,date:inD.value,evening:dayName(inD.value),coop,groupWin:coop?win:null,scenario:coop?escTxt(inSc.value).slice(0,100):'',players,note:escTxt(nt.value).slice(0,1000),duration:durOk(du.value.trim())};if(staff&&typeof explainerRead==='function'){const v=explainerRead();if(v!==undefined)p.explainedMemberId=v}
     try{
       if(src&&src.id){p.id=src.id;await DB.updatePlay(p);toast('Partita aggiornata');return go('altro')}
       const r=await DB.addPlay(p);if(t&&t.id)await DB.saveTable({id:t.id,status:'closed',playId:r.id});
       if(typeof XP!=='undefined'&&XP.refresh)XP.refresh();
       toast(coop?(win?'Vittoria del gruppo! 🎉':'Sconfitta… alla prossima!'):'Partita salvata');
       go('record');
-    }catch(e){toast('⚠️ '+(e.message||'Non è stato possibile salvare'))}
+    }catch(e){if(typeof toastErr==='function')toastErr(e,'PARTITA','Non è stato possibile salvare');else toast('⚠️ '+(e.message||'Non è stato possibile salvare'))}
   };
 }
 
@@ -679,7 +681,9 @@ async function registraGdr(t,ed){
   const nt=document.createElement('textarea');nt.rows=2;nt.maxLength=1000;nt.value=(src&&src.note)||'';
   const save=el('button','p',src&&src.id?'Salva modifiche':'Salva sessione');save.type='button';save.id='save';
   const cx=el('button','s','Annulla');cx.type='button';cx.style.width='100%';cx.style.marginTop='6px';
-  add(lbM,sm,free,lbS,iq,res,picked,logo,lbA,inA,lbSe,segS,nWrap,lbD,inD,lbDu,du,lbP,pk,lbO,rowO,pl,lbE,segE,lbEn,inEn,lbNt,nt,save,cx);
+  const explNode=(typeof explainerHTML==='function'&&staff)?(()=>{const w=document.createElement('div');w.innerHTML=explainerHTML();return w.firstElementChild})():null;
+  add(lbM,sm,free,lbS,iq,res,picked,logo,lbA,inA,lbSe,segS,nWrap,lbD,inD,lbDu,du,lbP,pk,lbO,rowO,pl,...(explNode?[explNode]:[]),lbE,segE,lbEn,inEn,lbNt,nt,save,cx);
+  if(typeof explainerBind==='function')explainerBind(all,src&&src.explainedMemberId);
   drawSel();
   cx.onclick=()=>go(src&&src.id?'altro':'serata');
   save.onclick=async()=>{
@@ -695,14 +699,14 @@ async function registraGdr(t,ed){
       return o;
     });
     const gdrObj={sistema,bggRpgId:rpgSel?rpgSel.id:null,masterMemberId:mid||null,masterName:mname||null,avventura:escTxt(inA.value).slice(0,120)||null,sessione:sess,sessione_n:sess==='campagna'?Math.max(1,Math.min(999,+inN.value||1)):null,esito,esito_nota:escTxt(inEn.value).slice(0,200)||null};
-    const p={gameId:null,playKind:'gdr',typeId:'gdr',gameName:sistema,bggRpgId:rpgSel?rpgSel.id:null,date:inD.value,evening:dayName(inD.value),coop:true,groupWin:null,players,note:escTxt(nt.value).slice(0,1000),duration:durOk(du.value.trim()),gdr:gdrObj,scenario:escTxt(inA.value).slice(0,100)};
+    const p={gameId:null,playKind:'gdr',typeId:'gdr',gameName:sistema,bggRpgId:rpgSel?rpgSel.id:null,date:inD.value,evening:dayName(inD.value),coop:true,groupWin:null,players,note:escTxt(nt.value).slice(0,1000),duration:durOk(du.value.trim()),gdr:gdrObj,scenario:escTxt(inA.value).slice(0,100)};if(staff&&typeof explainerRead==='function'){const v=explainerRead();if(v!==undefined)p.explainedMemberId=v}
     try{
       if(src&&src.id){p.id=src.id;await DB.updatePlay(p);toast('Sessione aggiornata');return go('altro')}
       const r=await DB.addPlay(p);if(t&&t.id)await DB.saveTable({id:t.id,status:'closed',playId:r.id});
       if(typeof XP!=='undefined'&&XP.refresh)XP.refresh();
       toast('Sessione GDR registrata');
       go('record');
-    }catch(e){toast('⚠️ '+(e.message||'Non è stato possibile salvare'))}
+    }catch(e){if(typeof toastErr==='function')toastErr(e,'PARTITA','Non è stato possibile salvare');else toast('⚠️ '+(e.message||'Non è stato possibile salvare'))}
   };
 }
 

@@ -238,6 +238,18 @@ async function condividiTavolo(t,gs){
   catch(e){if(e&&e.name==='AbortError')return}
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');
 }
+function explainerHTML(){if(typeof adminMode!=='function'||!adminMode())return '';return `<div id="explbox" class="explbox"><label for="explq">Ha spiegato il gioco <span class="muted sm">facoltativo</span></label><input type="search" id="explq" maxlength="80" autocomplete="off" placeholder="Cerca socio per nome"><input type="hidden" id="expl"><div id="expllist" class="explist" hidden></div><p class="muted sm" id="explsel"></p><p class="muted sm">Può anche non essere al tavolo. Solo lo staff può indicarlo o modificarlo.</p></div>`}
+function explainerBind(all,selectedId){const people=()=>(all||[]).filter(m=>(typeof socioAttivo==='function'?socioAttivo(m):m.active)||(selectedId&&m.id===selectedId));
+ const setExpl=id=>{const hid=$('#expl'),q=$('#explq'),list=$('#expllist'),lab=$('#explsel');if(!hid)return;hid.value=id||'';const m=(all||[]).find(x=>x.id===id);if(q)q.value=m?memberName(m):'';if(lab)lab.textContent=m?'Selezionato: '+memberName(m):'';if(list)list.hidden=true};
+ const q=$('#explq'),hid=$('#expl'),list=$('#expllist');if(!q||!hid||!list)return;
+ if(selectedId&&!hid.value)setExpl(selectedId);
+ q.oninput=()=>{const v=q.value.trim().toLowerCase();if(!v){hid.value='';if($('#explsel'))$('#explsel').textContent='';list.hidden=true;return}
+  const hits=people().filter(m=>memberName(m).toLowerCase().includes(v)||String(m.nome||'').toLowerCase().includes(v)||String(m.cognome||'').toLowerCase().includes(v)).slice(0,8);
+  list.innerHTML=hits.length?hits.map(m=>`<button type="button" class="s explopt" data-id="${esc(m.id)}">${esc(memberName(m))}</button>`).join(''):'<p class="muted sm">Nessun socio trovato.</p>';
+  list.hidden=false;list.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>setExpl(b.dataset.id))};
+ q.onblur=()=>setTimeout(()=>{list.hidden=true},200)}
+function explainerRead(){if(typeof adminMode!=='function'||!adminMode())return undefined;const hid=$('#expl');return hid?(hid.value||null):null}
+
 const views={
 async ludoteca(){const gs=await DB.games(),ps=await DB.plays();const f={n:'',t:'',q:'',s:''};
  V.innerHTML=`<h2>I nostri giochi</h2><div class="card"><input id="q" placeholder="Cerca un gioco…"><div class="row" style="margin-top:8px">
@@ -260,19 +272,10 @@ async nuova(ed){if(typeof ACC!=='undefined'&&ACC.bloccaAzioni()){V.innerHTML=`<h
  <label>Soci al tavolo</label>${ms.length?`<button class="s" id="pk" style="width:100%">👥 Aggiungi giocatori</button>`:'<p class="warn">Nessun socio in elenco: un admin deve aggiungerli da Altro → Pannello admin.</p>'}
  <label>Ospite (non socio)</label><div class="row"><input id="gn" placeholder="Nome ospite" maxlength="40" aria-describedby="gncnt"><button class="s" id="ga" style="flex:0 0 auto">+ Ospite</button></div><div class="muted cnt" id="gncnt" aria-live="polite">0/40</div>
  <label>Giocatori <span id="sl">e punteggi</span></label><div id="pl"></div>
- ${adminMode()?`<label for="explq">Ha spiegato il gioco <span class="muted sm">facoltativo</span></label><input type="search" id="explq" maxlength="80" autocomplete="off" placeholder="Cerca socio per nome"><input type="hidden" id="expl"><div id="expllist" class="explist" hidden></div><p class="muted sm" id="explsel"></p><p class="muted sm">Può anche non essere al tavolo. Solo lo staff può indicarlo o modificarlo.</p>`:''}
+ ${typeof explainerHTML==='function'?explainerHTML():''}
  <label>Durata (minuti, facoltativa)</label><input id="du"${nA('int',1,1440,'Durata')} maxlength="4" placeholder="es. 45"><label>Nota (facoltativa)</label><textarea id="nt" rows="2"></textarea><button class="p" id="save">${ed&&ed.id?'Salva modifiche':'Salva partita'}</button>${ed?'<button class="s" id="cx" style="width:100%;margin-top:6px">Annulla</button>':''}</div>`;
  let coop=false,win=true,scoring='points',q='';const sel=[];const playsAll=await DB.plays();
- const explPeople=()=>all.filter(m=>(typeof socioAttivo==='function'?socioAttivo(m):m.active)||(ed&&ed.explainedMemberId===m.id));
- const setExpl=(id)=>{const hid=$('#expl'),q=$('#explq'),list=$('#expllist'),lab=$('#explsel');if(!hid)return;hid.value=id||'';const m=all.find(x=>x.id===id);if(q)q.value=m?memberName(m):'';if(lab)lab.textContent=m?'Selezionato: '+memberName(m):'';if(list)list.hidden=true};
- const refreshExpl=()=>{const q=$('#explq'),hid=$('#expl'),list=$('#expllist');if(!q||!hid||!list)return;
-  if(!hid.value&&ed&&ed.explainedMemberId)setExpl(ed.explainedMemberId);
-  q.oninput=()=>{const v=q.value.trim().toLowerCase();if(!v){hid.value='';if($('#explsel'))$('#explsel').textContent='';list.hidden=true;return}
-   const hits=explPeople().filter(m=>memberName(m).toLowerCase().includes(v)||String(m.nome||'').toLowerCase().includes(v)||String(m.cognome||'').toLowerCase().includes(v)).slice(0,8);
-   list.innerHTML=hits.length?hits.map(m=>`<button type="button" class="s explopt" data-id="${esc(m.id)}">${esc(memberName(m))}</button>`).join(''):'<p class="muted sm">Nessun socio trovato.</p>';
-   list.hidden=false;list.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>setExpl(b.dataset.id))};
-  q.onblur=()=>setTimeout(()=>{list.hidden=true},200);
- };
+ const refreshExpl=()=>{if(typeof explainerBind==='function')explainerBind(all,ed&&ed.explainedMemberId)};
  const drawChips=()=>{};
  const drawSel=()=>{$('#pl').innerHTML=sel.length?'':'<p class="muted">Nessuno selezionato.</p>';const wl=!coop&&scoring==='winloss';sel.forEach((s,i)=>{const nm=s.memberId?memberName(all.find(m=>m.id===s.memberId)):s.name+(s.guest?' (ospite)':'');const d=document.createElement('div');d.className='prow'+(wl?' ptwl':'');
   const winBtns=wl?`<div class="seg ptres" role="group" aria-label="Esito di ${esc(nm)}"><button type="button" data-w="1"${s.winner?' class="on"':''}>Vittoria</button><button type="button" data-w="0"${s.winner?'':' class="on"'}>Sconfitta</button></div>`:'';
@@ -299,7 +302,7 @@ async nuova(ed){if(typeof ACC!=='undefined'&&ACC.bloccaAzioni()){V.innerHTML=`<h
  $('#save').onclick=async()=>{if(!gs.some(g=>g.id===$('#g').value)){const q=document.querySelector('.gpq');if(q){q.closest('.gpsel').hidden=false;q.focus()}return toastVal('Scegli il gioco: tocca una scorciatoia o cercalo','E-PARTITA-V3')}if(!isoOk($('#d').value))return toastVal('Data non valida: scegli il giorno dal calendario','E-PARTITA-V1');if(!sel.length)return toastVal('Aggiungi almeno un giocatore con «👥 Aggiungi giocatori»','E-PARTITA-V2');if(!coop&&scoring!=='winloss'&&!numForm($('#pl')))return;if(!coop&&scoring==='winloss'&&!sel.some(s=>s.winner))return toastVal('Indica almeno un vincitore, oppure passa a «Con punteggio».','E-PARTITA-V5');if(!numForm($('#du').parentNode))return;sel.forEach(s=>{if(s.score!==''&&s.score!=null)s.score=String(s.score).replace(',','.')});if(lockId&&!sel.some(x=>x.memberId===lockId))return toastVal('Puoi registrare solo partite a cui hai giocato: aggiungiti tra i giocatori','E-PARTITA-V3');
   const players=sel.map(s=>{const o=s.memberId?{memberId:s.memberId}:{guest:!!s.guest,name:s.name};if(coop){o.score=null;return o}if(scoring==='winloss'){o.score=null;o.winner=!!s.winner;return o}o.score=s.score;return o});
   {const w=playWarn(gs.find(g=>g.id===$('#g').value),players.length,$('#d').value);if(w.length&&!await modal(w.join('\n\n')+'\n\nVuoi salvare lo stesso?',{title:'⚠️ Controlla la partita',okL:'Salva lo stesso',noL:'Correggi',focusNo:true}))return}
-  const p={gameId:$('#g').value,date:$('#d').value,evening:dayName($('#d').value),coop,groupWin:coop?win:null,scenario:coop?$('#sc').value:'',scoring:coop?'points':scoring,players,note:$('#nt').value,duration:durOk($('#du').value.trim())};if(adminMode())p.explainedMemberId=($('#expl')&&$('#expl').value)||null;
+  const p={gameId:$('#g').value,date:$('#d').value,evening:dayName($('#d').value),coop,groupWin:coop?win:null,scenario:coop?$('#sc').value:'',scoring:coop?'points':scoring,players,note:$('#nt').value,duration:durOk($('#du').value.trim())};if(adminMode())p.explainedMemberId=typeof explainerRead==='function'?explainerRead():(($('#expl')&&$('#expl').value)||null);
   if(ed&&SFID(ed.sfidaId))p.sfidaId=ed.sfidaId;
   const keys=players.filter(x=>x.memberId).map(x=>'m:'+x.memberId),before=await badgeSnap();
   if(ed&&ed.id){p.id=ed.id;await DB.updatePlay(p);badgeNew(before,keys);toast('Partita aggiornata');adminTab='partite';return go('altro')}
