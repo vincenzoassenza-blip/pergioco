@@ -3,12 +3,12 @@
 (()=>{
 const T={
  passi:[
-  {ic:'🎲',tit:'Benvenuto in PerGioco!',tx:'Qui trovi i giochi dell\'associazione, l\'Agenda dei tavoli e le serate. In basso hai le schede: Giochi, Agenda, Partita, Record e Community.'},
+  {ic:'🎲',tit:'Benvenuto in PerGioco!',tx:'Questa è l\'app di PerGioco APS. Qui trovi i giochi dell\'associazione, l\'Agenda dei tavoli e le serate. In basso hai le schede: Giochi, Agenda, Partita, Record e Community.'},
   {ic:'🌙',tit:'Stasera si gioca',tx:'Nei giorni con tavoli aperti l\'app si apre su «Stasera»: tocca «Siediti» per prendere un posto, «Apri un tavolo» per proporne uno, oppure «Ci sono» per dire che passi in sede.'},
-  {ic:'👤',tit:'Profilo e tessera',tx:'Tocca il tuo avatar in alto a destra: lì trovi il Profilo (foto, avatar, partite) e la tua tessera virtuale da mostrare all\'ingresso.'}],
+  {ic:'👤',tit:'Profilo e tessera',tx:'Tocca il tuo avatar in alto a destra: lì trovi il Profilo (foto, avatar, partite) e la tua tessera virtuale da mostrare all\'ingresso. I dati dei soci sono di PerGioco APS, titolare del trattamento.'}],
  avanti:'Avanti',indietro:'Indietro',salta:'Salta',inizia:'Iniziamo!',rivedi:'👋 Rivedi il benvenuto',
  tessera:'🪪 La mia tessera',tesTit:'Tessera socio',num:'N° tessera',anno:'Anno',valida:'Valida',nonRegola:'Non in regola',
- tesHint:'Mostrala all\'ingresso. Lo stato dipende dalla quota associativa registrata nel libro soci.',tesErr:'Tessera non disponibile',chiudi:'Chiudi',
+ tesHint:'Mostrala all\'ingresso. Lo stato dipende dalla quota associativa registrata nel libro soci di PerGioco APS.',tesErr:'Tessera non disponibile',chiudi:'Chiudi',
  hint:'Il tuo profilo ora è qui',hintSub:'Profilo, tessera ed Esci sono nel menu dell\'avatar.',hintOk:'Tocca per chiudere'};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -30,7 +30,7 @@ async function maybeWelcome(){let m=null;try{m=sessionStorage.getItem('pg-welcom
  if(!/^(signup|login|reset)$/.test(m))return false;const u=await uid();if(!u||ls.get('pg-welcome-done:'+u))return false;await welcome();return true}
 // ---- Tessera virtuale ----
 async function tessera(){const d=dlg('pgtes','pgtes');d.setAttribute('aria-labelledby','pgtest');const h=el('h2',null,T.tesTit);h.id='pgtest';
- const card=el('div','tescard');card.append(el('div','muted',(typeof BRAND!=='undefined'&&BRAND.v&&BRAND.v.nome)||'PerGioco'));d.append(card);
+ const card=el('div','tescard');const ente=(typeof TXT!=='undefined'&&TXT.v&&TXT.v.ente_nome)||(typeof TXT_DEF!=='undefined'&&TXT_DEF.ente_nome)||'PerGioco APS';card.append(el('div','muted',ente));d.append(card);
  const cl=el('button','s',T.chiudi);cl.type='button';cl.onclick=()=>d.close();show(d);
  let t=null;try{const{data,error}=await DB.remote.client.rpc('my_tessera');if(error)throw error;t=data}catch(e){card.append(h,el('p',null,T.tesErr+(typeof adminMode==='function'&&adminMode()&&e&&e.message?': '+e.message:'.')));d.append(cl);return d}
  const ok=t&&t.stato==='valida';const nome=[t.nome,t.cognome].map(x=>String(x||'').trim()).filter(Boolean).join(' ').slice(0,120);

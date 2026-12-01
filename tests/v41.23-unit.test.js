@@ -26,6 +26,11 @@ assert.ok(/sessionStorage\.getItem\('pg-welcome'\)/.test(bw)&&/sessionStorage\.r
 assert.ok((bw.match(/tit:'/g)||[]).length===3,'benvenuto in 3 passi');
 assert.ok(/rpc\('my_tessera'\)/.test(bw)&&!/innerHTML/.test(bw),'tessera via RPC, niente innerHTML');
 assert.ok(!/scadenz|scade/i.test(bw),'tessera senza scadenza');
+assert.ok(/PerGioco APS, titolare del trattamento/.test(bw)&&/libro soci di PerGioco APS/.test(bw),'benvenuto e tessera: titolare PerGioco APS');
+const priv=read('privacy.js');
+assert.ok(/non è titolare del trattamento: i dati dei soci appartengono a PerGioco APS/.test(priv),'informativa di default: titolare l\'associazione, non Vincenzo');
+assert.ok(/Titolare del trattamento:/.test(priv)&&/TXT\.v\.ente_nome/.test(priv)&&/PerGioco APS/.test(priv),'avviso privacy: indica PerGioco APS come titolare');
+
 const st=read('stasera.js');
 assert.ok(!/innerHTML/.test(st),'Stasera: niente innerHTML');
 assert.ok(/views\.serata\(\)/.test(st),'Stasera riusa l\'Agenda');

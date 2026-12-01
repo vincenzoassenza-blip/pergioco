@@ -459,7 +459,7 @@ async config(){if(!adminMode()||isMod()){V.innerHTML='<div class="card"><p class
  <button class="s" type="button" id="ctdef">↺ Testi originali</button></details>
  <p class="muted sm" id="cferr" role="alert"></p><div class="card" id="cfpriv"><h3>Privacy</h3>
  <p class="muted sm">ⓘ Il testo lo vedono i soci alla registrazione e al primo accesso. Solo gli admin lo modificano. Pubblicando una nuova versione, tutti dovranno accettarla di nuovo.</p>
- <label for="priv-tit">Titolare del trattamento</label><input id="priv-tit" maxlength="200" placeholder="Da compilare dopo il parere del Direttivo">
+ <label for="priv-tit">Titolare del trattamento</label><input id="priv-tit" maxlength="200" placeholder="PerGioco APS">
  <label for="priv-tx">Testo dell'informativa</label><textarea id="priv-tx" maxlength="20000" rows="14"></textarea>
  <p class="muted sm" id="priv-now">Versione in vigore: —</p>
  <button class="p" type="button" id="priv-pub">Pubblica una nuova versione</button>
