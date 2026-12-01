@@ -15,7 +15,7 @@ assert.ok(swCache(), 'cache SW allineata');
 
 const app = read('app.js');
 assert.ok(/function explainerHTML/.test(app) && /function explainerBind/.test(app) && /function explainerRead/.test(app), 'helper condivisi');
-assert.ok(/Ha spiegato il gioco/.test(app) && /Cerca socio per nome/.test(app) && /Può anche non essere al tavolo/.test(app), 'stessi testi della registrazione normale');
+assert.ok(/Ha spiegato il gioco/.test(app) && /Cerca socio per nome/.test(app) && /Può anche non essere al tavolo/.test(app) && /moderatori/.test(app), 'stessi testi della registrazione, anche per i moderatori');
 assert.ok(/typeof adminMode!=='function'\|\|!adminMode\(\)/.test(app) && /explainerHTML/.test(app), 'solo staff');
 assert.ok(/esc\(m\.id\)/.test(app) && /esc\(memberName\(m\)\)/.test(app), 'XSS: id e nome escaped');
 assert.ok(/explainerHTML\(\)/.test(app) && /explainerBind\(all/.test(app) && /explainerRead\(\)/.test(app), 'registrazione normale riusa i helper');

@@ -105,7 +105,7 @@ async function draw(){
   const card=el('div','card pdd');
   renderPlayDetail(card,p,{gs,ms,meId,tables:ts});
   V.replaceChildren(top,card);
-  if(typeof adminMode==='function'&&adminMode()&&p.id){
+  if(typeof adminMode==='function'&&adminMode()&&!(typeof isMod==='function'&&isMod())&&p.id){
     const ed=el('button','s',T.modifica);ed.type='button';ed.style.width='100%';ed.style.marginTop='8px';
     ed.onclick=()=>{location.hash='altro';if(typeof views.nuova==='function')views.nuova(p);scrollTo(0,0)};
     V.append(ed);
