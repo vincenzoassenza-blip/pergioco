@@ -84,7 +84,8 @@ const seed=async(p,opt={})=>{
     await p.click('#avbtn');await W(250);
     chk(await p.evaluate(()=>!!document.getElementById('havmenu')&&document.getElementById('avbtn').getAttribute('aria-expanded')==='true'),'menu aperto');
     const labs=await p.evaluate(()=>[...document.querySelectorAll('#havmenu [role=menuitem]')].map(x=>x.textContent));
-    chk(labs[0]==='👤 Passa a modalità utente'&&labs.includes('Profilo ▸')&&labs.includes('Esci')&&labs.length===3,'menu staff admin: utente, Profilo, Esci');
+    // v41.23 BP-16: Profilo e Gestione stanno nel menu avatar
+    chk(labs[0]==='Profilo ▸'&&labs.includes('⚙️ Gestione')&&labs.includes('👤 Passa a modalità utente')&&labs[labs.length-1]==='Esci','menu staff admin: Profilo, Gestione, utente, Esci');
     chk(await p.evaluate(()=>[...document.querySelectorAll('#havmenu [role=menuitem]')].every(x=>getComputedStyle(x).textDecorationLine==='none'||getComputedStyle(x).textDecoration==='none')),'righe senza sottolineatura');
     await p.screenshot({path:path.join(OUT,'02-staff-menu-aperto.png')});
     // tap fuori chiude
@@ -122,7 +123,7 @@ const seed=async(p,opt={})=>{
     chk(!!cir&&cir.eq&&cir.w>=35,'socio iniziali: width==height');
     await p.click('#avbtn');await W(250);
     const labs=await p.evaluate(()=>[...document.querySelectorAll('#havmenu [role=menuitem]')].map(x=>x.textContent));
-    chk(labs.includes('Profilo ▸')&&labs.includes('Esci')&&!labs.some(x=>/modalità/i.test(x))&&labs.length===2,'menu socio: solo Profilo ed Esci');
+    chk(labs[0]==='Profilo ▸'&&labs.includes('ℹ️ Info e account')&&labs.includes('Esci')&&!labs.some(x=>/modalità|Gestione/i.test(x)),'menu socio: Profilo, Info e account, Esci (niente Gestione)');
     await p.screenshot({path:path.join(OUT,'03-socio-menu-aperto.png')});
     await p.click('#havmenu [data-hav="profilo"]');await W(800);
     chk(await p.evaluate(()=>location.hash.startsWith('#profilo')&&!document.getElementById('havmenu')),'Profilo dal menu apre il profilo e chiude il menu');

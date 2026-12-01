@@ -2,7 +2,7 @@
 // (staff: cambio modalità, Profilo, Esci; soci: Profilo ed Esci). In admin, bollino oro sull'avatar.
 // Solo textContent / attributi validati (niente HTML iniettato).
 (function(){
-const T={menu:'Menu account',profilo:'Profilo ▸',esci:'Esci',admin:'🛡️ Passa a modalità admin',utente:'👤 Passa a modalità utente'};
+const T={menu:'Menu account',profilo:'Profilo ▸',tessera:'🪪 La mia tessera',gestione:'⚙️ Gestione',altro:'ℹ️ Info e account',esci:'Esci',admin:'🛡️ Passa a modalità admin',utente:'👤 Passa a modalità utente'};
 function logo(){const h=H();if(!h)return;let i=h.querySelector('img.hlogo');if(!i){i=document.createElement('img');i.className='hlogo';i.setAttribute('aria-hidden','true');i.alt='';const b=h.querySelector('.brand');h.insertBefore(i,b||h.firstChild)}
  const v=BRAND.v||BRAND_DEF,u=v.logo_barra&&BRAND.LOGO.test(v.logo_barra)?v.logo_barra:BRAND_LOGO_BARRA;if(i.getAttribute('src')!==u)i.src=u}
 const ap=BRAND.apply;BRAND.apply=function(...a){const r=ap.apply(this,a);try{logo()}catch(e){console.warn('header',e)}return r};
@@ -19,15 +19,18 @@ function paintAv(b,m,u){const t=ini(m,u),slug=typeof RC!=='undefined'&&RC.avSlug
  ['rcfr-oro','rcfr-navy','rcfr-doppio','rcfr-alloro'].forEach(c=>b.classList.remove(c));
  const fr=typeof RC!=='undefined'&&RC.frameClass?RC.frameClass(m).trim():'';if(fr)fr.split(/\s+/).filter(Boolean).forEach(c=>b.classList.add(c));
  if(src){const img=document.createElement('img');img.className='avimg';img.alt='';img.width=36;img.height=36;img.decoding='async';if(!slug)img.referrerPolicy='no-referrer';
-  b.style.background='';b.style.color='';b.style.fontSize='';f.style.background='';f.style.color='';f.style.fontSize='';f.append(img);img.src=src+((!slug&&m&&m.photoRev)?('?v='+encodeURIComponent(m.photoRev)):'');b.hidden=false}
+  b.style.background='';b.style.color='';b.style.fontSize='';f.style.background='';f.style.color='';f.style.fontSize='';f.append(img);img.src=src+((!slug&&m&&m.photoRev&&!src.includes('?'))?('?v='+encodeURIComponent(m.photoRev)):'');b.hidden=false}
  else{f.textContent=emo||t;if(emo&&col){b.style.background=col;b.style.color='#fff';b.style.fontSize='18px'}else{b.style.background='';b.style.color='';b.style.fontSize=''}b.hidden=!(emo||t)}
  syncBadge(b)}
 let menuEl=null,menuOn=null,menuOff=null;
 function closeMenu(){if(!menuEl)return;menuEl.remove();menuEl=null;if(menuOn){document.removeEventListener('pointerdown',menuOn,true);document.removeEventListener('keydown',menuOff,true);menuOn=menuOff=null}
  const b=document.getElementById('avbtn');if(b){b.setAttribute('aria-expanded','false');b.removeAttribute('aria-controls')}}
 function items(){const out=[];const staff=typeof admin!=='undefined'&&!!admin;
+  out.push({k:'profilo',lab:T.profilo,act:()=>{closeMenu();window._pv=null;const n=document.querySelector('nav [data-v="profilo"]');if(n)n.click();else go('profilo')}});
+ // v41.23 BP-16: Profilo e Gestione (ex «Altro») sono qui, non più nella barra in basso
+ if(typeof PGW!=='undefined'&&DB.remote&&DB.status==='online')out.push({k:'tessera',lab:T.tessera,act:()=>{closeMenu();PGW.tessera()}});
+ out.push({k:'altro',lab:(typeof adminMode==='function'&&adminMode())?T.gestione:T.altro,act:()=>{closeMenu();go('altro')}});
  if(staff){const user=typeof uiMode==='function'&&uiMode()==='user';out.push({k:'mode',lab:user?T.admin:T.utente,act:()=>{closeMenu();if(typeof setMode==='function')setMode(user?'admin':'user')}})}
- out.push({k:'profilo',lab:T.profilo,act:()=>{closeMenu();window._pv=null;const n=document.querySelector('nav [data-v="profilo"]');if(n)n.click();else go('profilo')}});
  out.push({k:'esci',lab:T.esci,act:()=>{closeMenu();if(typeof confirmLogout==='function')confirmLogout()}});
  return out}
 function place(m,b){const r=b.getBoundingClientRect(),pad=8,mw=Math.min(280,window.innerWidth-pad*2);m.style.width=mw+'px';
@@ -56,6 +59,7 @@ function hideMode(){const b=document.getElementById('modebtn');if(b){b.hidden=tr
 const od=window.drawOutBtn;window.drawOutBtn=function(...a){const r=od&&od.apply(this,a);const o=document.getElementById('outbtn');if(o)o.classList.add('hdout');hideMode();av();return r};
 const md=window.drawModeBtn;window.drawModeBtn=function(...a){const r=md&&md.apply(this,a);hideMode();const b=document.getElementById('avbtn');if(b)syncBadge(b);if(menuEl){closeMenu()}return r};
 const run=()=>{try{logo();hideMode();window.drawOutBtn()}catch(e){console.warn('header',e)}};
+document.addEventListener('pg-foto',()=>{const b=document.getElementById('avbtn');if(b&&!b.hidden&&!b.querySelector('.avimg'))av()});
 window.HD417={T,av,closeMenu,syncBadge};
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',run,{once:true});else run();
 })();

@@ -13,7 +13,8 @@ const srv=http.createServer((q,r)=>{let p=decodeURIComponent((q.url||'/').split(
   fs.readFile(path.join(ROOT,p),(e,b)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':T[path.extname(p)]||'application/octet-stream'});r.end(b)})});
 
 const seed=async(p,opt={})=>{
-  await p.route(PHOTO, r=>{
+  // v41.23 BP-13: bucket privato -> la foto si vede solo con l'URL firmato
+  await p.route(/\/storage\/v1\/object\/sign\/profile-photos\//, r=>{
     if(opt.broken) return r.fulfill({status:404,body:'no'});
     return r.fulfill({status:200,contentType:'image/png',body:PNG});
   });
@@ -35,6 +36,8 @@ const seed=async(p,opt={})=>{
     R.updateProfile=async o=>{window._upd=o};
     R.uploadPhoto=async b=>{window._up=!!(b&&b.size);return PHOTO};
     R.removePhotoFile=async()=>{window._rm=true};
+    R.signPhotos=async ps=>ps.map(x=>({path:x,signedUrl:'https://egmrtcezrjyoynlhknpz.supabase.co/storage/v1/object/sign/profile-photos/'+x+'?token=tok_abcdefghijklmnopqrstuvwxyz',error:null}));
+    if(typeof fotoForget==='function')fotoForget();
     DB.remote=R;window._MS=ms;
   },{opt,PHOTO});
   await p.evaluate(()=>{window._pv=null;if(typeof drawOutBtn==='function')drawOutBtn();go('profilo')});
@@ -84,8 +87,8 @@ const seed=async(p,opt={})=>{
     await W(400);
     const info=await p.evaluate(()=>{const b=document.getElementById('avbtn'),img=b&&b.querySelector('img.avimg'),s=img&&getComputedStyle(img),c=b&&getComputedStyle(b);
       return{src:img&&img.getAttribute('src'),circ:c&&c.borderRadius,cover:s&&s.objectFit,w:c&&c.width,ini:b&&b.getAttribute('data-ini')}});
-    chk(info.src&&info.src.split('?')[0].endsWith('/avatar.webp')&&info.ini==='VA','con foto: immagine in barra al posto delle iniziali');
-    chk(info.circ==='50%'&&info.cover==='cover'&&info.w==='36px','ritaglio circolare 36px');
+    chk(info.src&&info.src.split('?')[0].endsWith('/sign/profile-photos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/avatar.webp')&&info.ini==='VA','con foto: immagine (firmata) in barra al posto delle iniziali');
+    chk(info.circ==='50%'&&info.cover==='cover'&&info.w==='44px','ritaglio circolare 44px (v41.23: tocco ≥ 44px)');
     chk(await p.evaluate(()=>!!document.querySelector('.card.prof img.avimg')),'foto anche nell\'avatar del Profilo');
     chk(await p.evaluate(()=>{const d=document.getElementById('efotodel');return d&&!d.hidden}),'con foto: Rimuovi visibile');
     await p.context().close()}
@@ -97,7 +100,7 @@ const seed=async(p,opt={})=>{
     await p.context().close()}
 
   {const p=await ctx();await seed(p,{});
-    const okSrc=await p.evaluate(PHOTO=>{
+    const okSrc=await p.evaluate(async PHOTO=>{
       const evil=['javascript:alert(1)','https://evil.example/x.png','data:image/png;base64,abcd',PHOTO.replace('avatar.webp','x.svg'),'<img src=x onerror=alert(1)>'];
       const ms=window._MS;ms[0].photoUrl=evil[0];
       const h1=avatarHtml(ms[0],32);
@@ -105,11 +108,11 @@ const seed=async(p,opt={})=>{
       ms[0].photoUrl=evil[2];const h3=avatarHtml(ms[0],32);
       ms[0].photoUrl=evil[3];const h4=avatarHtml(ms[0],32);
       ms[0].photoUrl=evil[4];const h5=avatarHtml(ms[0],32);
-      ms[0].photoUrl=PHOTO;const hOk=avatarHtml(ms[0],32);
+      ms[0].photoUrl=PHOTO;avatarHtml(ms[0],32);await new Promise(r=>setTimeout(r,300));const hOk=avatarHtml(ms[0],32);
       const bad=[h1,h2,h3,h4,h5].every(h=>!/avimg/.test(h)&&!/javascript:/i.test(h)&&!/evil\.example/.test(h)&&!/onerror/.test(h));
-      return bad&&hOk.includes('avimg')&&hOk.includes(PHOTO)&&!hOk.includes('<img src=x');
+      return bad&&hOk.includes('avimg')&&hOk.includes('/object/sign/profile-photos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/avatar.webp?token=')&&!hOk.includes('/object/public/')&&!hOk.includes('<img src=x');
     },PHOTO);
-    chk(okSrc,'URL non validi non finiscono nel HTML; URL valido sì, escapato');
+    chk(okSrc,'URL non validi non finiscono nel HTML; foto valida solo come URL firmato, escapato');
     await p.evaluate(async PHOTO=>{window._MS[0].photoUrl='https://evil.example/x.png';if(HD417&&HD417.av)await HD417.av()},{PHOTO});
     await W(200);
     chk(await p.evaluate(()=>{const b=document.getElementById('avbtn'),img=b&&b.querySelector('img');return !img&&b.textContent==='VA'}),'URL malevolo in barra: restano le iniziali');

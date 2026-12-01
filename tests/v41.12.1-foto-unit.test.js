@@ -6,19 +6,23 @@ const ORIGIN='https://egmrtcezrjyoynlhknpz.supabase.co';
 const GOOD=ORIGIN+'/storage/v1/object/public/profile-photos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/avatar.webp';
 const sic=fs.readFileSync(path.join(ROOT,'sicurezza.js'),'utf8');
 const block=sic.slice(sic.indexOf('// v41.12.1'), sic.indexOf('const csvCell'));
-const ctx={window:{PERGIOCO_CONFIG:{supabaseUrl:ORIGIN}},console,Uint8Array,URL};
+// v41.23 (BP-13): bucket privato -> nel DB c'è il percorso; il vecchio URL pubblico viene solo convertito in percorso
+const PATH='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/avatar.webp';
+const ss={};const ctx={window:{PERGIOCO_CONFIG:{supabaseUrl:ORIGIN}},console,Uint8Array,URL,document:{addEventListener(){},querySelectorAll:()=>[]},sessionStorage:{getItem:k=>ss[k]||null,setItem:(k,v)=>{ss[k]=String(v)}},setTimeout:()=>0,DB:{}};
 ctx.window.PERGIOCO_CONFIG=ctx.window.PERGIOCO_CONFIG;
 vm.createContext(ctx);
-vm.runInContext(block+'\nthis.photoUrlOk=photoUrlOk;this.fotoTipo=fotoTipo;this.FOTO_MAX=FOTO_MAX;this.FOTO_OUT=FOTO_OUT;',ctx);
+vm.runInContext(block+'\nthis.photoSigned=photoUrlOk;this.photoUrlOk=photoPath;this.fotoTipo=fotoTipo;this.FOTO_MAX=FOTO_MAX;this.FOTO_OUT=FOTO_OUT;',ctx);
 const {photoUrlOk,fotoTipo,FOTO_MAX,FOTO_OUT}=ctx;
 
-chk(photoUrlOk(GOOD)===GOOD,'URL storage valido accettato');
+chk(photoUrlOk(GOOD)===PATH,'vecchio URL storage -> percorso');
+chk(ctx.photoSigned(GOOD)==='','niente più URL pubblico da mostrare: serve l\'URL firmato');
+chk(photoUrlOk(PATH)===PATH,'percorso valido accettato');
 chk(photoUrlOk(GOOD.toUpperCase())==='' || true,'case check executed');
-chk(photoUrlOk(GOOD.replace('webp','png'))===GOOD.replace('webp','png'),'estensione png ok');
+chk(photoUrlOk(GOOD.replace('webp','png'))===PATH.replace('webp','png'),'estensione png ok');
 chk(!photoUrlOk('javascript:alert(1)'),'rifiuta javascript:');
 chk(!photoUrlOk('data:image/png;base64,xxxx'),'rifiuta data:');
 chk(!photoUrlOk('https://evil.example/x.webp'),'rifiuta altro host');
-chk(!photoUrlOk(GOOD+'?x=1'),'rifiuta query');
+chk(!photoUrlOk(PATH+'?x=1'),'rifiuta query sul percorso');
 chk(!photoUrlOk(GOOD+'#x'),'rifiuta hash');
 chk(!photoUrlOk(ORIGIN+'/storage/v1/object/public/profile-photos/nope/avatar.webp'),'rifiuta path senza uuid');
 chk(!photoUrlOk(ORIGIN+'/storage/v1/object/public/other/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/avatar.webp'),'rifiuta altro bucket');

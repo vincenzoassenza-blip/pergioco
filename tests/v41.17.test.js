@@ -190,7 +190,7 @@ const SHOT=process.env.SHOT_DIR||'/workspace';
   chk(tabM.label.indexOf('Agenda')>=0&&tabM.aria==='page'&&tabM.otherAria,'mobile: tab Agenda ha aria-current=page, gli altri no');
   chk(tabM.color==='rgb(20, 37, 74)'&&String(tabM.weight)==='700','mobile: etichetta attiva in blu pieno #14254a e grassetto');
   chk(tabM.beforeOp==='1'&&/227\s*,\s*233\s*,\s*247/.test(tabM.beforeBg||''),'mobile: pillola #e3e9f7 visibile dietro icona e etichetta');
-  chk(tabM.pad==='8px 0px'&&tabM.minH==='52px'&&tabM.btnCount===7,'mobile: padding e min-height dei tab invariati, 7 tab');
+  chk(tabM.pad==='8px 0px'&&tabM.minH==='52px'&&tabM.btnCount===5,'mobile: padding e min-height dei tab invariati, 5 tab (v41.23)');
   const nav=await p.$('nav#tabs')||await p.$('nav');
   await nav.screenshot({path:require('path').join(SHOT,'v41.17-tab-attivo-mobile.png')});
 
