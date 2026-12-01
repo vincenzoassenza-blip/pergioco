@@ -78,15 +78,15 @@ const seed=async(p,opt={})=>{
     return {c,p};
   };
 
-  // 1) dal Profilo: riga «Le mie partite ▸», non nel profilo altrui
+  // 1) dal Profilo: «Tutte le partite» dello Storico apre la pagina con i filtri; niente riga doppione
   {
     const{c,p}=await ctx();
     await seed(p,{});
     await p.evaluate(async()=>{window._pv=null;await views.profilo()});await W(600);
-    chk(await p.$('#pfmyp #pfmypgo'),'riga Le mie partite nel proprio Profilo');
-    chk(await p.evaluate(()=>document.querySelector('#pfmypgo b').textContent==='Le mie partite'&&document.querySelector('#pfmypgo .ar').textContent==='▸'),'etichetta e freccia ▸');
+    chk(await p.evaluate(()=>!document.getElementById('pfmyp')&&!document.getElementById('pfmypgo')),'nel proprio Profilo non c\'è la riga doppione «Le mie partite»');
+    chk(await p.evaluate(()=>{const c=document.getElementById('pfhist');const b=c&&(c.querySelector('#pfhistall')||c.querySelector('.more'));return c&&[...c.querySelectorAll('.lr')].filter(x=>!x.hidden).length===3&&b&&/Tutte le partite \(24\)/.test(b.textContent)}),'storico: ultime 3 e «Tutte le partite (24) ▸»');
     await p.screenshot({path:path.join(OUT,'01-profilo-link.png')});
-    await p.click('#pfmypgo');await W(700);
+    await p.click('#pfhistall');await W(700);
     chk(await p.evaluate(()=>window._cur==='miepartite'&&/Le mie partite/.test(document.querySelector('h2').textContent)),'apre la pagina Le mie partite');
     chk(await p.$('#mpper')&&await p.$('#mptipo'),'tendine Periodo e Tipo');
     chk(await p.evaluate(()=>document.querySelector('#mpper').options[0].textContent==='Tutto'&&document.querySelector('#mptipo').options[0].textContent==='Tutto'),'prima voce delle tendine: Tutto');
@@ -97,22 +97,19 @@ const seed=async(p,opt={})=>{
     await c.close();
   }
 
-  // 2) riga intera ▸/▾ con dettagli; punteggio degli altri non esposto
+  // 2) riga intera apre il dettaglio partita
   {
     const{c,p}=await ctx();
     await seed(p,{});
     await p.evaluate(async()=>{window._pv=null;await views.miepartite()});await W(700);
     const first=p.locator('.mpbox .mprow').first();
-    await first.click();await W(200);
-    chk(await first.evaluate(el=>el.getAttribute('aria-expanded')==='true'&&el.querySelector('.ar').textContent==='▾'),'riga aperta ▾');
-    const det=await p.locator('.mpdet').first().innerText();
-    chk(/Catan|Azul/.test(det)&&/EXP/.test(det)&&/Giocatori/.test(det)&&/Punteggio|tu/.test(det),'dettagli: gioco, EXP, giocatori');
-    chk(!/999/.test(det),'niente punteggio 999 di un altro socio nelle prime righe (è della sessione GDR più in basso)');
-    // punteggio di Giulia sulla prima partita board (i=0, score 20)
-    chk(!/ · 20\b/.test(det)&&/Vincenzo|tu/.test(det),'punteggio degli altri assente, c\'è il mio nome (tu)');
+    await first.click();await W(700);
+    const det=await p.evaluate(()=>({hash:location.hash,cur:window._cur,txt:(document.querySelector('.pdd')||document.getElementById('view')).innerText}));
+    chk(det.cur==='partita'&&/^#partita\//.test(det.hash),'apre #partita/<id> '+det.hash);
+    chk(/Catan|Azul/.test(det.txt)&&/Giocatori/.test(det.txt)&&/Vincenzo|tu/.test(det.txt),'dettagli: gioco, giocatori, il mio nome');
+    chk(/Modalità/.test(det.txt),'mostra la modalità');
+    chk(!/@/.test(det.txt)&&!/socio@example/.test(det.txt),'nessuna email nel dettaglio');
     await p.screenshot({path:path.join(OUT,'03-dettaglio-aperti.png')});
-    await first.click();await W(150);
-    chk(await first.evaluate(el=>el.getAttribute('aria-expanded')==='false'&&el.querySelector('.ar').textContent==='▸'),'richiude ▸');
     await c.close();
   }
 
@@ -123,17 +120,19 @@ const seed=async(p,opt={})=>{
     await p.evaluate(async()=>{window._pv=null;await views.miepartite()});await W(700);
     await p.selectOption('#mptipo','gdr');await W(400);
     chk(await p.evaluate(()=>document.querySelectorAll('.mpbox .mprow').length===1&&/Dungeons/.test(document.querySelector('.mprow').innerText)),'filtro Tipo: solo la sessione GDR');
-    await p.locator('.mprow').click();await W(200);
-    const g=await p.locator('.mpdet').innerText();
-    chk(/Rovine di Shadowfell/.test(g)&&/Campagna/.test(g)&&/Dungeon Master/.test(g)&&/In corso/.test(g)&&/Lunga sessione/.test(g),'dettaglio GDR: avventura, sessione, personaggio, esito, note');
-    chk(!/999/.test(g),'punteggio di Thorn (999) non esposto');
+    await p.locator('.mprow').click();await W(700);
+    const g=await p.evaluate(()=>({hash:location.hash,txt:(document.querySelector('.pdd')||document.getElementById('view')).innerText}));
+    chk(/^#partita\/gdr1/.test(g.hash),'apre il dettaglio della sessione GDR '+g.hash);
+    chk(/Rovine di Shadowfell/.test(g.txt)&&/Campagna/.test(g.txt)&&/Dungeon Master/.test(g.txt)&&/In corso/.test(g.txt)&&/Lunga sessione/.test(g.txt),'dettaglio GDR: avventura, sessione, personaggio, esito, note');
+    chk(!/999/.test(g.txt),'punteggio di Thorn (999) non esposto');
+    await p.evaluate(async()=>{window._pv=null;await views.miepartite()});await W(500);
     await p.screenshot({path:path.join(OUT,'04-filtro-gdr-dettaglio.png')});
     await p.selectOption('#mptipo','all');await W(200);
     await p.selectOption('#mpper','y');await W(300);
     chk(await p.evaluate(()=>document.querySelector('#mpper').value==='y'&&document.querySelectorAll('.mprow').length>=1),'filtro Periodo: Anno corrente funziona');
     await p.screenshot({path:path.join(OUT,'05-filtro-periodo.png')});
     await p.click('#bk');await W(500);
-    chk(await p.$('#pfmyp'),'Indietro torna al Profilo');
+    chk(await p.evaluate(()=>!!document.getElementById('pfhist')&&!document.getElementById('pfmyp')&&/Il mio profilo|Profilo/.test(document.body.innerText)),'Indietro torna al Profilo, senza riga doppione');
     await c.close();
   }
 
@@ -142,7 +141,16 @@ const seed=async(p,opt={})=>{
     const{c,p}=await ctx();
     await seed(p,{other:'m2',staff:true});
     await p.evaluate(async()=>{window._pv='m2';await views.profilo()});await W(700);
-    chk(await p.evaluate(()=>!document.getElementById('pfmyp')),'nel profilo altrui non c\'è Le mie partite');
+    chk(await p.evaluate(()=>!document.getElementById('pfmyp')&&!document.getElementById('pfhistall')),'nel profilo altrui non c\'è Le mie partite né il link alla propria pagina');
+    const exp=await p.evaluate(()=>{
+      const c=document.getElementById('pfhist');if(!c)return{ok:false,why:'no hist'};
+      const vis=[...c.querySelectorAll('.lr')].filter(x=>!x.hidden).length;
+      const b=c.querySelector('.more');if(!b)return{ok:false,why:'no more',vis};
+      b.click();
+      const vis2=[...c.querySelectorAll('.lr')].filter(x=>!x.hidden).length;
+      return{ok:vis===3&&vis2>3&&b.getAttribute('aria-expanded')==='true'&&/Mostra meno/.test(b.textContent),vis,vis2,txt:b.textContent};
+    });
+    chk(exp.ok,'nel profilo altrui «Tutte le partite» continua a espandere lo storico '+JSON.stringify(exp));
     await p.screenshot({path:path.join(OUT,'06-profilo-altrui.png')});
     await c.close();
   }

@@ -432,6 +432,11 @@ details[open]>summary::after{content:'▾'}
 .pt .ptdate{display:inline-block;width:auto;background:color-mix(in srgb,var(--b2) 12%,#fff);color:var(--b);border:0;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;margin:4px 0 10px;min-height:36px}
 .pt .ptw{background:color-mix(in srgb,var(--a) 18%,#fff);border:1px solid var(--a);color:var(--t);border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:10px}
 .pt .ptw[hidden]{display:none}
+.pt #scbox{margin:0 0 8px}
+.pt .prow.ptwl{flex-wrap:wrap;cursor:default}
+.pt .prow.ptwl .ptres{flex:1 1 100%;order:3;margin:4px 0 2px;justify-content:stretch}
+.pt .prow.ptwl .ptres button{flex:1;width:auto;min-height:40px;font-weight:700}
+.pt .prow.ptwl>button.s{order:2}
 /* Sfida equilibrata ben visibile (solo in Partita) */
 #eqo.eqc{background:color-mix(in srgb,var(--a) 18%,#fff);border-color:var(--a);box-shadow:0 2px 8px color-mix(in srgb,var(--a) 30%,transparent)}
 #eqo .eqgo{background:var(--b)}
@@ -921,6 +926,8 @@ header .brand,header .sub,body.adm header .brand,body.adm header .sub{padding-ri
 .gdel{margin:16px 0 4px;padding:12px}
 .gdel .danger{width:100%}
 .pfexpl{margin-top:8px}.explist{display:flex;flex-direction:column;gap:4px;margin:6px 0 0}.explopt{width:100%;text-align:left}
+.pt .explbox,.ttreg .explbox{margin:10px 0 8px}
+.explbox label{display:block}
 
 /* v41.21 — ora 24h, contrasto, privacy, nomi lunghi */
 .t24{display:inline-flex;align-items:center;gap:4px}
@@ -937,3 +944,28 @@ body.priv-lock nav,body.priv-lock header{pointer-events:none;opacity:.45}
 .priv-reg .s{width:auto;margin:8px 0 0;padding:8px 12px}
 .agnone .agnew,.agnone button.p{width:auto;margin-top:8px;display:inline-block}
 .gpchg{background:#d4dcec;color:var(--b);font-weight:600}
+
+/* v41.22.2 — partite a squadre */
+#teambox{margin:0 0 8px}
+#tmlist{margin-top:8px}
+#tmadd{width:auto;margin-top:8px}
+.tmrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.tmid{flex:0 0 28px;font-weight:800;text-align:center}
+.tmnm{flex:1 1 8em;min-width:0}
+.tmsc{flex:0 0 78px;width:78px;text-align:center;font-weight:800}
+.tmres{flex:1 1 100%}
+.tmres button{flex:1;min-height:40px;font-weight:700}
+.tmrm{flex:0 0 40px}
+.prow.ptm{flex-wrap:wrap}
+.prow.ptm .tmassign{flex:1 1 100%;order:3;margin:4px 0 2px;justify-content:stretch}
+.prow.ptm .tmassign button{flex:1;min-width:2.2em;font-weight:700}
+.prow.ptm>button.s{order:2}
+.pt #teambox{margin:0 0 8px}
+
+/* v41.22.3 — dettaglio partita */
+.rec.pclick,.pclick,.mpbox .mprow{cursor:pointer}
+.pdd .mpdl{margin:2px 0}
+.pdd .pdesito,.pdd .pdtms{flex:1;min-width:0;overflow-wrap:anywhere}
+.pdd .tmout{margin:2px 0}
+.pdd .mpnames{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.pdd .mpn{overflow-wrap:anywhere}

@@ -14,7 +14,7 @@ const stopA=e=>e.stopPropagation();
 const aGame=(id,name)=>{if(!id)return el('span',null,name||'');const a=el('a','gl',name);a.href='#gioco/'+encodeURIComponent(id);a.dataset.gid=id;a.addEventListener('click',stopA);return a};
 const aMember=(id,name)=>{if(!id)return el('span',null,name||'');const a=el('a','pv',name);a.href='#profilo/'+encodeURIComponent(id);a.dataset.pv=id;a.addEventListener('click',stopA);return a};
 const aEve=(d,name)=>{const day=String(d||'').slice(0,10);if(!(typeof isoOk==='function'?isoOk(day):/^\d{4}-\d{2}-\d{2}$/.test(day)))return el('span',null,name||'');const a=el('a','el',name||day);a.href='#serata/'+day;a.dataset.eve=day;a.addEventListener('click',stopA);return a};
-const keyAct=(r,f)=>{r.tabIndex=0;r.setAttribute('role','button');r.onclick=e=>{if(e.target.closest('a'))return;f()};r.onkeydown=e=>{if(e.target.closest('a'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}};
+const keyAct=(r,f)=>{r.tabIndex=0;r.setAttribute('role','button');r.onclick=e=>{if(e.target.closest('a'))return;e.stopPropagation();f()};r.onkeydown=e=>{if(e.target.closest('a'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}};
 
 function periodRange(k,today){
   const t=today||((typeof romeToday==='function')?romeEveningDate():new Date().toISOString().slice(0,10));
@@ -62,7 +62,9 @@ function esitoMine(p,me){
     return '';
   }
   if(p.coop)return p.groupWin?T.vittoria:T.sconfitta;
-  return me.winner?T.vittoria:'';
+  if(me.winner)return T.vittoria;
+  if(p.scoring==='winloss')return T.sconfitta;
+  return '';
 }
 function playerLabel(x,ms){
   if(x.memberId){const m=(ms||[]).find(y=>y.id===x.memberId);return m?(typeof memberName==='function'?memberName(m):(m.nome||'Socio')):'Socio'}
@@ -70,17 +72,9 @@ function playerLabel(x,ms){
 }
 
 function mineLink(V){
-  if(!V||window._pv)return;
-  if(V.querySelector('#pfmyp'))return;
-  const hist=V.querySelector('#pfhist');if(!hist)return;
-  const card=el('div','card pfl');card.id='pfmyp';
-  const row=el('div','lr');row.id='pfmypgo';
-  row.append(el('span','ic','🎲'),el('span','t'));
-  row.querySelector('.t').append(el('b',null,T.titolo));
-  const a=el('span','ar','▸');a.setAttribute('aria-hidden','true');row.append(a);
-  keyAct(row,()=>go('miepartite'));
-  card.append(row);
-  hist.after(card);
+  // v41.22.4: nel proprio profilo si arriva da «Tutte le partite» dello Storico; niente riga doppione.
+  if(!V)return;
+  const old=V.querySelector('#pfmyp');if(old)old.remove();
 }
 
 function line(lab,val){
@@ -122,7 +116,7 @@ function renderDetails(box,p,gs,ms,meId,allAsc){
   const names=el('div','mpnames');
   (p.players||[]).forEach(x=>{
     const chip=el('span','mpn');
-    const lab=playerLabel(x,ms)+(x.memberId===meId?(' ('+T.tu+')'):'');
+    const tn=(typeof isTeamPlay==='function'&&isTeamPlay(p)&&x.teamId&&((p.teams||[]).find(t=>t.id===x.teamId)||{}).name)||'';const lab=playerLabel(x,ms)+(x.memberId===meId?(' ('+T.tu+')'):'')+(tn?(' · '+tn):'');
     chip.append(x.memberId?aMember(x.memberId,lab):el('span',null,lab));
     // Solo il proprio punteggio; gli altri soci restano nome (e personaggio GDR, che è della sessione)
     if(x.memberId===meId&&x.score!=null&&x.score!=='')chip.append(el('span','muted',' · '+String(x.score)));
@@ -188,11 +182,9 @@ async function draw(){
     const xp=playXp(p,me.id,allAsc);chips.append(el('span','pfc y','+'+xp.total+' EXP'));
     t.append(chips);row.append(t);
     const ar=el('span','ar','▸');ar.setAttribute('aria-hidden','true');row.append(ar);
-    const det=el('div','mpdet');det.hidden=true;
-    row.setAttribute('aria-expanded','false');
-    const tog=()=>{const op=det.hidden;if(op&&!det.dataset.ready){renderDetails(det,p,gs,ms,me.id,allAsc);det.dataset.ready='1'}det.hidden=!op;ar.textContent=op?'▾':'▸';row.setAttribute('aria-expanded',String(op))};
-    keyAct(row,tog);
-    box.append(row,det);
+    if(p.id)row.dataset.pid=p.id;
+    keyAct(row,()=>typeof openPlay==='function'?openPlay(p.id):null);
+    box.append(row);
   });
   if(list.length>shown.length){
     const more=el('button','more','');more.type='button';

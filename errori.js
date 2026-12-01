@@ -26,7 +26,7 @@ const ERR_TIPI=[
 
 // —— contesto: schermata attuale e ultima azione dell'utente ——
 const ERR_SCHERMI={ludoteca:['Giochi','GIOCO'],nuova:['Nuova partita','PARTITA'],record:['Record','STAT'],giocatori:['Soci','SOCI'],serata:['Serata','EVENTO'],eventi:['Eventi','EVENTO'],
- altro:['Gestione','SOCI'],stats:['Statistiche','STAT'],profilo:['Profilo','PROF'],desideri:['Lista desideri','DES'],coppa:['Coppa Antero','COPPA'],libri:['Registro soci e volontari','LIBRI'],wrapped:['Wrapped','WRAP']};
+ altro:['Gestione','SOCI'],stats:['Statistiche','STAT'],profilo:['Profilo','PROF'],partita:['Dettaglio partita','PARTITA'],miepartite:['Le mie partite','PARTITA'],desideri:['Lista desideri','DES'],coppa:['Coppa Antero','COPPA'],libri:['Registro soci e volontari','LIBRI'],wrapped:['Wrapped','WRAP']};
 // id del pulsante (eventualmente "schermata#id") -> [area, cosa stavi facendo, è un modulo con dati inseriti?]
 const ERR_AZIONI={save:['PARTITA','salvare la partita',1],'nuova#ga':['PARTITA','aggiungere un ospite',0],pko:['PARTITA','confermare i giocatori',0],
  'ludoteca#ga':['GIOCO','aggiungere il gioco',1],gbq:['BGG','cercare il gioco su BGG',0],
@@ -73,6 +73,7 @@ function errSpiega(e,area){const C=errCtx();if(!area||area==='APP')area=C.area||
  const dove=C.schermo?`nella schermata ${C.schermo}`:`(${ERR_AREE[area]||'app'})`;
  return{code:c,msg:`Qualcosa non ha funzionato ${dove}. Riprova; se succede ancora chiudi e riapri l'app e avvisa lo staff con il codice.`}}
 // mostra l'errore all'utente; prefisso opzionale (es. "Salvataggio non riuscito")
-function toastErr(e,area,prefisso){let {code,msg}=errSpiega(e,area);if(area==='COPPA'&&typeof TXT!=='undefined')msg=TXT.cp(msg);toast(`⚠️ ${prefisso&&!/^Non sono riuscito/.test(msg)?prefisso+': ':''}${msg} [${code}]`,true);return code}
+function errStaffDettaglio(e){if(typeof adminMode!=='function'||!adminMode())return '';const raw=errPulisci(errTesto(e).replace(/^.*?ERROR:\s*/,'').trim());return raw?` Dettaglio tecnico (solo staff): ${raw.slice(0,220)}`:''}
+function toastErr(e,area,prefisso){let {code,msg}=errSpiega(e,area);if(area==='COPPA'&&typeof TXT!=='undefined')msg=TXT.cp(msg);msg+=errStaffDettaglio(e);toast(`⚠️ ${prefisso&&!/^Non sono riuscito/.test(msg)?prefisso+': ':''}${msg} [${code}]`,true);return code}
 // messaggio di validazione con codice fisso (non viene loggato: è un errore di compilazione)
 function toastVal(msg,code){toast(`✋ ${msg}${code?' ['+code+']':''}`)}
