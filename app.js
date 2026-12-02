@@ -364,7 +364,7 @@ async giocatori(){const gs=await DB.games(),ms=await DB.members(),bc=await badge
 // v40.6 anteprima — Agenda «elenco per giorno»: giorni in alto, tavoli raggruppati, «+» con foglio dal basso, «Siediti/Lascia il posto»
 async serata(){const gs=gamesVis(await DB.games()),all=await DB.members(),ms=all.filter(m=>typeof socioAttivo==='function'?socioAttivo(m):m.active),ts=await DB.allTables();const _uid=DB.remote?(await DB.remote.user())?.id:null,meM=all.find(m=>_uid&&m.userId===_uid),staff=adminMode(),oggi=romeEveningDate(),blocked=typeof ACC!=='undefined'&&ACC.bloccaAzioni();
  window._ser=window._ser||{date:oggi};const S=window._ser;if(isoOk(S.date)&&window._eve&&isoOk(window._eve)&&S.date!==window._eve)window._eve=S.date;if(window._eve&&isoOk(window._eve))S.date=window._eve;else if(!isoOk(S.date)||S.date<oggi)S.date=oggi;window._eve=S.date;
- const mn=id=>{const m=all.find(m=>m.id===id);return m?memberName(m):'Socio'};
+ const mn=id=>{const m=all.find(m=>m.id===id);return m?(typeof nomeVis==='function'?nomeVis(m,all,staff):memberName(m)):'Socio'}; // v41.24 B: «Nome C.» ai soci, intero allo staff
  const vis=ts.filter(t=>isoOk(t.date)&&(t.date>=oggi||t.date===S.date)).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||'99').localeCompare(String(b.time||'99')));
  const tipiAtt=(typeof TT!=='undefined'&&TT.attivo)?TT.attivo():[];
  const typFilt=()=>{if(tipiAtt.length<=1)return '';try{const v=localStorage.getItem('pergioco-ag-tipo')||'';return tipiAtt.some(x=>x.id===v)?v:''}catch(e){return ''}};
@@ -383,7 +383,7 @@ async serata(){const gs=gamesVis(await DB.games()),all=await DB.members(),ms=all
   const typLab=typ&&typ.id?'<span class="ttbadge agtipo">'+esc((typ.icona||'')+' '+typ.nome)+'</span>':'';
   return`<div class="card tavolo agt${op?'':' closed'}" data-t="${esc(t.id)}" data-tipo="${esc(t.typeId||'board')}"><div class="agrow">${cov}<div class="agtx">
   <div class="agtop"><b class="agtit">${g.id?gLink(g.id,g.name):esc(g.name)}</b>${st}</div>
-  <div class="agl2"><span class="agi">🕒</span> ${t.time?esc(t.time):'<span class="muted">ora libera</span>'}<span class="agsep">·</span><span class="agi">🏠</span> ${mLink(t.hostId,esc(mn(t.hostId)))}${typLab?`<span class="agsep">·</span>${typLab}`:''}</div>
+  <div class="agl2"><span class="agit"><span class="agi">🕒</span> ${t.time?esc(t.time):'<span class="muted">ora libera</span>'}</span><span class="agsep">·</span><span class="agit"><span class="agi">🏠</span> ${mLink(t.hostId,esc(mn(t.hostId)))}</span>${typLab?`<span class="agsep">·</span>${typLab}`:''}</div>
   ${altri.length?`<div class="agl3">Con ${altri.join(', ')}</div>`:''}${t.note?`<div class="agl3 muted">${esc(t.note)}</div>`:''}</div></div>${act?`<div class="agact">${act}</div>`:''}</div>`};
  const head=d=>{const x=by(d),pers=new Set();let hasG=false;x.filter(t=>t.status==='open').forEach(t=>(t.players||[]).forEach(p=>{if(p.memberId)pers.add('m:'+p.memberId);else{hasG=true;pers.add('g:'+t.id+p.name)}}));const k=nOpen(d);
   const pl=pers.size?(pers.size===1?'1 persona':pers.size+' persone')+(hasG?', ospiti compresi':''):'';

@@ -44,7 +44,7 @@ async function hero(i){if(document.getElementById('stx'))return;const gs=await D
  box.append(acts);
  if(online()&&meM){const cw=el('div','stci');const cb=el('button','s stcib',T.ci);cb.type='button';cb.id='stci';cb.setAttribute('aria-pressed','false');cb.disabled=blocked;const cn=el('p','stcin');cn.id='stcin';cn.hidden=true;const ct=el('p','muted stcit',T.ciH);cw.append(cb,cn,ct);box.append(cw);
   const paint=ids=>{if(!ids)return;const on=ids.includes(meM.id);cb.setAttribute('aria-pressed',String(on));cb.textContent=on?T.ciOn:T.ci;cb.classList.toggle('on',on);
-   const ns=ids.map(id=>all.find(m=>m.id===id)).filter(Boolean).map(m=>typeof memberName==='function'?memberName(m):(m.nome||''));
+   const ns=ids.map(id=>all.find(m=>m.id===id)).filter(Boolean).map(m=>typeof nomeVis==='function'?nomeVis(m,all,typeof adminMode==='function'&&adminMode()):(typeof memberName==='function'?memberName(m):(m.nome||'')));
    const n=ids.length,max=5,nomi=ns.slice(0,max).join(', ')+(ns.length>max?' +'+(ns.length-max):'');
    cn.textContent=n?(T.ciNum+' '+n):'';cn.hidden=!n;ct.textContent=n?nomi:T.ci0;cw.setAttribute('aria-label',n?T.ciNum+' '+n+(nomi?': '+nomi:''):T.ci0)};
   lista().then(paint);

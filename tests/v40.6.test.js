@@ -24,7 +24,7 @@ const mk=async role=>{const errs=[];const p=await (await b.newContext({serviceWo
 let {p,errs}=await mk('socio');
 let r=await p.evaluate(()=>({h2:V.querySelector('h2').textContent,on:document.querySelector('.agdays .on')?.textContent,first:document.querySelector('.agdays .chip')?.textContent,
  dday:!!V.querySelector('.dday'),sdVis:!!document.querySelector('#sd')&&document.querySelector('#sd').getBoundingClientRect().width>2,heads:[...V.querySelectorAll('.agday')].map(h=>h.textContent),
- lv:V.querySelectorAll('#tl .lv').length,nm:/\d\/\d/.test(document.getElementById('tl').innerText),hostOnce:[...V.querySelectorAll('[data-t="t1"] a.pv')].filter(a=>a.textContent==='Giulia Rossi').length,
+ lv:V.querySelectorAll('#tl .lv').length,nm:/\d\/\d/.test(document.getElementById('tl').innerText),hostOnce:[...V.querySelectorAll('[data-t="t1"] a.pv')].filter(a=>a.textContent==='Giulia R.').length,
  sd:!!V.querySelector('[data-sd="t1"]'),full:!!V.querySelector('[data-sd="t2"]'),j:V.querySelectorAll('[data-j]').length,o1:!!V.querySelector('[data-o="t1"],[data-c="t1"]'),o3:!!V.querySelector('[data-o="t3"]')&&!!V.querySelector('[data-c="t3"]'),
  lvBtn:!!V.querySelector('[data-lv="t3"]'),cancel:!!V.querySelector('[data-cancel="t3"]'),nt:!!document.getElementById('nt'),fab:!!document.getElementById('tfab'),seg:!!V.querySelector('.evseg'),cov:V.querySelectorAll('#tl .gcov').length,xss:window.XSS,
  noteEsc:/&lt;b&gt;x/.test(V.querySelector('[data-t="t3"]').innerHTML)}));

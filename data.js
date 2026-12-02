@@ -17,6 +17,14 @@ const LocalAdapter={
 };
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const memberName=m=>m?(`${m.nome} ${m.cognome||''}`.trim()+(m.soprannome?` (${m.soprannome})`:'')):'?';
+// v41.24 (B) — G15 «Nome C.»: nome + iniziale del cognome (come in Classifica). Se nell'elenco dei soci c'è un altro
+// con lo stesso nome e la stessa iniziale, si aggiungono lettere del cognome finché i due si distinguono (es. «Giuseppe Ru.»).
+// Solo visualizzazione: lo staff (adminMode) continua a vedere il cognome intero tramite nomeVis().
+const nomeC=(m,list)=>{if(!m)return '?';const n=String(m.nome||'').trim(),c=String(m.cognome||'').trim();if(!c)return n||'Socio';
+ const lo=x=>String(x||'').trim().toLocaleLowerCase('it'),others=(list||[]).filter(o=>o&&o.id!==m.id&&lo(o.nome)===lo(n)&&String(o.cognome||'').trim());
+ let k=1;while(k<c.length&&others.some(o=>lo(String(o.cognome).trim().slice(0,k))===lo(c.slice(0,k))))k++;
+ return k>=c.length?(n+' '+c).trim():(n+' '+c.slice(0,k)+'.').trim()};
+const nomeVis=(m,list,full)=>full?memberName(m):nomeC(m,list);
 const socioAttivo=m=>!!(m&&m.active!==false&&!m.sospeso);
 function isGdrPlay(p){if(!p)return false;const k=p.playKind||p.play_kind;if(k==='gdr')return true;const typ=p.typeId||p.type_id;return typ==='gdr'}
 function isBoardGamePlay(p){return !!(p&&p.gameId)&&!isGdrPlay(p)}

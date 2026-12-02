@@ -1032,3 +1032,30 @@ button.agopen{flex:0 0 auto;width:auto;margin:0;padding:10px 14px;font-size:14px
 .seg button{min-height:44px}
 .cmprop{min-height:44px}
 .cmi{position:relative}.cmi::after{content:"";position:absolute;inset:-14px -12px}
+
+/* v41.24 (B) — G4 token di design: usati SOLO nelle schermate toccate dalla versione B */
+:root{--ok:#1e7a43;--ok-bg:#e4f5ea;--err:#b3261e;--line:#cfd8ea;--r-s:8px;--r-m:12px;--r-pill:999px;--sh-1:0 1px 3px rgb(20 37 74/.08);--sh-2:0 8px 28px rgb(0 0 0/.18);--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--t-fast:.15s}
+
+/* v41.24 (B) — G2 scheda tavolo (Agenda e Stasera): «Siediti» a tutta larghezza, azioni secondarie in una riga, riga info che va a capo */
+.card.agt{border-radius:var(--r-m);box-shadow:var(--sh-1)}
+.agtop{align-items:flex-start}
+.agtit a.gl{display:block;padding:12px 0;margin:-12px 0}
+.agl2{flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:2px;font-size:13px;margin-top:10px;line-height:20px}
+.agl2 .agit{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;min-width:0}
+.agl2 a.pv{display:inline-block;padding:12px 2px;margin:-12px -2px;font-weight:700}
+.agl2 .agtipo,.agl2 .ttbadge{font-size:12px}
+.agl3{margin-top:6px}
+.agact{gap:var(--sp-2);margin-top:var(--sp-3)}
+.agact .agbtn{order:0;flex:1 0 100%;min-height:48px;font-size:16px;border-radius:var(--r-m)}
+.agact .agchiudi{order:1}
+.agact .agshare,.agact:has(.agmore) .agshare{order:2;flex:1 1 0;width:auto;min-height:44px;font-size:14px}
+.agact .agmore{order:3}
+.agact .agchiudi,.agact .agshare,.agact button.s.agbtn{background:var(--c);color:var(--b);border:1.5px solid var(--b);border-radius:var(--r-m);font-weight:700}
+.agact .agshare::before{content:"↗ ";font-weight:800}
+.agmore{border:1.5px solid var(--line);background:var(--c);border-radius:var(--r-m)}
+.agact .agchiudi{flex:1 1 0;min-width:0;white-space:normal;line-height:1.2;font-size:13px}
+.agact .agshare,.agact:has(.agmore) .agshare{min-width:0}
+#stx ~ .agh .agopen{display:none}
+.stx button.s{background:var(--c);color:var(--b);border:1.5px solid var(--b);border-radius:var(--r-m);font-weight:700}
+.stx .stcib.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.agh button.s.agopen{background:var(--c);color:var(--b);border:1.5px solid var(--b);border-radius:var(--r-m);font-weight:700}
