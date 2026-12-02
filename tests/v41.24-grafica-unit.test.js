@@ -41,5 +41,6 @@ chk(/auth\.uid\(\) is null then raise exception/.test(mig)&&/can_read_app\(\)/.t
 chk(!/alter table|drop |revoke[^;]*\bon (table )?public\.members|policy/i.test(mig.replace(/--[^\n]*/g,'')),'migrazione solo additiva: nessuna modifica a tabelle, RLS o permessi esistenti');
 chk(nomeC({id:1,nome:'Edoardo',cognome:'R.'},[])==='Edoardo R.',"nomeC: cognome già accorciato dal server resta com'è");
 chk(nomeC({id:1,nome:'Edoardo',cognome:'Rossi'},[])==='Edoardo R.','nomeC: ancora corretto con cognome intero (staff/ripiego)');
+chk(/\.igl \.igx\{display:inline-flex;align-items:center;min-height:44px\}/.test(css),'Profilo: link Instagram ≥44 px');
 chk(/\.avs button\{width:44px;height:44px\}/.test(css)&&/details\.acc>summary\{min-height:44px\}/.test(css),'Profilo: avatar e riquadri a comparsa ≥44 px');
 console.log(`v41.24-grafica: ${ok}/${n} ok`);process.exit(ok===n?0:1)
