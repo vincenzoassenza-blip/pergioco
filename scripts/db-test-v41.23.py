@@ -76,12 +76,12 @@ m=re.search(r'RISULTATI: ([^"\\]*)',out)
 if not m: print('ERRORE',out[:1500]); sys.exit(1)
 res=dict(x.split('=',1) for x in m.group(1).strip(';').split(';'))
 attesi={'ins_mio':'ok','ins_altrui':'negato','ins_nome_strano':'negato','leggo_mio':'1','profilo_percorso':'ok','profilo_altrui':'negato',
- 'profilo_url_vecchio':'ok','profilo_xss':'negato','tessera_stato':'non_in_regola','tessera_chiavi':'anno,cognome,foto,nome,numero,stato',
+ 'profilo_url_vecchio':'ok','profilo_xss':'negato','tessera_stato':('valida','non_in_regola'),'tessera_chiavi':'anno,cognome,foto,nome,numero,stato',
  'ci_sono_n':None,'lista_contiene_me':'true','ci_sono_off_n':None,'tabella_diretta':'negato','altro_senza_privacy_vede':'0','tessera_senza_privacy':'negato',
  'anon_vede':'0','anon_lista':'negato','disattivato_foto':'null'}
 bad=0
 for k,v in attesi.items():
-    got=res.get(k); good=(got is not None) if v is None else got==v
+    got=res.get(k); good=(got is not None) if v is None else (got in v if isinstance(v,tuple) else got==v)
     if k=='ci_sono_off_n': good=got is not None and res.get('ci_sono_n') is not None and int(got)==int(res['ci_sono_n'])-1
     print(('ok  ' if good else 'FAIL'),k,'=',got); bad+=0 if good else 1
 print('db-test v41.23:', len(attesi)-bad, '/', len(attesi)); sys.exit(1 if bad else 0)

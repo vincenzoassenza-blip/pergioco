@@ -1,4 +1,5 @@
 // node tests/v41.23-foto.test.js — BP-13 foto profilo private: URL firmati in cache, niente EXIF, nomi nuovi, pulizia file vecchi
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
 (async()=>{
@@ -10,7 +11,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
   // le foto firmate rispondono con una PNG vera (1x1), il resto di Supabase resta bloccato
   const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
   await p.route(/\/storage\/v1\/object\/sign\/profile-photos\//,r=>r.fulfill({status:200,contentType:'image/png',body:PNG}));
-  await p.goto('http://localhost:8799/');await p.waitForTimeout(900);
+  await p.goto('http://localhost:'+P(8799)+'/');await p.waitForTimeout(900);
   const U='0a1b2c3d-1111-4222-8333-444455556666';
   const r=await p.evaluate(async U=>{
     const out={};

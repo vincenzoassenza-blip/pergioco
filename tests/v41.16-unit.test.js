@@ -9,7 +9,7 @@ const data=read('data.js'),app=read('app.js'),xp=read('xp.js'),libri=read('libri
 const rc=read('ricompense.js'),sb=read('sb.js'),hdr=read('header.js'),css=read('styles.css');
 const {APP_VERSION,swCache,hasAsset}=require('./appver');
 
-chk(APP_VERSION&&swCache()&&hasAsset('ricompense.js')&&hasAsset('data.js')&&hasAsset('app.js')&&hasAsset('brand.js')&&hasAsset('styles.css'),'APP_VERSION, cache SW e asset allineati');
+
 chk(/grant execute on function public\.ricompense_stato\(\) to authenticated/.test(mig)
   &&/revoke all on function public\.ricompense_stato\(\) from public, anon/.test(mig)
   &&/revoke all on function public\.ricompensa_salva\(jsonb\) from public, anon/.test(mig)

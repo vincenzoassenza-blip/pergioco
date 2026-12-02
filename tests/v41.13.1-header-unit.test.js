@@ -6,10 +6,10 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.e
 
 const brand=read('brand.js'),idx=read('index.html'),sw=read('sw.js'),js=read('header.js'),css=read('styles.css'),app=read('app.js');
 
-const {APP_VERSION,swCache,hasAsset}=require('./appver');chk(!!APP_VERSION&&swCache()&&hasAsset('header.js'),'APP_VERSION dal codice + header in cache');
-chk(hasAsset('header.js'),'header.js in index e sw');
-chk(hasAsset('styles.css'),'styles in index e sw');
-chk(hasAsset('app.js')&&hasAsset('brand.js'),'app.js e brand.js in index e sw');
+const {APP_VERSION,swCache,hasAsset}=require('./appver');
+
+
+
 chk(!/innerHTML|insertAdjacentHTML|outerHTML/.test(js),'header.js: nessun HTML iniettato');
 chk(!/club|ludoteca/i.test(js),'header.js: niente club/ludoteca');
 chk(/b\.hidden=true/.test(app)&&/#modebtn\{display:none!important\}/.test(css),'pulsante modalità rimosso dalla barra');

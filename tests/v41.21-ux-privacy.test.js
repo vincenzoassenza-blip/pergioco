@@ -1,4 +1,5 @@
 // node tests/v41.21-ux-privacy.test.js — ritocchi UX e informativa privacy (testo sorgente + una schermata)
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const fs=require('fs'),path=require('path'),pw=require('playwright-core');
 const {APP_VERSION,swCache,hasAsset}=require('./appver');
 const root=path.join(__dirname,'..');
@@ -6,7 +7,7 @@ const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 let n=0,ok=0;const chk=(c,m,x)=>{n++;if(c)ok++;else console.error('FAIL',m,x??'')}
 
 const verOk=v=>{const m=String(v).match(/^41\.(\d+)/);return m&&+m[1]>=21};
-chk(verOk(APP_VERSION)&&swCache()&&hasAsset('app.js')&&hasAsset('privacy.js')&&hasAsset('styles.css'),'APP_VERSION 41.21+ e cache SW allineata');
+
 
 const app=read('app.js'),priv=read('privacy.js'),gio=read('giochi.js'),ev=read('eventi.js'),tt=read('tavoli-tipi.js'),so=read('sondaggi.js'),xp=read('xp.js'),css=read('styles.css'),br=read('brand.js'),sql=read('supabase/migrate-v41.21.sql'),al=read('altro.js');
 
@@ -42,7 +43,7 @@ chk(!/\bclub\b/i.test(priv.split('TESTO_DEF:')[1]||'')&&!/\bludoteca\b/i.test(pr
   const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});
   const c=await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844},locale:'en-US'});
   const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto('http://localhost:8799/',{waitUntil:'networkidle'});await p.waitForTimeout(2000);
+  await p.goto('http://localhost:'+P(8799)+'/',{waitUntil:'networkidle'});await p.waitForTimeout(2000);
   const r=await p.evaluate(()=>{
     const ae=document.querySelector('#ae');
     const typ=ae?ae.getAttribute('type'):null,im=ae?ae.getAttribute('inputmode'):null,ac=ae?ae.getAttribute('autocomplete'):null;

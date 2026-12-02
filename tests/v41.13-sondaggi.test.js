@@ -1,8 +1,9 @@
 // node tests/v41.13-sondaggi.test.js — anteprima locale (porta 8815)
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),fs=require('fs'),path=require('path'),http=require('http');
 const ROOT=path.join(__dirname,'..');
 const OUT='/workspace/pergioco-mockups/ux/v41.13-sondaggi';
-const BASE='http://127.0.0.1:8815/';
+const BASE='http://127.0.0.1:'+P(8815)+'/';
 fs.mkdirSync(OUT,{recursive:true});
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.error('FAIL',m);process.exitCode=1}};
 const W=ms=>new Promise(r=>setTimeout(r,ms));
@@ -64,7 +65,7 @@ const seed=async(p,opt={})=>{
 };
 
 (async()=>{
-  await new Promise((res,rej)=>srv.listen(8815,'127.0.0.1',e=>e?rej(e):res()));
+  await new Promise((res,rej)=>srv.listen(P(8815),'127.0.0.1',e=>e?rej(e):res()));
   const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--lang=it-IT']});
   const ctx=async(h=1400)=>{
     const c=await b.newContext({serviceWorkers:'block',viewport:{width:400,height:h},deviceScaleFactor:2,locale:'it-IT',timezoneId:'Europe/Rome'});

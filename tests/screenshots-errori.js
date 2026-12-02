@@ -1,7 +1,8 @@
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core');const D='/workspace/pergioco-app/screenshots/v38-errori/';
 (async()=>{const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});const errs=[];
 const mk=async(name,fn,w=420,h=860)=>{const c=await b.newContext({serviceWorkers:'block',viewport:{width:w,height:h}});const p=await c.newPage();p.on('pageerror',e=>errs.push(name+': '+e.message));
- await p.goto('http://localhost:8799/');await p.waitForSelector('#ae');await fn(p);await p.waitForSelector('.toast,#tw .warn',{timeout:8000}).catch(()=>{});await p.waitForTimeout(500);
+ await p.goto('http://localhost:'+P(8799)+'/');await p.waitForSelector('#ae');await fn(p);await p.waitForSelector('.toast,#tw .warn',{timeout:8000}).catch(()=>{});await p.waitForTimeout(500);
  const t=await p.evaluate(()=>[...document.querySelectorAll('.toast')].map(x=>x.textContent).join(' || '));console.log(name,'=>',t);await p.screenshot({path:D+name+'.png'});await c.close()};
 // simulazione: pulsante "Salva partita" (id save) nella schermata Nuova partita, gestore che fallisce con errore sconosciuto e non gestito
 const fake=async(p,tab,id,label,errExpr)=>p.evaluate(([tab,id,label,errExpr])=>{window._cur=tab;const bt=document.createElement('button');bt.id=id;bt.className='p';bt.textContent=label;document.querySelector('.card').append(bt);

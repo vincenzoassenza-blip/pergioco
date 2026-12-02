@@ -1,5 +1,6 @@
 // node tests/v39.1.test.js — richiede: python3 -m http.server 8799 (dalla cartella dell'app)
 // Ritorno all'app (bfcache/visibilità/vista bloccata), «indietro» tra profili, filtro Partite con ricerca, dialog avvisi, link uniformi, orologio
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),fs=require('fs');const R=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
 let ok=0,n=0;const chk=(c,m,x)=>{n++;if(c)ok++;else console.log('FAIL',m,x??'')};
 const A=R('app.js'),S=R('supabase/migrate-v39.1.sql');
@@ -7,7 +8,7 @@ chk(/addEventListener\('pageshow'/.test(A)&&/visibilitychange/.test(A),'listener
 chk(/security definer set search_path to 'public'/.test(S)&&/revoke all on function public\.des_proponi_voto\(jsonb\) from anon/.test(S)&&/grant execute on function public\.des_proponi_voto\(jsonb\) to authenticated/.test(S)&&/from public;/.test(S),'migration sicura');
 chk(!/⏱/.test(R('app.js')+R('giochi.js')+R('desideri.js')+R('consigliere.js')+R('equilibrio.js')+R('xp.js')),'orologio uniforme');
 (async()=>{const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});const c=await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
- await p.goto('http://localhost:8799/',{waitUntil:'networkidle'});await p.waitForTimeout(3000);
+ await p.goto('http://localhost:'+P(8799)+'/',{waitUntil:'networkidle'});await p.waitForTimeout(3000);
  await p.evaluate(()=>{document.body.classList.remove('gate');admin=true;const gs=['Azul','Catan','Root'].map((x,i)=>({id:'g'+i,name:x,min:2,max:4,minT:30,maxT:45}));const ms=['Anna','Bruno','Carla'].map((x,i)=>({id:'m'+i,nome:x,cognome:'',active:true}));
   const ps=[0,1,2,0].map((g,i)=>({id:'p'+i,gameId:'g'+g,date:'2026-10-2'+i,players:[{memberId:'m0',score:3,winner:true},{memberId:'m1',score:1}],coop:false}));DB.games=async()=>gs;DB.plays=async()=>ps;DB.members=async()=>ms;DB.tables=async()=>[];XP.p=Promise.resolve()});
  const txt=()=>p.evaluate(()=>document.querySelector('main, #v, #view')?null:null);

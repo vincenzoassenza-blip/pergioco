@@ -1,8 +1,9 @@
 // node tests/v41.13.1-header.test.js — menu avatar, modalità, cerchio (porta 8831)
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),fs=require('fs'),path=require('path'),http=require('http');
 const ROOT=path.join(__dirname,'..');
 const OUT='/workspace/pergioco-mockups/ux/header-menu-foto';
-const PORT=8831;
+const PORT=P(8831);
 const BASE=`http://127.0.0.1:${PORT}/`;
 fs.mkdirSync(OUT,{recursive:true});
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.error('FAIL',m);process.exitCode=1}};
@@ -139,7 +140,7 @@ const seed=async(p,opt={})=>{
     // foto quadrata (1x1 png)
     const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     // photoUrlOk may reject data: — if so, skip to measuring after setting a blob http url served locally
-    await seed(p,{staff:true,mode:'admin',photoUrl:'http://127.0.0.1:'+8831+'/icons/icon-192.png'});
+    await seed(p,{staff:true,mode:'admin',photoUrl:'http://127.0.0.1:'+P(8831)+'/icons/icon-192.png'});
     await p.evaluate(async()=>{if(window.HD417&&HD417.av)await HD417.av()});await W(400);
     const cirP=await p.evaluate(circle);
     const hasImg=await p.evaluate(()=>!!document.querySelector('#avbtn img.avimg'));

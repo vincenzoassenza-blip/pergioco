@@ -1,4 +1,5 @@
 // node tests/v41.18.test.js — scheda Moderatori: nome del socio, stati, Admin in sola lettura, XSS
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),path=require('path'),fs=require('fs');
 const SHOT='/workspace';
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.error('FAIL',m)}};
@@ -8,7 +9,7 @@ const boot=async(b,role='staff')=>{
   const p=await ctx.newPage();
   const errs=[];p.on('pageerror',e=>errs.push(e.message));p._errs=errs;
   await p.route(/supabase|jsdelivr/,r=>r.abort());
-  await p.goto('http://127.0.0.1:8799/',{waitUntil:'domcontentloaded',timeout:20000});
+  await p.goto('http://127.0.0.1:'+P(8799)+'/',{waitUntil:'domcontentloaded',timeout:20000});
   await W(800);
   await p.evaluate(role=>{
     document.body.classList.remove('gate');localStorage.clear();

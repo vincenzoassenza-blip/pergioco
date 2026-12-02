@@ -1,6 +1,7 @@
 // node tests/v41.14-config.test.js — Configurazione v41.14 a 412px + stessi app_settings di v41.13.3 (porte 8837/8838)
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),fs=require('fs'),path=require('path'),http=require('http');
-const NEW=path.join(__dirname,'..'),OLD=process.env.OLD_ROOT||'/tmp/pergioco-main-v41133';
+const NEW=path.join(__dirname,'..'),OLD=process.env.OLD_ROOT||(()=>{/* v41.13.3 ricostruita dal repository (merge 09ada94): non dipende più da una copia in /tmp che spariva con la macchina */const d=path.join(require('os').tmpdir(),'pg-old-v41133-'+process.pid);fs.mkdirSync(d,{recursive:true});require('child_process').execSync('git archive 09ada94 | tar -x -C '+d,{cwd:path.join(__dirname,'..')});process.on('exit',()=>{try{fs.rmSync(d,{recursive:true,force:true})}catch(e){}});return d})();
 const OUT='/workspace/pergioco-mockups/ux/configurazione-v2';fs.mkdirSync(OUT,{recursive:true});
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.error('FAIL',m);process.exitCode=1}};
 const W=ms=>new Promise(r=>setTimeout(r,ms));
@@ -20,7 +21,7 @@ const seed=(p)=>p.evaluate(({SET,TYPES})=>{document.body.classList.remove('gate'
     upsert:async(row)=>{window.__up.push(JSON.parse(JSON.stringify(row)));return{error:null}}}},rpc:async()=>({data:null,error:null})};
  DB.remote=R;window.isMod=()=>false;if(window.TT){TT.loaded=false;TT.types=TYPES.slice()}if(typeof drawModeBtn==='function')drawModeBtn()},{SET,TYPES});
 const setv=(p,id,v)=>p.evaluate(([id,v])=>{const i=document.getElementById(id);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))},[id,v]);
-(async()=>{const sN=await serve(NEW,8837),sO=await serve(OLD,8838);
+(async()=>{const sN=await serve(NEW,P(8837)),sO=await serve(OLD,P(8838));
  const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
  const open=async port=>{const c=await b.newContext({serviceWorkers:'block',viewport:{width:412,height:915},deviceScaleFactor:2,locale:'it-IT',timezoneId:'Europe/Rome'});const p=await c.newPage();
   p.on('pageerror',e=>console.error('pageerror',e.message));await p.route(/supabase\.co|jsdelivr/,r=>r.abort());await p.goto(`http://127.0.0.1:${port}/`);await W(700);await seed(p);
@@ -30,9 +31,9 @@ const setv=(p,id,v)=>p.evaluate(([id,v])=>{const i=document.getElementById(id);i
  const saveRun=async(port,edit)=>{const{c,p}=await open(port);if(edit){await setv(p,'cf-motto','Gioca e condividi');await setv(p,'ct-coppa_breve','Trofeo');await p.evaluate(()=>{const x=document.getElementById('cm-sfida');x.checked=true;x.dispatchEvent(new Event('change',{bubbles:true}))})}
   await p.evaluate(()=>document.getElementById('cfsave').click());await W(600);const up=await p.evaluate(()=>window.__up);await c.close();return up};
  // A) stessi app_settings di prima
- for(const ed of [false,true]){const o=await saveRun(8838,ed),nw=await saveRun(8837,ed);chk(compat(o,nw),`salvataggio ${ed?'con modifiche':'senza modifiche'}: app_settings compatibili con v41.13.3 (${nw.map(x=>x.key).join(',')})`)}
+ for(const ed of [false,true]){const o=await saveRun(P(8838),ed),nw=await saveRun(P(8837),ed);chk(compat(o,nw),`salvataggio ${ed?'con modifiche':'senza modifiche'}: app_settings compatibili con v41.13.3 (${nw.map(x=>x.key).join(',')})`)}
  // B) indice e barra Salva
- {const{c,p}=await open(8837);
+ {const{c,p}=await open(P(8837));
   const idx=await p.evaluate(()=>({g:[...document.querySelectorAll('#cfidx .cfgh')].map(x=>x.textContent),r:[...document.querySelectorAll('#cfidx .cfr')].map(x=>x.dataset.cfs),sub:document.querySelector('[data-cfs="assoc"] .sub').textContent,
    sec:[...document.querySelectorAll('.cfsec')].every(s=>s.hidden),bar:getComputedStyle(document.getElementById('cfsb')).position,n:document.getElementById('cfsbn').textContent,h:document.documentElement.scrollHeight,deco:[...document.querySelectorAll('#cfidx .cfr')].every(r=>getComputedStyle(r).textDecorationLine==='none')}));
   chk(idx.g.join('|')==='Identità|Funzioni|Testi|Privacy','gruppi Identità, Funzioni, Testi, Privacy');
@@ -60,7 +61,7 @@ const setv=(p,id,v)=>p.evaluate(([id,v])=>{const i=document.getElementById(id);i
   chk(await p.evaluate(()=>!window.__x&&!document.querySelector('#cfidx img')&&document.querySelector('[data-cfs="assoc"] .sub').textContent.includes('<img')),'XSS: riassunto solo testo');
   await c.close()}
  // C) moduli, logo, GDR, testi
- {const{c,p}=await open(8837);
+ {const{c,p}=await open(P(8837));
   await p.click('[data-cfs="moduli"]');await W(100);chk(await p.evaluate(()=>[...document.querySelectorAll('[data-cfk="moduli"] input[type=checkbox]')].every(i=>i.getAttribute('role')==='switch'&&getComputedStyle(i).appearance==='none')),'moduli con interruttore');
   chk(await p.evaluate(()=>!document.querySelector('#cfg2 label .kw')),'niente chip nelle etichette');
   await p.evaluate(()=>document.getElementById('cfbk').click());await p.click('[data-cfs="logo"]');await W(100);
@@ -82,9 +83,9 @@ const setv=(p,id,v)=>p.evaluate(([id,v])=>{const i=document.getElementById(id);i
   chk(await p.evaluate(()=>document.getElementById('ct-tt_pieno').value===TXT_DEF.tt_pieno&&document.querySelector('.cftf[data-k="tt_pieno"]').dataset.mod==='0'),'«↺ Originale» ripristina il default');
   await c.close()}
  // D) Tipi di tavolo da Configurazione e ritorno
- {const{c,p}=await open(8837);await p.click('[data-cfs="tipi"]');await W(500);const bk=await p.evaluate(()=>[...document.querySelectorAll('.hrow button.s')].map(x=>x.textContent));
+ {const{c,p}=await open(P(8837));await p.click('[data-cfs="tipi"]');await W(500);const bk=await p.evaluate(()=>[...document.querySelectorAll('.hrow button.s')].map(x=>x.textContent));
   chk(bk.includes('← Configurazione'),'Tipi di tavolo: ritorno «← Configurazione»');await p.evaluate(()=>[...document.querySelectorAll('.hrow button.s')].find(x=>x.textContent==='← Configurazione').click());await W(500);
   chk(await p.evaluate(()=>!!document.getElementById('cfidx')),'torna all\'indice');await c.close()}
  // E) socio / modalità utente: nessun accesso
- {const{c,p}=await open(8837);await p.evaluate(()=>{localStorage.setItem('pergioco-mode','user');go('config')});await W(500);chk(await p.evaluate(()=>!document.getElementById('cfsave')&&!document.getElementById('cfg2')),'modalità utente: Configurazione non disponibile');await c.close()}
+ {const{c,p}=await open(P(8837));await p.evaluate(()=>{localStorage.setItem('pergioco-mode','user');go('config')});await W(500);chk(await p.evaluate(()=>!document.getElementById('cfsave')&&!document.getElementById('cfg2')),'modalità utente: Configurazione non disponibile');await c.close()}
  await b.close();sN.close();sO.close();console.log(ok+'/'+n+' controlli');if(ok!==n)process.exit(1)})().catch(e=>{console.error(e);process.exit(1)});

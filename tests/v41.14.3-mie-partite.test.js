@@ -1,8 +1,9 @@
 // node tests/v41.14.3-mie-partite.test.js — elenco «Le mie partite» dal Profilo, 412×915
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),fs=require('fs'),path=require('path'),http=require('http');
 const ROOT=path.join(__dirname,'..');
 const OUT='/workspace/pergioco-mockups/ux/le-mie-partite';
-const PORT=8847;
+const PORT=P(8847);
 const BASE=`http://127.0.0.1:${PORT}/`;
 fs.mkdirSync(OUT,{recursive:true});
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.error('FAIL',m);process.exitCode=1}};

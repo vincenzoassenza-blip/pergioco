@@ -1,10 +1,11 @@
 // node tests/v41.23-nav-stasera.test.js — BP-16 barra a 5 schede, menu avatar, avviso, vecchi link, «Stasera»; BP-14 benvenuto e tessera
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
 const W=ms=>new Promise(r=>setTimeout(r,ms));
 const seed=async(p,o)=>{
   await p.route(/supabase|jsdelivr/,r=>r.abort());
-  await p.goto('http://localhost:8799/'+(o.hash||''));
+  await p.goto('http://localhost:'+P(8799)+'/'+(o.hash||''));
   await p.waitForTimeout(900);
   await p.evaluate(o=>{
     document.body.classList.remove('gate');

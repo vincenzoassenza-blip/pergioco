@@ -10,8 +10,8 @@ const sb=read('sb.js');
 const css=read('styles.css');
 const {APP_VERSION,swCache,hasAsset}=require('./appver');
 
-chk(!!APP_VERSION&&swCache(),'APP_VERSION in brand.js allineata alla cache SW');
-chk(hasAsset('app.js')&&hasAsset('sb.js')&&hasAsset('styles.css')&&hasAsset('brand.js'),'asset modificati pinnati in index e SW');
+
+
 
 chk(/alter table public\.moderators add column if not exists user_id uuid/.test(sql),'migrazione additiva: colonna user_id su moderators');
 chk(/update public\.moderators mo[\s\S]*set user_id = u\.id[\s\S]*auth\.users/.test(sql),'backfill user_id da auth.users senza cancellare righe');

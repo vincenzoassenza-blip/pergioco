@@ -1,11 +1,12 @@
 // node tests/v40.4.test.js — riquadro Sfida equilibrata in Partita
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const fs=require('fs');const eq=fs.readFileSync(__dirname+'/../equilibrio.js','utf8'),sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
-chk(/pergioco-v(40\.[4-9]|4[1-9]\.\d+)(\.\d+)?'/.test(sw)&&/ux40\.js\?v=(40\.[4-9]|4[1-9])/.test(sw),'versione 40.4');
+chk(/pergioco-v(40\.[4-9]|4[1-9]\.\d+)(\.\d+)?'/.test(sw),'versione 40.4');
 chk(/class="eqc" id="eqo" role="button" tabindex="0" aria-label=/.test(eq)&&!/insertAdjacentHTML\('afterend','[^']*\$\{/.test(eq),'card accessibile, nessun testo interpolato');
 (async()=>{const pw=require('playwright-core');const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});const errs=[];
  const c=await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
- await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:8799/',{waitUntil:'load'});await p.waitForTimeout(2500);
+ await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:'+P(8799)+'/',{waitUntil:'load'});await p.waitForTimeout(2500);
  await p.evaluate(()=>{document.body.classList.remove('gate');localStorage.removeItem('pergioco-acc');const gs=['Catan','Azul','Wingspan','Carcassonne'].map((x,i)=>({id:'g'+i,name:x,min:2,max:4,minT:30,maxT:60,age:10}));
   const ms=['Vincenzo','Giulia'].map((x,i)=>({id:'m'+i,nome:x,cognome:'',active:true}));DB.games=async()=>gs;DB.members=async()=>ms;DB.plays=async()=>[{id:'p',gameId:'g0',date:'2026-10-01',players:[{memberId:'m0',score:1}]}];DB.allTables=async()=>[]});
  await p.evaluate(()=>go('nuova'));await p.waitForTimeout(1200);

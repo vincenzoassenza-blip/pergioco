@@ -1,10 +1,11 @@
 // node tests/v40.6.test.js — Agenda «elenco per giorno» (anteprima): giorni, gruppi, Siediti, foglio +, extra host/staff, eventi
 // SHOTS=1 salva anche gli screenshot in /workspace/pergioco-mockups/ux/ (dati di esempio)
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core');let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
 const SH=process.env.SHOTS,OUT='/workspace/pergioco-mockups/ux/';
 (async()=>{const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});
 const mk=async role=>{const errs=[];const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:460,height:1000},locale:'it-IT'})).newPage();p.on('pageerror',e=>errs.push(e.message));
- await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:8799/');await p.waitForTimeout(2000);
+ await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:'+P(8799)+'/');await p.waitForTimeout(2000);
  await p.evaluate(([role,SHN])=>{document.body.classList.remove('gate');localStorage.clear();if(role==='staff')admin=true;window._ser=null;
   const G=[['g1','Catan',3,4],['g2','Azul',2,4],['g3','Wingspan',1,5],['g4','7 Wonders',2,7],['g5',SHN||'<img src=x onerror=window.XSS=1>',2,4]].map(([id,name,min,max])=>({id,name,min,max}));
   const M=['Vincenzo Assenza','Giulia Rossi','Marco Bianchi','Sara Neri','Luca Greco','Anna Russo','Paolo Gallo'].map((x,i)=>({id:'m'+i,nome:x.split(' ')[0],cognome:x.split(' ')[1],active:true,userId:i?'x'+i:'u1'}));

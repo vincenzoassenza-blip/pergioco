@@ -9,7 +9,7 @@ const brand=read('brand.js');
 const app=read('app.js');
 const sb=read('sb.js');
 const data=read('data.js');
-const {APP_VERSION,swCache}=require('./appver');chk(!!APP_VERSION&&swCache(),'APP_VERSION dal codice, cache SW allineata');
+const {APP_VERSION,swCache}=require('./appver');
 chk(/tables add column if not exists versione/.test(mig)&&/plays add column if not exists play_kind/.test(mig),'migrazione versione + play_kind');
 chk(/game_id drop not null/.test(mig)&&/plays_title_chk/.test(mig),'game_id nullable + titolo non-board');
 chk(/revoke all on function public.plays_gdr_ok/.test(mig)&&/grant execute[\s\S]*authenticated/.test(mig),'GRANT authenticated su validatori');

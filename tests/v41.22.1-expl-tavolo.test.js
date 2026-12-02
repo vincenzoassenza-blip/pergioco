@@ -1,9 +1,10 @@
 // node tests/v41.22.1-expl-tavolo.test.js — campo spiegatore quando si registra dal tavolo
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
 const seed=async(p,role)=>{
   await p.route(/supabase|jsdelivr/,r=>r.abort());
-  await p.goto('http://localhost:8799/');
+  await p.goto('http://localhost:'+P(8799)+'/');
   await p.waitForTimeout(1000);
   await p.evaluate(role=>{
     document.body.classList.remove('gate');localStorage.clear();

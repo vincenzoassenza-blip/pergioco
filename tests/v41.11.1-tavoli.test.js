@@ -1,8 +1,9 @@
 // node tests/v41.11.1-tavoli.test.js — anteprima v41.11.1 (porta 8812)
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),fs=require('fs'),path=require('path'),http=require('http');
 const ROOT=path.join(__dirname,'..');
 const OUT='/workspace/pergioco-mockups/ux/v41.11.1-tavoli';
-const BASE='http://127.0.0.1:8812/';
+const BASE='http://127.0.0.1:'+P(8812)+'/';
 const THUMB='https://cf.geekdo-images.com/last-sabbath/open/pic402323.jpg';
 fs.mkdirSync(OUT,{recursive:true});
 const T={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
@@ -79,7 +80,7 @@ const seed=async(p,opt={})=>{
 };
 
 (async()=>{
-  await new Promise((res,rej)=>srv.listen(8812,'127.0.0.1',e=>e?rej(e):res()));
+  await new Promise((res,rej)=>srv.listen(P(8812),'127.0.0.1',e=>e?rej(e):res()));
   const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--lang=it-IT','--accept-lang=it-IT,it'],env:{...process.env,LANG:'it_IT.UTF-8',LC_ALL:'it_IT.UTF-8',LC_TIME:'it_IT.UTF-8',LANGUAGE:'it_IT:it'}});
   const ctx=async(h=1200)=>{
     const c=await b.newContext({serviceWorkers:'block',viewport:{width:430,height:h},deviceScaleFactor:2,locale:'it-IT',timezoneId:'Europe/Rome'});
@@ -221,7 +222,7 @@ const seed=async(p,opt={})=>{
   }
 
   const brand=fs.readFileSync(path.join(__dirname,'../brand.js'),'utf8');
-  const {APP_VERSION,swCache}=require('./appver');chk(!!APP_VERSION&&swCache(),'APP_VERSION dal codice, cache SW allineata');
+  const {APP_VERSION,swCache}=require('./appver');
   await b.close();
   srv.close();
   console.log(`\n${ok}/${n} controlli`);

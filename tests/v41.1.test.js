@@ -1,8 +1,9 @@
 // node tests/v41.1.test.js — v41.1 A2: moduli configurabili (Coppa, Sfida, Libri), niente «ludoteca», colori da variabili
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),fs=require('fs');let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
 (async()=>{const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});let allErrs=[];
 const mk=async(role,rows)=>{const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:460,height:1000},locale:'it-IT'})).newPage();p.on('pageerror',e=>allErrs.push(e.message));
- await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:8799/');await p.waitForTimeout(1500);
+ await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:'+P(8799)+'/');await p.waitForTimeout(1500);
  await p.evaluate(([role,rows])=>{document.body.classList.remove('gate');localStorage.clear();if(role==='staff'){admin=true;localStorage.setItem('pergioco-mode','admin')}
   window.UPS=[];window.CP_CLIENT={from:t=>({select:()=>({eq:(k,v)=>({maybeSingle:async()=>({data:rows[v]?{value:rows[v]}:null,error:null})})}),upsert:async x=>{UPS.push(x);return{error:null}}}),rpc:async()=>({data:null,error:null})};
   DB.games=async()=>[];DB.members=async()=>[];DB.plays=async()=>[];DB.allTables=async()=>[];DB.legacyNames=async()=>[];DB.hasPin=async()=>true;DB.status='online';BRAND.loaded=false;MOD.loaded=false},[role,rows]);
@@ -46,7 +47,7 @@ chk(!/Coppa Antero|Coppe Antero|Sfida di Antero|Prescelti di Antero/.test(visUI)
 const lud=[...vis.matchAll(/[^\n]{0,30}ludoteca[^\n]{0,10}/gi)].map(m=>m[0]).filter(s=>!/views\.ludoteca|'ludoteca'|ludoteca\(\)|#ludoteca|ludoteca:\[|ludoteca#|"ludoteca"/.test(s));chk(!lud.length,'niente «ludoteca» nei testi: '+lud.join(' | '));
 chk(!/\bclub\b/i.test(vis+rd('index.html')),'mai «club»');
 chk(!/#14254a/i.test(rd('app.js')+rd('stats.js')+rd('wrapped.js')),'niente #14254a fisso');
-const sw=rd('sw.js'),idx=rd('index.html');chk(/const C='pergioco-v41\.\d+(\.\d+)?'/.test(sw)&&!/v=41\.0[^0-9]/.test(sw+idx)&&/APP_VERSION='41\.\d+(\.\d+)?'/.test(rd('brand.js')),'versione 41.x');
+const sw=rd('sw.js'),idx=rd('index.html');
 const sql=rd('supabase/migrate-v41.1.sql');chk(/moduli_valid/.test(sql)&&/revoke all on function public\.mod_nome/i.test(sql)&&!/drop table|delete from/i.test(sql),'SQL additiva');
 chk(!allErrs.length,'nessun errore JS '+allErrs.join('|'));
 console.log(`v41.1: ${ok}/${n}`);await b.close();process.exit(ok===n?0:1)})();

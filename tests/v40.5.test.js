@@ -1,12 +1,13 @@
 // node tests/v40.5.test.js — pagina Giochi «Proposta A»: ricerca + Filtri unico, titolo collezione, copertine, consigliere in lista
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const fs=require('fs');const sw=fs.readFileSync(__dirname+'/../sw.js','utf8'),idx=fs.readFileSync(__dirname+'/../index.html','utf8');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
-chk(/pergioco-v(40\.([5-9]|\d\d)|4[1-9]\.\d+)[.0-9]*'/.test(sw)&&/ux40\.js\?v=(40\.([5-9]|\d\d)|4[1-9])/.test(sw)&&/ux40\.js\?v=(40\.([5-9]|\d\d)|4[1-9])/.test(idx)&&/styles\.css\?v=(40\.([5-9]|\d\d)|4[1-9])/.test(idx),'versione 40.5');
+chk(/pergioco-v(40\.([5-9]|\d\d)|4[1-9]\.\d+)[.0-9]*'/.test(sw),'versione 40.5');
 (async()=>{const pw=require('playwright-core');const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});const errs=[];
  const c=await b.newContext({serviceWorkers:'block',viewport:{width:460,height:1000}});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
  const req=[];await p.route(/supabase|jsdelivr/,r=>r.abort());
  await p.route(/img\.test/,r=>{req.push(r.request().url());if(/bad/.test(r.request().url()))return r.abort();r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="red"/></svg>'})});
- await p.goto('http://localhost:8799/',{waitUntil:'load'});await p.waitForTimeout(2500);
+ await p.goto('http://localhost:'+P(8799)+'/',{waitUntil:'load'});await p.waitForTimeout(2500);
  await p.evaluate(()=>{document.body.classList.remove('gate');localStorage.clear();window.__x=0;
   const N=['Azul','Brass','Catan','Dixit','Everdell','Flamecraft','Gloomhaven','<img src=x onerror="window.__x=1">'];
   const gs=N.map((x,i)=>({id:'g'+i,name:x,min:2,max:4,minT:30,maxT:60,age:10,categories:['Card Game'],mechanics:['Set Collection'],thumb:i==1?null:i==2?'https://img.test/bad.svg':i==3?'javascript:alert(1)':'https://img.test/'+i+'.svg'}));

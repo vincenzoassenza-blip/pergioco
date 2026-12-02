@@ -1,4 +1,5 @@
 // node tests/v41.23-tessera-ui.test.js — grafica tessera a 360px, contrasto WCAG AA, screenshot
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),fs=require('fs'),path=require('path');
 const OUT=process.env.TES_SHOT||'/workspace/pergioco-v41.23-work/screenshots';
 fs.mkdirSync(OUT,{recursive:true});
@@ -13,7 +14,7 @@ const parse=s=>{const m=String(s||'').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);re
     const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:360,height:800},deviceScaleFactor:2,locale:'it-IT',timezoneId:'Europe/Rome'})).newPage();
     p.on('pageerror',e=>errs.push(e.message));
     await p.route(/supabase|jsdelivr/,r=>r.abort());
-    await p.goto('http://localhost:8799/');await p.waitForTimeout(900);
+    await p.goto('http://localhost:'+P(8799)+'/');await p.waitForTimeout(900);
     await p.evaluate(t=>{
       document.body.classList.remove('gate');localStorage.clear();
       const k=(typeof PGW!=='undefined'&&PGW.hintKey)?PGW.hintKey('u1'):'pg-hint-nav:41.23:u1';localStorage.setItem(k,'1');
