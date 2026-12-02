@@ -4,7 +4,7 @@
 (()=>{
 const T={tit:'🌙 Stasera',tav1:'tavolo aperto',tavN:'tavoli aperti',lib1:'posto libero',libN:'posti liberi',pieni:'tutti i tavoli sono pieni',nessuno:'Nessun tavolo ancora: aprilo tu!',
  sit:'Siediti',sitGia:'✅ Sei già seduto',open:'Apri un tavolo',ci:'🙋 Ci sono',ciOn:'✅ Ci sei stasera',ciH:'Fai sapere che passi in sede: non ti siedi a nessun tavolo.',
- ci0:'Nessuno ha ancora detto «Ci sono».',ci1:'ha detto «Ci sono»',ciN:'hanno detto «Ci sono»',ev:'📣 Evento di stasera',scegli:'Scegli il tavolo',chiudi:'Chiudi',
+ ci0:'Nessuno ha ancora detto «Ci sono».',ciNum:'Ci sono',ev:'📣 Evento di stasera',scegli:'Scegli il tavolo',chiudi:'Chiudi',
  ok:'Ti sei seduto al tavolo',err:'Non è stato possibile sederti'};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const oggiD=()=>romeEveningDate();
@@ -42,9 +42,11 @@ async function hero(i){if(document.getElementById('stx'))return;const gs=await D
  sit.onclick=()=>{if(liberi.length===1)return join(liberi[0]);sheet(liberi,gs,join)};acts.append(sit);
  if(!blocked&&typeof tFabGo==='function'){const op=el('button','s stopen','➕ '+T.open);op.type='button';op.id='stopen';op.onclick=()=>tFabGo();acts.append(op)}
  box.append(acts);
- if(online()&&meM){const cw=el('div','stci');const cb=el('button','s stcib',T.ci);cb.type='button';cb.id='stci';cb.setAttribute('aria-pressed','false');cb.disabled=blocked;const ct=el('p','muted stcit',T.ciH);cw.append(cb,ct);box.append(cw);
+ if(online()&&meM){const cw=el('div','stci');const cb=el('button','s stcib',T.ci);cb.type='button';cb.id='stci';cb.setAttribute('aria-pressed','false');cb.disabled=blocked;const cn=el('p','stcin');cn.id='stcin';cn.hidden=true;const ct=el('p','muted stcit',T.ciH);cw.append(cb,cn,ct);box.append(cw);
   const paint=ids=>{if(!ids)return;const on=ids.includes(meM.id);cb.setAttribute('aria-pressed',String(on));cb.textContent=on?T.ciOn:T.ci;cb.classList.toggle('on',on);
-   const ns=ids.map(id=>all.find(m=>m.id===id)).filter(Boolean).map(m=>memberName(m));ct.textContent=ns.length?(ns.slice(0,8).join(', ')+(ns.length>8?' +'+(ns.length-8):'')+' '+(ns.length===1?T.ci1:T.ciN)):T.ci0};
+   const ns=ids.map(id=>all.find(m=>m.id===id)).filter(Boolean).map(m=>typeof memberName==='function'?memberName(m):(m.nome||''));
+   const n=ids.length,max=5,nomi=ns.slice(0,max).join(', ')+(ns.length>max?' +'+(ns.length-max):'');
+   cn.textContent=n?(T.ciNum+' '+n):'';cn.hidden=!n;ct.textContent=n?nomi:T.ci0;cw.setAttribute('aria-label',n?T.ciNum+' '+n+(nomi?': '+nomi:''):T.ci0)};
   lista().then(paint);
   cb.onclick=async()=>{cb.disabled=true;try{await setCi(cb.getAttribute('aria-pressed')!=='true');paint(await lista())}catch(e){toast('⚠️ '+(e&&e.message||'Riprova'))}cb.disabled=false}}
  V.insertBefore(box,V.firstChild)}

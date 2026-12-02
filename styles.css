@@ -990,6 +990,7 @@ nav button.navc.on .navplus{background:#c0392b}
 .stx .stci{margin-top:12px;display:flex;flex-direction:column;gap:4px}
 .stx .stcib{min-height:44px;align-self:flex-start}
 .stx .stcib.on{background:#1e7a43;color:#fff;border-color:#1e7a43}
+.stx .stcin{margin:8px 0 0;font-size:18px;font-weight:800;color:#14254a;line-height:1.2}
 .stx .stcit{margin:0}
 .stov .stsrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 /* v41.23.1 — tessera: carta chiara con fascia navy, testi a contrasto AA, gerarchia chiara */

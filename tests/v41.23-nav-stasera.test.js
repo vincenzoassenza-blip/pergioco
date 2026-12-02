@@ -113,9 +113,12 @@ const seed=async(p,o)=>{
   chk(await p.evaluate(()=>window._seat.length===1&&window._seat[0][1]==='join'&&window._seat[0][2]==='m1'),'«Siediti» usa la stessa azione dell\'Agenda');
   chk(await p.evaluate(()=>window._cur==='stasera'&&/Sei già seduto/.test(document.getElementById('stsit').textContent)),'dopo: resta su Stasera, già seduto');
   await p.click('#stci');await W(500);
-  chk(await p.evaluate(()=>document.getElementById('stci').getAttribute('aria-pressed')==='true'&&/Vincenzo Assenza|Vincenzo/.test(document.querySelector('.stcit').textContent)),'«Ci sono» a un tocco');
+  chk(await p.evaluate(()=>{const n=document.getElementById('stcin'),t=document.querySelector('.stcit');return document.getElementById('stci').getAttribute('aria-pressed')==='true'&&n&&!n.hidden&&n.textContent==='Ci sono 1'&&/Vincenzo Assenza/.test(t.textContent)&&!t.querySelector('img')}),'«Ci sono»: numero e nome');
   await p.click('#stci');await W(500);
-  chk(await p.evaluate(()=>document.getElementById('stci').getAttribute('aria-pressed')==='false'),'«Ci sono» si toglie');
+  chk(await p.evaluate(()=>{const n=document.getElementById('stcin');return document.getElementById('stci').getAttribute('aria-pressed')==='false'&&n.hidden&&/Nessuno ha ancora detto/.test(document.querySelector('.stcit').textContent)}),'«Ci sono» si toglie, elenco vuoto');
+  await p.evaluate(()=>{const ms=[{id:'m1',nome:'Vincenzo',cognome:'Assenza',active:true,userId:'u1'},{id:'m2',nome:'Giulia',cognome:'Rossi',active:true},{id:'m3',nome:'<img src=x onerror=alert(1)>',cognome:'X',active:true},{id:'m4',nome:'Luca',cognome:'Bianchi',active:true},{id:'m5',nome:'Sara',cognome:'Neri',active:true},{id:'m6',nome:'Paolo',cognome:'Verdi',active:true},{id:'m7',nome:'Elena',cognome:'Gialli',active:true}];DB.members=async()=>ms;window._ci=ms.map(m=>m.id);const x=document.getElementById('stx');if(x)x.remove()});
+  await p.evaluate(()=>go('stasera'));await W(1000);
+  chk(await p.evaluate(()=>{const n=document.getElementById('stcin'),t=document.querySelector('.stcit');return n&&n.textContent==='Ci sono 7'&&/Vincenzo Assenza/.test(t.textContent)&&/\+2$/.test(t.textContent)&&!t.querySelector('img')&&t.textContent.includes('<img src=x')}),'«Ci sono»: elenco compatto +N, nome come testo');
   chk(await p.evaluate(()=>window._rpc.includes('serata_ci_sono')&&window._rpc.includes('serata_ci_sono_lista')),'via RPC');
   // azione dell'Agenda dentro Stasera: tipo/lascia -> resta su Stasera
   await p.evaluate(()=>{const b=document.querySelector('[data-lv]');if(b)b.click()});await W(1000);
