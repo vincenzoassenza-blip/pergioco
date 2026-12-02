@@ -33,7 +33,10 @@ const SupabaseAdapter={
    if(!q.length){DB.setStatus('online');await this.refresh()}}finally{this.flushing=false}
   if(denied){if(typeof toastErr==='function')toastErr(last,'EVENTO');else toast&&toast('Alcune modifiche non sono state accettate dal database')}},
  async refresh(){const d={version:2,games:[],members:[],plays:[],tables:[],admin:null};
-  for(const k of Object.keys(MAP)){let {data,error}=await this.client.from(MAP[k].t).select(MAP[k].cols||'*');
+  for(const k of Object.keys(MAP)){let data,error;
+  /* v41.24 (B): elenco soci dal server con cognome già accorciato («Nome C.») per i non staff; se la funzione manca (database non ancora aggiornato) si legge la tabella come prima */
+  if(k==='members'&&DB.dirMissing!==true){const r=await this.client.rpc('members_directory');if(!r.error&&Array.isArray(r.data)){data=r.data;DB.v6Missing=false}else if(r.error&&(r.error.code==='PGRST202'||r.error.code==='42883'||/Could not find the function|does not exist/i.test(r.error.message||''))){DB.dirMissing=true}else if(r.error)throw r.error}
+  if(!data)({data,error}=await this.client.from(MAP[k].t).select(MAP[k].cols||'*'));
    if(error&&MAP[k].cols&&(error.code==='42703'||/column/i.test(error.message||''))){DB.v6Missing=true;({data,error}=await this.client.from(MAP[k].t).select('*'))}else if(MAP[k].cols)DB.v6Missing=false;if(error&&k==='tables'&&isMissing(error)){DB.tablesMissing=true;d.tables=[];continue}if(error)throw error;d[k]=data.map(MAP[k].from)}
   if(DB.v6Missing===false&&this.adminCached){const {data}=await this.client.rpc('admin_member_tessere');if(data){const t=new Map(data.map(x=>[x.id,x.tessera||'']));d.members.forEach(m=>{if(t.has(m.id))m.tessera=t.get(m.id)})}}
   if(this.queue().length)return;await this.cache.replaceAll(d);try{const u=await this.user();if(u)localStorage.setItem('pergioco-cache-uid',u.id)}catch(e){}},

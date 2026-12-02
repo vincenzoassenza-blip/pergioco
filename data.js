@@ -21,6 +21,7 @@ const memberName=m=>m?(`${m.nome} ${m.cognome||''}`.trim()+(m.soprannome?` (${m.
 // con lo stesso nome e la stessa iniziale, si aggiungono lettere del cognome finché i due si distinguono (es. «Giuseppe Ru.»).
 // Solo visualizzazione: lo staff (adminMode) continua a vedere il cognome intero tramite nomeVis().
 const nomeC=(m,list)=>{if(!m)return '?';const n=String(m.nome||'').trim(),c=String(m.cognome||'').trim();if(!c)return n||'Socio';
+ if(/\.$/.test(c))return (n+' '+c).trim(); /* già accorciato dal server (members_directory) */
  const lo=x=>String(x||'').trim().toLocaleLowerCase('it'),others=(list||[]).filter(o=>o&&o.id!==m.id&&lo(o.nome)===lo(n)&&String(o.cognome||'').trim());
  let k=1;while(k<c.length&&others.some(o=>lo(String(o.cognome).trim().slice(0,k))===lo(c.slice(0,k))))k++;
  return k>=c.length?(n+' '+c).trim():(n+' '+c.slice(0,k)+'.').trim()};

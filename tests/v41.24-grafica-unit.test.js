@@ -33,4 +33,13 @@ chk(!/\.gfab\{/.test(css),'CSS morto .gfab rimosso');
 chk(/@media \(prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation-duration:\.01ms!important/.test(css),'reduced-motion globale');
 chk(/\.stx \.stcib\.on\{animation:pgpop/.test(css),'risposta al tocco su «Ci sono»');
 chk(/else if\(window\._rtDone===window\._rtk&&window\._cur\)\{[^}]*go\(window\._cur\)\}/.test(app),'scheda lenta non sovrascrive quella scelta');
+// --- v41.24.5: «Nome C.» anche lato server + Profilo 44 px ---
+const sbj=R('sb.js'),mig=R('supabase/migrate-v41.24.sql');
+chk(/rpc\('members_directory'\)/.test(sbj)&&/DB\.dirMissing=true/.test(sbj)&&/from\(MAP\[k\]\.t\)\.select\(MAP\[k\]\.cols/.test(sbj),'sb.js: elenco soci dalla funzione, con ripiego sulla tabella se la funzione non c\'è');
+chk(/create or replace function public\.members_directory\(\)/.test(mig)&&/security definer set search_path = public/.test(mig)&&/revoke all on function public\.members_directory\(\) from public, anon;/.test(mig)&&/grant execute on function public\.members_directory\(\) to authenticated;/.test(mig),'migrazione: SECURITY DEFINER, search_path fisso, anon revocato, solo authenticated');
+chk(/auth\.uid\(\) is null then raise exception/.test(mig)&&/can_read_app\(\)/.test(mig)&&/is_staff\(\)/.test(mig),'migrazione: accesso richiesto, account attivo, staff vede intero');
+chk(!/alter table|drop |revoke[^;]*\bon (table )?public\.members|policy/i.test(mig.replace(/--[^\n]*/g,'')),'migrazione solo additiva: nessuna modifica a tabelle, RLS o permessi esistenti');
+chk(nomeC({id:1,nome:'Edoardo',cognome:'R.'},[])==='Edoardo R.',"nomeC: cognome già accorciato dal server resta com'è");
+chk(nomeC({id:1,nome:'Edoardo',cognome:'Rossi'},[])==='Edoardo R.','nomeC: ancora corretto con cognome intero (staff/ripiego)');
+chk(/\.avs button\{width:44px;height:44px\}/.test(css)&&/details\.acc>summary\{min-height:44px\}/.test(css),'Profilo: avatar e riquadri a comparsa ≥44 px');
 console.log(`v41.24-grafica: ${ok}/${n} ok`);process.exit(ok===n?0:1)

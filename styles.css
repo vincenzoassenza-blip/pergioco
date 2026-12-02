@@ -1096,3 +1096,6 @@ button.p:not(:disabled):active,button.s:not(:disabled):active,.agmore:active,.ch
 #view>*{animation:pgfade var(--t-fast) ease-out}
 @keyframes pgfade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}button:active,.card:active,nav button:active{transform:none!important}}
+/* v41.24 (B) — Profilo: tutto ciò che si tocca è almeno 44×44 px (scelta avatar 42→44, riquadri a comparsa 40→44) */
+.avs button{width:44px;height:44px}
+details.acc>summary{min-height:44px}
