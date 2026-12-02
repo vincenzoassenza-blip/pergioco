@@ -19,4 +19,10 @@ chk(/\.agact \.agbtn\{order:0;flex:1 0 100%/.test(css),'«Siediti» a tutta larg
 chk(/\.agl2\{flex-wrap:wrap;white-space:normal;overflow:visible/.test(css),'riga info va a capo, non tagliata');
 chk(/\.agtit a\.gl\{display:block;padding:12px 0;margin:-12px 0\}/.test(css)&&/\.agl2 a\.pv\{display:inline-block;padding:12px 2px;margin:-12px -2px/.test(css),'titolo e nome ≥44 px');
 chk(/:root\{--ok:#1e7a43;[^}]*--r-m:12px/.test(css),'token di design');
+const gio=R('giochi.js'),gdr=R('gdr-rec.js');
+chk(/#view:empty::before\{/.test(css)&&/prefers-reduced-motion:reduce\)\{#view:empty::before\{animation:none\}/.test(css),'scheletro di caricamento solo CSS, fermo con reduced-motion');
+chk(/data-gclr2>Azzera i filtri<\/button>/.test(gio),'Giochi: stato vuoto con azione');
+chk(/const k0=window\._rtk;[\s\S]*if\(window\._rtk!==k0\)return;go\(v\)/.test(st),'Stasera non scavalca la scheda scelta nel frattempo');
+chk(/if\(window\._rtk!==tk\)return r;GDRB\.mount/.test(gdr),'Record GDR non finisce su un\'altra scheda');
+chk(/\.lvh \.lvx\{flex-basis:100%/.test(css),'Profilo: carta livello su due righe');
 console.log(`v41.24-grafica: ${ok}/${n} ok`);process.exit(ok===n?0:1)

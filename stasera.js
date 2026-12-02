@@ -20,7 +20,8 @@ async function setCi(on){const{data,error}=await DB.remote.client.rpc('serata_ci
 // all'avvio senza indirizzo: «Stasera» se oggi c'è qualcosa, altrimenti Giochi come sempre
 // Avvio/refresh su hash vuoto o #ludoteca (la «home»): Stasera se oggi c'è un tavolo aperto o un evento, altrimenti Giochi.
 // Un indirizzo specifico (#record, #profilo, #serata/data, …) resta dov'è. #stasera apre sempre questa schermata, anche vuota.
-async function start(){let v='ludoteca';try{const i=await Promise.race([info(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(i&&i.has)v='stasera'}catch(e){}go(v)}
+// v41.24 (B): se nel frattempo il socio ha già cambiato scheda, non lo si riporta su Stasera (glitch di navigazione)
+async function start(){const k0=window._rtk;let v='ludoteca';try{const i=await Promise.race([info(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(i&&i.has)v='stasera'}catch(e){}if(window._rtk!==k0)return;go(v)}
 function sheet(list,gs,onPick){const o=el('div','agov stov');const s=el('div','agsheet');s.setAttribute('role','dialog');s.setAttribute('aria-modal','true');s.setAttribute('aria-label',T.scegli);
  const hd=el('div','aghd');hd.append(el('h3',null,T.scegli));const x=el('button','s',T.chiudi);x.type='button';x.onclick=()=>o.remove();hd.append(x);s.append(hd);
  list.forEach(t=>{const r=el('div','rec stsrow');const lab=(typeof TT!=='undefined'&&TT.label)?TT.label(t,gs):{name:(gs.find(g=>g.id===t.gameId)||{}).name||'Gioco'};const lib=Math.max(0,(+t.seats||0)-(t.players||[]).length);

@@ -180,7 +180,7 @@ if(typeof Badges!=='undefined'){
 }
 if(typeof views!=='undefined'&&views.record){
   const _r=views.record;
-  views.record=async function(...a){const r=await _r.apply(this,a);try{await GDRB.ensure();const ps=typeof pf==='function'?pf(await DB.plays()):await DB.plays();GDRB.mount(V,ps,await DB.members())}catch(e){console.warn('gdr-rec',e)}return r};
+  views.record=async function(...a){const tk=window._rtk;const r=await _r.apply(this,a);try{await GDRB.ensure();const ps=typeof pf==='function'?pf(await DB.plays()):await DB.plays();const mm=await DB.members();if(window._rtk!==tk)return r;GDRB.mount(V,ps,mm)}catch(e){console.warn('gdr-rec',e)}return r};
 }
 if(typeof views!=='undefined'&&views.config){
   const _c=views.config;
