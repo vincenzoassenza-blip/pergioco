@@ -1086,3 +1086,13 @@ nav button .nico{width:24px;height:24px;display:block}
 nav button.navc .navplus .nplus{width:24px;height:24px;display:block;color:#fff}
 #havmenu [role=menuitem]{display:flex;align-items:center;gap:10px}
 #havmenu .hmico{width:20px;height:20px;flex:none;color:var(--b)}
+
+/* v41.24 (B) — G10 micro-interazioni: solo tre, tutte spente con «riduci movimento» */
+button.p,button.s,.agmore,.chip.pick,nav button,#havmenu [role=menuitem]{transition:transform .1s ease,background-color var(--t-fast) ease,color var(--t-fast) ease}
+button.p:not(:disabled):active,button.s:not(:disabled):active,.agmore:active,.chip.pick:active,nav button:active,#havmenu [role=menuitem]:active{transform:scale(.97)}
+.card.gitem:active{transform:scale(.99)}
+.stx .stcib.on{animation:pgpop .35s ease-out}
+@keyframes pgpop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+#view>*{animation:pgfade var(--t-fast) ease-out}
+@keyframes pgfade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}button:active,.card:active,nav button:active{transform:none!important}}

@@ -30,5 +30,7 @@ chk(/<symbol id="i-dado"/.test(idx)&&/<symbol id="i-coppa"/.test(idx)&&!/<script
 chk(['ludoteca','serata','record','giocatori'].every(v=>new RegExp('data-v="'+v+'"[^>]*><svg class="nico"[^>]*><use href="#i-').test(idx)),'barra: icone dallo sprite');
 chk(/function icoEl\(id\)/.test(hd)&&/x\.textContent=it\.lab;/.test(hd),'menu avatar: icona SVG + etichetta come testo');
 chk(!/\.gfab\{/.test(css),'CSS morto .gfab rimosso');
+chk(/@media \(prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation-duration:\.01ms!important/.test(css),'reduced-motion globale');
+chk(/\.stx \.stcib\.on\{animation:pgpop/.test(css),'risposta al tocco su «Ci sono»');
 chk(/else if\(window\._rtDone===window\._rtk&&window\._cur\)\{[^}]*go\(window\._cur\)\}/.test(app),'scheda lenta non sovrascrive quella scelta');
 console.log(`v41.24-grafica: ${ok}/${n} ok`);process.exit(ok===n?0:1)
