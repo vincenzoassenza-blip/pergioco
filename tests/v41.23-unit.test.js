@@ -31,8 +31,10 @@ assert.ok(/rpc\('my_tessera'\)/.test(bw)&&!/innerHTML/.test(bw),'tessera via RPC
 assert.ok(!/scadenz|scade/i.test(bw),'tessera senza scadenza');
 assert.ok(/PerGioco APS, titolare del trattamento/.test(bw)&&/libro soci di PerGioco APS/.test(bw),'benvenuto e tessera: titolare PerGioco APS');
 const priv=read('privacy.js');
-assert.ok(/non è titolare del trattamento: i dati dei soci appartengono a PerGioco APS/.test(priv),'informativa di default: titolare l\'associazione, non Vincenzo');
+assert.ok(/non è titolare del trattamento dei dati/.test(priv)&&/appartengono a PerGioco APS/.test(priv)&&/92052290886/.test(priv),'informativa di default: titolare l\'associazione, non Vincenzo');
 assert.ok(/Titolare del trattamento:/.test(priv)&&/TXT\.v\.ente_nome/.test(priv)&&/PerGioco APS/.test(priv),'avviso privacy: indica PerGioco APS come titolare');
+assert.ok(/BOZZA — in attesa/.test(priv)&&/16 anni/.test(priv)&&/foto del profilo/.test(priv)&&/Ci sono/.test(priv)&&/\[SEDE LEGALE DA COMPLETARE\]/.test(priv)&&/\[EMAIL PRIVACY DA COMPLETARE\]/.test(priv),'bozza informativa: età 16, foto, Ci sono, segnaposto');
+assert.ok(/id="priv-bozza"/.test(app)&&/Carica la bozza nell.editor/.test(app)&&/bozza\.onclick/.test(priv)&&!/admin_privacy_set/.test(priv.split('bozza.onclick')[1].slice(0,400)),'bozza caricabile in Configurazione, senza pubblicazione automatica');
 
 const st=read('stasera.js');
 assert.ok(!/innerHTML/.test(st),'Stasera: niente innerHTML');

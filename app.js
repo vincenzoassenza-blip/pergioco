@@ -459,6 +459,8 @@ async config(){if(!adminMode()||isMod()){V.innerHTML='<div class="card"><p class
  <button class="s" type="button" id="ctdef">↺ Testi originali</button></details>
  <p class="muted sm" id="cferr" role="alert"></p><div class="card" id="cfpriv"><h3>Privacy</h3>
  <p class="muted sm">ⓘ Il testo lo vedono i soci alla registrazione e al primo accesso. Solo gli admin lo modificano. Pubblicando una nuova versione, tutti dovranno accettarla di nuovo.</p>
+ <p class="muted sm" id="priv-bozza-note">C'è una bozza già preparata, non in vigore. I soci non devono riaccettarla finché un admin non pubblica una nuova versione, e solo dopo il via del Direttivo.</p>
+ <button class="s" type="button" id="priv-bozza">Carica la bozza nell'editor</button>
  <label for="priv-tit">Titolare del trattamento</label><input id="priv-tit" maxlength="200" placeholder="PerGioco APS">
  <label for="priv-tx">Testo dell'informativa</label><textarea id="priv-tx" maxlength="20000" rows="14"></textarea>
  <p class="muted sm" id="priv-now">Versione in vigore: —</p>
