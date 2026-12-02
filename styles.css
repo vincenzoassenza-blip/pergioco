@@ -297,7 +297,7 @@ img.imgko{display:none!important}
 .igfoto.sm{padding:4px 10px;font-size:12px;margin-top:6px;width:auto}
 .badge-toast .igb,.wrig{font-size:12px;opacity:.9;margin-top:4px}.wrig{text-align:center;color:#fff;margin:8px 0 0}
 
-.gfab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:var(--b);color:#fff;font-size:32px;line-height:1;box-shadow:0 4px 12px #0003;z-index:20;display:flex;align-items:center;justify-content:center;padding:0}.gfab:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}#gl{padding-bottom:64px}
+#gl{padding-bottom:64px}
 #gadd{scroll-margin-top:80px}
 .gp{margin:4px 0 8px}.gp .gpt{font-size:13px;margin:8px 0 4px;display:block}.gpchips{display:flex;flex-wrap:wrap;gap:6px}
 .gpchip{display:flex;align-items:center;gap:6px;border:1px solid #d9deea;background:#f5f7fb;border-radius:20px;padding:4px 10px 4px 4px;font-size:13px;max-width:100%;color:inherit}.gpchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
@@ -1080,3 +1080,9 @@ button.agopen{flex:0 0 auto;width:auto;margin:0;padding:10px 14px;font-size:14px
 .lvh .lvx{flex-basis:100%;margin-left:0;white-space:nowrap;font-size:13px}
 .pgprofb{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
 .pgprofb button.s{margin:0;width:100%;min-height:44px;background:var(--c);color:var(--b);border:1.5px solid var(--b);border-radius:var(--r-m);font-weight:700;font-size:14px;padding:8px 10px;line-height:1.2}
+
+/* v41.24 (B) — G6 icone SVG (barra e menu dell'avatar) */
+nav button .nico{width:24px;height:24px;display:block}
+nav button.navc .navplus .nplus{width:24px;height:24px;display:block;color:#fff}
+#havmenu [role=menuitem]{display:flex;align-items:center;gap:10px}
+#havmenu .hmico{width:20px;height:20px;flex:none;color:var(--b)}

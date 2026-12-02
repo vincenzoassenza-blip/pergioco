@@ -15,7 +15,7 @@ const css=read('styles.css');
 assert.ok(/\/\* v41\.23[\s\S]*nav button span,nav button\.navc span\{font-size:12px\}/.test(css),'etichette 12px');
 assert.ok(/#avbtn\{width:44px;height:44px;min-width:44px;min-height:44px/.test(css),'avatar ≥ 44px');
 const hd=read('header.js');
-assert.ok(/k:'tessera'/.test(hd)&&/k:'altro'/.test(hd)&&/gestione:'⚙️ Gestione'/.test(hd),'menu avatar: tessera e Gestione');
+assert.ok(/k:'tessera'/.test(hd)&&/k:'altro'/.test(hd)&&/gestione:'Gestione'/.test(hd),'menu avatar: tessera e Gestione');
 const app=read('app.js');
 assert.ok(/function goSer\(\)/.test(app)&&(app.match(/goSer\(\)/g)||[]).length>=9,'azioni Agenda restano su Stasera');
 assert.ok(/\(!r\.v\|\|r\.v==='ludoteca'\)&&typeof STASERA!=='undefined'\)STASERA\.start\(\)/.test(app),'avvio/refresh su hash vuoto o Giochi: decide Stasera');

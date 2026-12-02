@@ -25,4 +25,10 @@ chk(/data-gclr2>Azzera i filtri<\/button>/.test(gio),'Giochi: stato vuoto con az
 chk(/const k0=window\._rtk;[\s\S]*if\(window\._rtk!==k0\)return;go\(v\)/.test(st),'Stasera non scavalca la scheda scelta nel frattempo');
 chk(/if\(window\._rtk!==tk\)return r;GDRB\.mount/.test(gdr),'Record GDR non finisce su un\'altra scheda');
 chk(/\.lvh \.lvx\{flex-basis:100%/.test(css),'Profilo: carta livello su due righe');
+const idx=R('index.html'),hd=R('header.js');
+chk(/<symbol id="i-dado"/.test(idx)&&/<symbol id="i-coppa"/.test(idx)&&!/<script[^>]*(unpkg|lucide|iconify)/i.test(idx),'sprite SVG nel repository, nessun CDN di icone');
+chk(['ludoteca','serata','record','giocatori'].every(v=>new RegExp('data-v="'+v+'"[^>]*><svg class="nico"[^>]*><use href="#i-').test(idx)),'barra: icone dallo sprite');
+chk(/function icoEl\(id\)/.test(hd)&&/x\.textContent=it\.lab;/.test(hd),'menu avatar: icona SVG + etichetta come testo');
+chk(!/\.gfab\{/.test(css),'CSS morto .gfab rimosso');
+chk(/else if\(window\._rtDone===window\._rtk&&window\._cur\)\{[^}]*go\(window\._cur\)\}/.test(app),'scheda lenta non sovrascrive quella scelta');
 console.log(`v41.24-grafica: ${ok}/${n} ok`);process.exit(ok===n?0:1)

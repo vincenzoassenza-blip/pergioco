@@ -85,7 +85,7 @@ const seed=async(p,opt={})=>{
     chk(await p.evaluate(()=>!!document.getElementById('havmenu')&&document.getElementById('avbtn').getAttribute('aria-expanded')==='true'),'menu aperto');
     const labs=await p.evaluate(()=>[...document.querySelectorAll('#havmenu [role=menuitem]')].map(x=>x.textContent));
     // v41.23 BP-16: Profilo e Gestione stanno nel menu avatar
-    chk(labs[0]==='Profilo ▸'&&labs.includes('⚙️ Gestione')&&labs.includes('👤 Passa a modalità utente')&&labs[labs.length-1]==='Esci','menu staff admin: Profilo, Gestione, utente, Esci');
+    chk(labs[0]==='Profilo'&&labs.includes('Gestione')&&labs.includes('Passa a modalità utente')&&labs[labs.length-1]==='Esci','menu staff admin: Profilo, Gestione, utente, Esci');
     chk(await p.evaluate(()=>[...document.querySelectorAll('#havmenu [role=menuitem]')].every(x=>getComputedStyle(x).textDecorationLine==='none'||getComputedStyle(x).textDecoration==='none')),'righe senza sottolineatura');
     await p.screenshot({path:path.join(OUT,'02-staff-menu-aperto.png')});
     // tap fuori chiude
@@ -105,7 +105,7 @@ const seed=async(p,opt={})=>{
     await p.evaluate(()=>document.querySelectorAll('.toast').forEach(t=>t.remove()));
     chk(await p.evaluate(()=>!document.body.classList.contains('adm')&&uiMode()==='user'&&!document.getElementById('avbtn').classList.contains('adm')&&!document.getElementById('havmenu')),'passa a modalità utente: niente bollino, menu chiuso');
     await p.click('#avbtn');await W(200);
-    chk(await p.evaluate(()=>document.querySelector('#havmenu [data-hav="mode"]').textContent==='🛡️ Passa a modalità admin'),'in modalità utente: voce Passa a modalità admin');
+    chk(await p.evaluate(()=>document.querySelector('#havmenu [data-hav="mode"]').textContent==='Passa a modalità admin'),'in modalità utente: voce Passa a modalità admin');
     await p.click('#havmenu [data-hav="mode"]');await W(400);
     await p.evaluate(()=>document.querySelectorAll('.toast').forEach(t=>t.remove()));
     chk(await p.evaluate(()=>document.body.classList.contains('adm')&&uiMode()==='admin'&&document.getElementById('avbtn').classList.contains('adm')),'torna in modalità admin: bollino visibile');
@@ -123,7 +123,7 @@ const seed=async(p,opt={})=>{
     chk(!!cir&&cir.eq&&cir.w>=35,'socio iniziali: width==height');
     await p.click('#avbtn');await W(250);
     const labs=await p.evaluate(()=>[...document.querySelectorAll('#havmenu [role=menuitem]')].map(x=>x.textContent));
-    chk(labs[0]==='Profilo ▸'&&labs.includes('ℹ️ Info e account')&&labs.includes('Esci')&&!labs.some(x=>/modalità|Gestione/i.test(x)),'menu socio: Profilo, Info e account, Esci (niente Gestione)');
+    chk(labs[0]==='Profilo'&&labs.includes('Info e account')&&labs.includes('Esci')&&!labs.some(x=>/modalità|Gestione/i.test(x)),'menu socio: Profilo, Info e account, Esci (niente Gestione)');
     await p.screenshot({path:path.join(OUT,'03-socio-menu-aperto.png')});
     await p.click('#havmenu [data-hav="profilo"]');await W(800);
     chk(await p.evaluate(()=>location.hash.startsWith('#profilo')&&!document.getElementById('havmenu')),'Profilo dal menu apre il profilo e chiude il menu');

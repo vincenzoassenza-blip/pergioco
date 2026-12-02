@@ -77,7 +77,7 @@ const seed=async(p,o)=>{
   p=await ctx();await seed(p,{staff:true,noHint:true});await p.evaluate(()=>go('ludoteca'));await W(500);
   await p.click('#avbtn');await W(200);
   const sl=await p.evaluate(()=>[...document.querySelectorAll('#havmenu [role=menuitem]')].map(x=>x.textContent));
-  chk(sl.includes('⚙️ Gestione')&&sl.some(x=>/modalità/.test(x)),'menu staff: Gestione e cambio modalità');
+  chk(sl.includes('Gestione')&&sl.some(x=>/modalità/.test(x)),'menu staff: Gestione e cambio modalità');
   await p.evaluate(()=>[...document.querySelectorAll('#havmenu [role=menuitem]')].find(x=>/Gestione/.test(x.textContent)).click());await W(800);
   chk(await p.evaluate(()=>window._cur==='altro'),'Gestione apre la pagina staff');
   await p.context().close();

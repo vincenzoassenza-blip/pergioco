@@ -13,7 +13,7 @@ chk(hasAsset('app.js')&&hasAsset('brand.js'),'app.js e brand.js in index e sw');
 chk(!/innerHTML|insertAdjacentHTML|outerHTML/.test(js),'header.js: nessun HTML iniettato');
 chk(!/club|ludoteca/i.test(js),'header.js: niente club/ludoteca');
 chk(/b\.hidden=true/.test(app)&&/#modebtn\{display:none!important\}/.test(css),'pulsante modalità rimosso dalla barra');
-chk(js.includes('Passa a modalità admin')&&js.includes('Passa a modalità utente')&&js.includes('Profilo ▸')&&js.includes('Esci'),'voci del menu');
+chk(js.includes('Passa a modalità admin')&&js.includes('Passa a modalità utente')&&js.includes("profilo:'Profilo'")&&js.includes('Esci'),'voci del menu');
 chk(/aria-haspopup/.test(js)&&/role','menu'/.test(js)&&/Escape/.test(js)&&/pointerdown/.test(js),'popover accessibile, chiusura Esc e tap fuori');
 chk(/hav\.adm::after/.test(css)&&/content:"🛡️"/.test(css),'bollino admin oro con scudo');
 chk(/\.hav\{[^}]*width:36px;height:36px/.test(css)&&/aspect-ratio:1/.test(css)&&/flex-shrink:0/.test(css)&&/object-fit:cover/.test(css)&&/border-radius:50%/.test(css),'avatar cerchio: misure fisse, aspect-ratio, flex-shrink, cover');
