@@ -56,12 +56,13 @@ if [ "$SRC" != "$DEST" ]; then
       --exclude 'playwright-report/' \
       --exclude 'test-results/' \
       --exclude 'config.js' \
+      --exclude 'grafica/' \
       "$SRC"/ "$DEST"/
   else
     python3 - "$SRC" "$DEST" << 'COPY'
 import os, shutil, sys
 src, dst = sys.argv[1], sys.argv[2]
-skip = {'.git', 'CNAME', 'README.md', 'node_modules', 'playwright-report', 'test-results', 'config.js', 'graphify-out'}
+skip = {'.git', 'CNAME', 'README.md', 'node_modules', 'playwright-report', 'test-results', 'config.js', 'graphify-out', 'grafica'}
 # rimuovi dal dest i file non più presenti in src (come rsync --delete),
 # conservando .git, CNAME e config.js
 for root, dirs, files in os.walk(dst, topdown=True):

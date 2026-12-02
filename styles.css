@@ -1018,3 +1018,17 @@ nav button.navc.on .navplus{background:#c0392b}
 .pgtes .teserr{color:#8f1d16;font-weight:700}
 .pgtes>button.teschiudi,.pgtes>button{margin-top:12px;width:100%;min-height:44px;background:#14254a;color:#fff}
 .pgprofb{display:flex;flex-wrap:wrap;gap:8px}.pgprofb button{min-height:44px}
+
+/* v41.24 (versione B grafica) — passo 1: Giochi + Agenda
+   G1 niente «+» flottante · G3 aree di tocco ≥44 px · G5 stesso carattere nei pulsanti */
+button,input,select,textarea{font-family:inherit}
+.agh{margin-bottom:6px}.agh h2{margin:6px auto 6px 0}
+button.agopen{flex:0 0 auto;width:auto;margin:0;padding:10px 14px;font-size:14px;min-height:44px;white-space:nowrap}
+#gadd{margin-bottom:10px}#gadd>summary{display:flex;align-items:center;min-height:44px;cursor:pointer}#gadd>summary b::before{content:"➕ "}
+#gl{padding-bottom:16px}
+.agdays .chip,.agtf .chip,.agtf-dd .chip{min-height:44px}
+#agcal{min-width:44px;min-height:44px}
+.uxcolh.g8 .uxsort select{min-height:44px;margin-block:-10px}
+.seg button{min-height:44px}
+.cmprop{min-height:44px}
+.cmi{position:relative}.cmi::after{content:"";position:absolute;inset:-14px -12px}
