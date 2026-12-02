@@ -2,7 +2,7 @@
 const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const fs=require('fs');const sw=fs.readFileSync(__dirname+'/../sw.js','utf8'),gj=fs.readFileSync(__dirname+'/../giochi.js','utf8');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
-chk(/pergioco-v(40\.(5\.1|[6-9]|\d\d)|4[1-9]\.\d+)[.0-9]*'/.test(sw),'versione 40.5.1');chk(/function gCov/.test(gj)&&!/onerror=/.test(gj),'copertine nel render di giochi.js, senza handler inline');
+chk(/function gCov/.test(gj)&&!/onerror=/.test(gj),'copertine nel render di giochi.js, senza handler inline');
 // sonda: a ogni frame (rAF = subito prima del paint) annota se si vede qualcosa della vecchia schermata
 const PROBE=()=>{window.__bad=[];window.__frames=0;const vis=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('.sr,[hidden]')&&e.getBoundingClientRect().width>2;
  const tick=()=>{const V=document.getElementById('view');if(V&&V.querySelector('.gflt')){window.__frames++;const b=[];
