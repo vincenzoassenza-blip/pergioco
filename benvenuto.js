@@ -8,7 +8,7 @@ const T={
   {ic:'👤',tit:'Profilo e tessera',tx:'Tocca il tuo avatar in alto a destra: lì trovi il Profilo (foto, avatar, partite) e la tua tessera virtuale da mostrare all\'ingresso. I dati dei soci sono di PerGioco APS, titolare del trattamento.'}],
  avanti:'Avanti',indietro:'Indietro',salta:'Salta',inizia:'Iniziamo!',rivedi:'👋 Rivedi il benvenuto',
  tessera:'🪪 La mia tessera',tesTit:'Tessera socio',num:'N° tessera',anno:'Anno',valida:'Valida',nonRegola:'Non in regola',
- tesHint:'Mostrala all\'ingresso. Lo stato dipende dalla quota associativa registrata nel libro soci di PerGioco APS.',tesErr:'Tessera non disponibile',chiudi:'Chiudi',
+ tesHint:'Mostrala all\'ingresso. Lo stato dipende dalla quota associativa registrata nel libro soci di PerGioco APS.',tesErr:'Tessera non disponibile',chiudi:'Chiudi',ente:'PerGioco APS',
  hint:'Il tuo profilo ora è qui',hintSub:'Profilo, tessera ed Esci sono nel menu dell\'avatar.',hintOk:'Tocca per chiudere'};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -18,7 +18,7 @@ function dlg(id,cls){let d=document.getElementById(id);if(d)d.remove();d=documen
 const show=d=>{if(d.showModal)d.showModal();else d.setAttribute('open','')};
 // ---- Benvenuto ----
 async function welcome(){const u=await uid();const d=dlg('pgwel','pgwel');d.setAttribute('aria-labelledby','pgwelt');let i=0;
- const done=()=>{if(u)ls.set('pg-welcome-done:'+u,'1');ls.set('pg-hint-avatar','1');try{d.close()}catch(e){d.remove()}};
+ const done=()=>{if(u){ls.set('pg-welcome-done:'+u,'1');ls.set(hintKey(u),'1')}try{d.close()}catch(e){d.remove()}};
  const draw=()=>{d.textContent='';const p=T.passi[i];const dots=el('div','pgdots');dots.setAttribute('aria-hidden','true');T.passi.forEach((_,k)=>dots.append(el('span',k===i?'on':'')));
   const ic=el('div','pgwic',p.ic);ic.setAttribute('aria-hidden','true');const h=el('h2',null,p.tit);h.id='pgwelt';const tx=el('p',null,p.tx);const st=el('p','muted pgstep',(i+1)+' di '+T.passi.length);
   const bt=el('div','pgwbt');const sk=el('button','s',i?T.indietro:T.salta);sk.type='button';sk.onclick=()=>{if(i){i--;draw()}else done()};
@@ -29,22 +29,30 @@ async function welcome(){const u=await uid();const d=dlg('pgwel','pgwel');d.setA
 async function maybeWelcome(){let m=null;try{m=sessionStorage.getItem('pg-welcome')}catch(e){}if(!m)return false;try{sessionStorage.removeItem('pg-welcome')}catch(e){}
  if(!/^(signup|login|reset)$/.test(m))return false;const u=await uid();if(!u||ls.get('pg-welcome-done:'+u))return false;await welcome();return true}
 // ---- Tessera virtuale ----
-async function tessera(){const d=dlg('pgtes','pgtes');d.setAttribute('aria-labelledby','pgtest');const h=el('h2',null,T.tesTit);h.id='pgtest';
- const card=el('div','tescard');const ente=(typeof TXT!=='undefined'&&TXT.v&&TXT.v.ente_nome)||(typeof TXT_DEF!=='undefined'&&TXT_DEF.ente_nome)||'PerGioco APS';card.append(el('div','muted',ente));d.append(card);
- const cl=el('button','s',T.chiudi);cl.type='button';cl.onclick=()=>d.close();show(d);
- let t=null;try{const{data,error}=await DB.remote.client.rpc('my_tessera');if(error)throw error;t=data}catch(e){card.append(h,el('p',null,T.tesErr+(typeof adminMode==='function'&&adminMode()&&e&&e.message?': '+e.message:'.')));d.append(cl);return d}
- const ok=t&&t.stato==='valida';const nome=[t.nome,t.cognome].map(x=>String(x||'').trim()).filter(Boolean).join(' ').slice(0,120);
- const ph=el('div','tesph');const ini=nome.split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();ph.textContent=ini||'?';
+async function tessera(){const d=dlg('pgtes','pgtes');d.setAttribute('aria-labelledby','pgtest');
+ const ente=(typeof TXT!=='undefined'&&TXT.v&&TXT.v.ente_nome)||(typeof TXT_DEF!=='undefined'&&TXT_DEF.ente_nome)||T.ente;
+ const card=el('article','tescard');const band=el('div','tesband',ente);band.setAttribute('aria-hidden','true');
+ const h=el('h2',null,T.tesTit);h.id='pgtest';card.append(band,h);d.append(card);
+ const cl=el('button','p teschiudi',T.chiudi);cl.type='button';cl.onclick=()=>d.close();
+ const fail=msg=>{card.append(el('p','teserr',msg));d.append(cl);return d};
+ show(d);
+ let t=null;try{const{data,error}=await DB.remote.client.rpc('my_tessera');if(error)throw error;t=data}catch(e){return fail(T.tesErr+(typeof adminMode==='function'&&adminMode()&&e&&e.message?': '+e.message:'.'))}
+ if(!t||typeof t!=='object')return fail(T.tesErr+'.');
+ const ok=t.stato==='valida';const nome=[t.nome,t.cognome].map(x=>String(x||'').trim()).filter(Boolean).join(' ').slice(0,120);
+ const ph=el('div','tesph');ph.setAttribute('aria-hidden','true');const ini=nome.split(/\s+/).map(w=>(w.match(/\p{L}/u)||[''])[0]).filter(Boolean).slice(0,2).join('').toUpperCase();ph.textContent=ini||'?';
  const putImg=()=>{const src=typeof photoUrlOk==='function'?photoUrlOk(t.foto):'';if(!src)return false;ph.textContent='';const im=el('img');im.alt='';im.decoding='async';im.referrerPolicy='no-referrer';im.src=src;ph.append(im);return true};
  if(t.foto&&!putImg()){const f=()=>{if(putImg())document.removeEventListener('pg-foto',f)};document.addEventListener('pg-foto',f);d.addEventListener('close',()=>document.removeEventListener('pg-foto',f))}
- const st=el('div','tesst '+(ok?'ok':'no'),ok?'✅ '+T.valida:'⚠️ '+T.nonRegola);st.setAttribute('role','status');
- const dl=el('dl','tesdl');const add=(k,v)=>{dl.append(el('dt',null,k),el('dd',null,String(v||'—').slice(0,30)))};add(T.num,t.numero);add(T.anno,t.anno);
- card.append(h,ph,el('div','tesnome',nome||'Socio'),st,dl,el('p','muted tesh',T.tesHint));d.append(cl);return d}
+ const st=el('div','tesst '+(ok?'ok':'no'),ok?T.valida:T.nonRegola);st.setAttribute('role','status');
+ const meta=el('div','tesmeta');const item=(k,v)=>{const i=el('div','tesitem');i.append(el('span','k',k),el('span','v',String(v||'—').slice(0,30)));return i};
+ meta.append(item(T.num,t.numero),item(T.anno,t.anno));
+ card.append(ph,el('div','tesnome',nome||'Socio'),st,meta,el('p','tesh',T.tesHint));d.append(cl);return d}
 // ---- Avviso «Il tuo profilo ora è qui» ----
-function hint(){if(ls.get('pg-hint-avatar')||document.getElementById('pghint')||document.getElementById('pgwel'))return;const b=document.getElementById('avbtn');if(!b||b.hidden)return;
+// Una sola volta per utente, al primo accesso dopo questa modifica (chiave legata a uid + versione).
+const HINT_VER='41.23';
+const hintKey=u=>'pg-hint-nav:'+HINT_VER+':'+u;
+async function hint(){const u=await uid();if(!u||ls.get(hintKey(u))||document.getElementById('pghint')||document.getElementById('pgwel'))return;const b=document.getElementById('avbtn');if(!b||b.hidden)return;
  const h=el('div','pghint');h.id='pghint';h.setAttribute('role','status');h.append(el('b',null,T.hint),el('span',null,T.hintSub),el('span','pghx',T.hintOk));
- // non blocca nulla: si chiude al primo tocco ovunque (o da solo dopo 12 secondi) e non si ripresenta
- let tm=0;const off=()=>{ls.set('pg-hint-avatar','1');h.remove();clearTimeout(tm);document.removeEventListener('pointerdown',off,true);document.removeEventListener('keydown',off,true)};
+ let tm=0;const off=()=>{ls.set(hintKey(u),'1');h.remove();clearTimeout(tm);document.removeEventListener('pointerdown',off,true);document.removeEventListener('keydown',off,true)};
  setTimeout(()=>{document.addEventListener('pointerdown',off,true);document.addEventListener('keydown',off,true)},0);tm=setTimeout(off,12000);document.body.append(h);
  const r=b.getBoundingClientRect();h.style.top=Math.round(r.bottom+10)+'px';h.style.right=Math.max(8,Math.round(window.innerWidth-r.right))+'px'}
 // ---- Profilo: «La mia tessera» e «Rivedi il benvenuto» sul proprio profilo ----
@@ -57,5 +65,5 @@ new MutationObserver(()=>{try{profiloBtns()}catch(e){}}).observe(V,{childList:tr
 async function boot(){for(let k=0;k<40&&!(document.getElementById('avbtn')&&!document.getElementById('avbtn').hidden);k++)await new Promise(r=>setTimeout(r,250));
  if(document.body.classList.contains('gate'))return;if(await maybeWelcome())return;hint()}
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',()=>boot(),{once:true});else boot();
-window.PGW={T,welcome,maybeWelcome,tessera,hint};
+window.PGW={T,HINT_VER,hintKey,welcome,maybeWelcome,tessera,hint};
 })();

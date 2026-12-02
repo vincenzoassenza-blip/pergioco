@@ -18,6 +18,8 @@ async function info(){const oggi=oggiD();let ts=[],ev=null;
 async function lista(){if(!online())return null;try{const{data,error}=await DB.remote.client.rpc('serata_ci_sono_lista');if(error)throw error;return data&&Array.isArray(data.ids)?data.ids.filter(x=>typeof x==='string'):[]}catch(e){return null}}
 async function setCi(on){const{data,error}=await DB.remote.client.rpc('serata_ci_sono',{p_on:!!on});if(error)throw error;return data}
 // all'avvio senza indirizzo: «Stasera» se oggi c'è qualcosa, altrimenti Giochi come sempre
+// Avvio/refresh su hash vuoto o #ludoteca (la «home»): Stasera se oggi c'è un tavolo aperto o un evento, altrimenti Giochi.
+// Un indirizzo specifico (#record, #profilo, #serata/data, …) resta dov'è. #stasera apre sempre questa schermata, anche vuota.
 async function start(){let v='ludoteca';try{const i=await Promise.race([info(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(i&&i.has)v='stasera'}catch(e){}go(v)}
 function sheet(list,gs,onPick){const o=el('div','agov stov');const s=el('div','agsheet');s.setAttribute('role','dialog');s.setAttribute('aria-modal','true');s.setAttribute('aria-label',T.scegli);
  const hd=el('div','aghd');hd.append(el('h3',null,T.scegli));const x=el('button','s',T.chiudi);x.type='button';x.onclick=()=>o.remove();hd.append(x);s.append(hd);
@@ -38,7 +40,7 @@ async function hero(i){if(document.getElementById('stx'))return;const gs=await D
  const sit=el('button','p stbig',seduto?T.sitGia:T.sit);sit.type='button';sit.id='stsit';sit.disabled=blocked||!meM||seduto||!liberi.length;
  const join=async t=>{try{await DB.seat(t.id,'join',meM.id);toast(T.ok)}catch(e){toast('⚠️ '+(e&&e.message||T.err))}go('stasera')};
  sit.onclick=()=>{if(liberi.length===1)return join(liberi[0]);sheet(liberi,gs,join)};acts.append(sit);
- const tf=document.getElementById('tfab');if(tf&&!blocked){const op=el('button','s stopen','➕ '+T.open);op.type='button';op.id='stopen';op.onclick=()=>{const f=document.getElementById('tfab');if(f)f.click()};acts.append(op)}
+ if(!blocked&&typeof tFabGo==='function'){const op=el('button','s stopen','➕ '+T.open);op.type='button';op.id='stopen';op.onclick=()=>tFabGo();acts.append(op)}
  box.append(acts);
  if(online()&&meM){const cw=el('div','stci');const cb=el('button','s stcib',T.ci);cb.type='button';cb.id='stci';cb.setAttribute('aria-pressed','false');cb.disabled=blocked;const ct=el('p','muted stcit',T.ciH);cw.append(cb,ct);box.append(cw);
   const paint=ids=>{if(!ids)return;const on=ids.includes(meM.id);cb.setAttribute('aria-pressed',String(on));cb.textContent=on?T.ciOn:T.ci;cb.classList.toggle('on',on);

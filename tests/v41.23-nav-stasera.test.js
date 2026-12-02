@@ -34,7 +34,7 @@ const seed=async(p,o)=>{
     if(typeof drawModeBtn==='function')drawModeBtn();
   },o);
   await p.waitForTimeout(400);
-  if(o.noHint)await p.evaluate(()=>{localStorage.setItem('pg-hint-avatar','1');const h=document.getElementById('pghint');if(h)h.remove()});
+  if(o.noHint)await p.evaluate(()=>{const k=(typeof PGW!=='undefined'&&PGW.hintKey)?PGW.hintKey('u1'):'pg-hint-nav:41.23:u1';localStorage.setItem(k,'1');const h=document.getElementById('pghint');if(h)h.remove()});
 };
 (async()=>{
   const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});
@@ -53,7 +53,7 @@ const seed=async(p,o)=>{
   chk(await p.evaluate(()=>!!document.getElementById('pghint')&&/Il tuo profilo ora è qui/.test(document.getElementById('pghint').textContent)),'avviso «Il tuo profilo ora è qui»');
   await p.click('#avbtn');await W(200);
   chk(!await p.$('#pghint'),'toccando l\'avatar l\'avviso sparisce');
-  chk(await p.evaluate(()=>localStorage.getItem('pg-hint-avatar')==='1'),'avviso ricordato');
+  chk(await p.evaluate(()=>localStorage.getItem('pg-hint-nav:41.23:u1')==='1'),'avviso ricordato per questo utente e questa versione');
   const labs=await p.evaluate(()=>[...document.querySelectorAll('#havmenu [role=menuitem]')].map(x=>x.dataset.hav));
   chk(labs.join(',')==='profilo,tessera,altro,esci','menu socio: Profilo, Tessera, Info e account, Esci ('+labs+')');
   await p.click('#havmenu [data-hav="profilo"]');await W(700);
@@ -136,6 +136,24 @@ const seed=async(p,o)=>{
   // --- solo evento ---
   p=await ctx();await seed(p,{tables:0,event:true});await p.evaluate(()=>STASERA.start());await W(1000);
   chk(await p.evaluate(()=>window._cur==='stasera'&&document.getElementById('stsit').disabled&&/Nessun tavolo/.test(document.getElementById('stx').textContent)),'solo evento: Stasera, «Siediti» disattivato');
+  await p.context().close();
+
+  // home #ludoteca + tavoli oggi → Stasera (è così che si comporta un refresh sulla home)
+  p=await ctx();await seed(p,{tables:2,noHint:true});await p.evaluate(()=>STASERA.start());await W(1200);
+  chk(await p.evaluate(()=>window._cur==='stasera'),'refresh sulla home (Giochi) con tavoli oggi: si apre Stasera');
+  await p.context().close();
+
+  // stato vuoto: #stasera sempre raggiungibile, con «Apri un tavolo»
+  p=await ctx();await seed(p,{tables:0,event:false,noHint:true});await p.evaluate(()=>{window.tFabGo=()=>{window._fab=1};go('stasera')});await W(1000);
+  chk(await p.evaluate(()=>window._cur==='stasera'&&/Nessun tavolo/.test(document.getElementById('stx').textContent)&&!!document.getElementById('stopen')),'Stasera vuota: messaggio utile e «Apri un tavolo»');
+  await p.click('#stopen');await W(200);
+  chk(await p.evaluate(()=>window._fab===1),'«Apri un tavolo» nello stato vuoto funziona');
+  await p.context().close();
+
+  // la vecchia chiave globale non basta: dopo l'aggiornamento l'avviso si rivede una volta
+  p=await ctx();await seed(p,{});await p.evaluate(()=>{localStorage.setItem('pg-hint-avatar','1');const h=document.getElementById('pghint');if(h)h.remove()});
+  await p.evaluate(()=>PGW.hint());await W(300);
+  chk(await p.evaluate(()=>!!document.getElementById('pghint')),'chi aveva già chiuso il vecchio avviso lo rivede una volta dopo l\'aggiornamento');
   await p.context().close();
 
   chk(!errs.length,'nessun errore JS: '+errs.join(' | '));

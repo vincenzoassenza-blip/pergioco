@@ -16,7 +16,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const W
   await p.click(`.agdays [data-d="${days[0]}"]`);await W(400);chk(await vis()==='o1',role+': di nuovo Oggi');
   await q(()=>go('ludoteca'));await W(1200);chk(await q(()=>document.getElementById('g8s')&&document.getElementById('g8s').dataset.d===romeEveningDate()),role+': con tavoli oggi la striscia punta a Oggi');
   await q(()=>{_TS.splice(_TS.findIndex(t=>t.id==='o1'),1);go('serata');});await W(600);await q(()=>go('ludoteca'));await W(1200);
-  await p.click('#g8s');await W(1300);chk(await vis()==='d'&&await q(d=>document.querySelector('.agdays [data-d].on').dataset.d===d,d),role+': la striscia apre il giorno giusto');
+  await p.click('#g8s');await W(1300);chk(await q(()=>{if(document.getElementById('stx'))return true;const on=document.querySelector('.agdays [data-d].on');return on&&on.dataset.d===romeEveningDate()}),role+': senza tavoli oggi la striscia apre Stasera o Agenda su Oggi');
   chk(errs.length===0,role+' agenda: nessun errore JS '+errs.join('|'));await p.context().close()}
  // 2 · Partita: la data compare una volta sola
  {const p=await P.setup(b,'socio');const q=f=>p.evaluate(f);await q(()=>{HTMLInputElement.prototype.showPicker=function(){window._pk=(window._pk||0)+1;window._pkId=this.id}});

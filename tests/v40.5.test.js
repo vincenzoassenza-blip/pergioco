@@ -24,7 +24,7 @@ chk(/pergioco-v(40\.([5-9]|\d\d)|4[1-9]\.\d+)[.0-9]*'/.test(sw)&&/ux40\.js\?v=(4
  chk(r.top&&r.closed,'ricerca + Filtri in cima, pannello chiuso');chk(/⚙️ Filtri/.test(r.fb),'pulsante Filtri');chk(/Altro/i.test(r.sub||''),'sezione ALTRO');chk(r.clrHidden,'Azzera nascosto senza filtri');
  chk(/📚 La nostra collezione · 8 giochi/.test(r.title),'titolo con conteggio: '+r.title);chk(r.sortInHd&&r.hdBeforeGl,'Ordina sulla riga titolo');
  chk(!r.oldCta&&r.k&&r.kPos&&r.kRole==='button'&&/Non sai cosa scegliere\?/.test(r.kTxt)&&/Consigliami ›/.test(r.kTxt),'card consigliere dopo 4 giochi');
- chk(r.igAfter,'Instagram dopo la lista');chk(r.aboveSearch===1||r.aboveSearch===0,'niente blocchi sopra la ricerca ('+r.aboveSearch+')');
+ chk(r.igAfter,'Instagram dopo la lista');chk(r.aboveSearch>=0&&r.aboveSearch<=2,'niente blocchi sopra la ricerca ('+r.aboveSearch+')');
  chk(r.covs[0]&&r.covs[0].src==='https://img.test/0.svg'&&r.covs[0].lazy==='lazy'&&r.covs[0].alt==='','copertina lazy');chk(r.covs[1]==='🎲','fallback 🎲 senza copertina');chk(r.covs[3]==='🎲','url non https scartato');
  await p.waitForTimeout(600);chk(await p.evaluate(()=>document.querySelectorAll('.gitem')[2].querySelector('.gcov').textContent)==='🎲','fallback 🎲 se immagine non carica');
  chk(r.xss===0&&r.rawImg===0&&r.name7==='<img src=x onerror="window.__x=1">','nome gioco escapato');

@@ -18,11 +18,14 @@ const hd=read('header.js');
 assert.ok(/k:'tessera'/.test(hd)&&/k:'altro'/.test(hd)&&/gestione:'⚙️ Gestione'/.test(hd),'menu avatar: tessera e Gestione');
 const app=read('app.js');
 assert.ok(/function goSer\(\)/.test(app)&&(app.match(/goSer\(\)/g)||[]).length>=9,'azioni Agenda restano su Stasera');
-assert.ok(/!r\.v&&typeof STASERA!=='undefined'\)STASERA\.start\(\)/.test(app),'avvio senza indirizzo: decide Stasera');
+assert.ok(/\(!r\.v\|\|r\.v==='ludoteca'\)&&typeof STASERA!=='undefined'\)STASERA\.start\(\)/.test(app),'avvio/refresh su hash vuoto o Giochi: decide Stasera');
 assert.ok(/v==='stasera'\)\?'serata'/.test(app),'Stasera evidenzia Agenda');
 // BP-14: pg-welcome letto
 const bw=read('benvenuto.js');
 assert.ok(/sessionStorage\.getItem\('pg-welcome'\)/.test(bw)&&/sessionStorage\.removeItem\('pg-welcome'\)/.test(bw),'pg-welcome finalmente letto e consumato');
+assert.ok(/HINT_VER='41\.23'/.test(bw)&&/hintKey=u=>'pg-hint-nav:'\+HINT_VER\+':'\+u/.test(bw),'avviso profilo: chiave per utente e versione');
+assert.ok(!/ls\.set\('pg-hint-avatar'/.test(bw),'niente più chiave globale per l\'avviso');
+
 assert.ok((bw.match(/tit:'/g)||[]).length===3,'benvenuto in 3 passi');
 assert.ok(/rpc\('my_tessera'\)/.test(bw)&&!/innerHTML/.test(bw),'tessera via RPC, niente innerHTML');
 assert.ok(!/scadenz|scade/i.test(bw),'tessera senza scadenza');
@@ -34,6 +37,12 @@ assert.ok(/Titolare del trattamento:/.test(priv)&&/TXT\.v\.ente_nome/.test(priv)
 const st=read('stasera.js');
 assert.ok(!/innerHTML/.test(st),'Stasera: niente innerHTML');
 assert.ok(/views\.serata\(\)/.test(st),'Stasera riusa l\'Agenda');
+const g8=read('giochi-oggi.js');
+assert.ok(/t\('zero'\)/.test(g8)&&/go\('stasera'\)/.test(g8)&&!/o\.n&&typeof views/.test(g8),'striscia Oggi apre Stasera anche senza tavoli');
+assert.ok(/\.pgtes \.tescard\{[^}]*background:#f7f4ec/.test(css)&&/\.pgtes \.tescard h2,[^{]*\{[^}]*color:#14254a/.test(css),'tessera: carta chiara, titolo navy');
+assert.ok(/\.pgtes \.tesband\{[^}]*background:#14254a;color:#fff/.test(css),'tessera: fascia PerGioco APS bianca su navy');
+assert.ok(/\.pgtes \.tesst\.no\{background:#8f1d16;color:#fff/.test(css)&&/\.tesst\.ok\{background:#0f6b38;color:#fff/.test(css),'stato con contrasto forte');
+
 [bw,st,hd].forEach(s=>{const txt=(s.match(/'[^'\n]{3,}'/g)||[]).filter(x=>/ /.test(x)).join(' ');assert.ok(!/\bclub\b|ludoteca/i.test(txt),'niente «club»/«ludoteca» nei testi')});
 // BP-13: foto private
 const sic=read('sicurezza.js');
