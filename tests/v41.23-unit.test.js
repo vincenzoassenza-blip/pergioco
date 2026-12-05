@@ -27,6 +27,8 @@ assert.ok(/HINT_VER='41\.23'/.test(bw)&&/hintKey=u=>'pg-hint-nav:'\+HINT_VER\+':
 assert.ok(!/ls\.set\('pg-hint-avatar'/.test(bw),'niente più chiave globale per l\'avviso');
 
 assert.ok((bw.match(/tit:'/g)||[]).length===3,'benvenuto in 3 passi');
+assert.ok(/\.pgwel \.pgwbt\{[^}]*align-items:stretch/.test(css)&&/\.pgwel \.pgwbt button\{[^}]*margin:0/.test(css)&&/\.pgwel \.pgwbt button\{[^}]*min-height:44px/.test(css),'benvenuto: tasti affiancati stessa altezza ≥44px');
+assert.ok(/Ha spiegato il gioco <span class="muted sm">\(facoltativo\)<\/span>/.test(app),'spiegatore: facoltativo tra parentesi, stesso stile');
 assert.ok(/rpc\('my_tessera'\)/.test(bw)&&!/innerHTML/.test(bw),'tessera via RPC, niente innerHTML');
 assert.ok(!/scadenz|scade/i.test(bw),'tessera senza scadenza');
 assert.ok(/PerGioco APS, titolare del trattamento/.test(bw)&&/libro soci di PerGioco APS/.test(bw),'benvenuto e tessera: titolare PerGioco APS');

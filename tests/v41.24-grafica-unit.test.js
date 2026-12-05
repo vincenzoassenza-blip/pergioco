@@ -43,4 +43,6 @@ chk(nomeC({id:1,nome:'Edoardo',cognome:'R.'},[])==='Edoardo R.',"nomeC: cognome 
 chk(nomeC({id:1,nome:'Edoardo',cognome:'Rossi'},[])==='Edoardo R.','nomeC: ancora corretto con cognome intero (staff/ripiego)');
 chk(/\.igl \.igx\{display:inline-flex;align-items:center;min-height:44px\}/.test(css),'Profilo: link Instagram ≥44 px');
 chk(/\.avs button\{width:44px;height:44px\}/.test(css)&&/details\.acc>summary\{min-height:44px\}/.test(css),'Profilo: avatar e riquadri a comparsa ≥44 px');
+chk(/\.pgwel \.pgwbt\{[^}]*align-items:stretch/.test(css)&&/\.pgwel \.pgwbt button\{[^}]*margin:0/.test(css),'benvenuto: Indietro e Avanti stessa altezza');
+chk(/Ha spiegato il gioco <span class="muted sm">\(facoltativo\)<\/span>/.test(app),'spiegatore: facoltativo tra parentesi');
 console.log(`v41.24-grafica: ${ok}/${n} ok`);process.exit(ok===n?0:1)

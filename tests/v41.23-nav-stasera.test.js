@@ -87,7 +87,11 @@ const seed=async(p,o)=>{
   p=await ctx();await seed(p,{welcome:true,noHint:true});
   await p.evaluate(()=>PGW.maybeWelcome());await W(300);
   chk(await p.evaluate(()=>!!document.getElementById('pgwel')&&/1 di 3/.test(document.getElementById('pgwel').textContent)),'benvenuto: passo 1 di 3');
-  await p.click('#pgwnext');await W(100);await p.click('#pgwnext');await W(100);
+  const eqH=async()=>p.evaluate(()=>{const b=[...document.querySelectorAll('#pgwel .pgwbt button')].map(x=>Math.round(x.getBoundingClientRect().height));return b.length===2&&b[0]===b[1]&&b[0]>=44});
+  chk(await eqH(),'benvenuto passo 1: tasti stessa altezza ≥44 px');
+  await p.click('#pgwnext');await W(100);
+  chk(await eqH(),'benvenuto passo 2: tasti stessa altezza ≥44 px');
+  await p.click('#pgwnext');await W(100);
   chk(await p.evaluate(()=>/3 di 3/.test(document.getElementById('pgwel').textContent)&&/Iniziamo/.test(document.getElementById('pgwnext').textContent)),'benvenuto: passo 3');
   await p.click('#pgwnext');await W(200);
   chk(await p.evaluate(()=>!document.getElementById('pgwel')&&localStorage.getItem('pg-welcome-done:u1')==='1'&&!sessionStorage.getItem('pg-welcome')),'benvenuto chiuso e ricordato, chiave pg-welcome consumata');
