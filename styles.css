@@ -155,7 +155,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0
 .avedit .avpen{position:absolute;right:-2px;bottom:-2px;background:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 1px 4px #0004}
 .pedit{flex:0 0 auto;width:auto!important;padding:8px 14px;font-weight:700;align-self:center;margin:0}
 #ed{margin-top:-4px}
-nav button .nico{width:1.25em;height:1.25em;display:block}
+
 /* v23 giochi */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .gflt label{font-size:13px}.gadv{margin-top:10px}.gadv summary{cursor:pointer;color:var(--b);font-weight:600;padding:4px 0}
@@ -1036,6 +1036,49 @@ button.agopen{flex:0 0 auto;width:auto;margin:0;padding:10px 14px;font-size:14px
 
 /* v41.24 (B) — G4 token di design: usati SOLO nelle schermate toccate dalla versione B */
 :root{--ok:#1e7a43;--ok-bg:#e4f5ea;--err:#b3261e;--line:#cfd8ea;--r-s:8px;--r-m:12px;--r-pill:999px;--sh-1:0 1px 3px rgb(20 37 74/.08);--sh-2:0 8px 28px rgb(0 0 0/.18);--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--t-fast:.15s}
+/* v41.24.8 — token delle icone duotone (una tinta fissa per area, estendibili al resto dell'app) */
+:root{--ic-giochi:#0f7a8a;--ic-agenda:#c75a12;--ic-record:#a86e00;--ic-community:#2a7f4f;--ic-profilo:#3b62d1;--ic-info:#3b62d1;--ic-tessera:#a86e00;--ic-gestione:#7a4fc4;--ic-esci:#c0392b;--ic-stasera:#4b4fc2;--ic-ok:#2a7f4f;--ic-cambio:#0f7a8a;--ic-fill:.24;--ic-fill-on:.38}
+.ico{width:1.25em;height:1.25em;display:inline-block;vertical-align:-.22em;flex:none;overflow:visible;color:var(--ic,var(--b))}
+.ico .icf{opacity:var(--ic-fill,.24)}
+.ico-giochi,.ico-dado{--ic:var(--ic-giochi)}
+.ico-agenda,.ico-sedia{--ic:var(--ic-agenda)}
+.ico-record,.ico-coppa,.ico-tessera,.ico-chiave{--ic:var(--ic-record)}
+.ico-community,.ico-persone,.ico-ok,.ico-check{--ic:var(--ic-community)}
+.ico-profilo,.ico-utente,.ico-info,.ico-matita{--ic:var(--ic-profilo)}
+.ico-gestione,.ico-festa{--ic:var(--ic-gestione)}
+.ico-esci{--ic:var(--ic-esci)}
+.ico-stasera,.ico-luna,.ico-grafico{--ic:var(--ic-stasera)}
+.ico-cambio{--ic:var(--ic-cambio)}
+.ico-play{--ic:var(--ic-agenda)}
+.ico-piu{--ic:var(--ic-ok)}
+nav button.tab-giochi{--ic:var(--ic-giochi)}
+nav button.tab-agenda{--ic:var(--ic-agenda)}
+nav button.tab-record{--ic:var(--ic-record)}
+nav button.tab-community{--ic:var(--ic-community)}
+nav button .ico{width:24px;height:24px;display:block;color:var(--ic)}
+nav button.on .icf{opacity:var(--ic-fill-on)}
+nav button.on::before{background:color-mix(in srgb,var(--ic) 16%,#fff)}
+#havmenu .ico{width:20px;height:20px;color:var(--ic)}
+#havmenu [data-hav=profilo]{--ic:var(--ic-profilo)}
+#havmenu [data-hav=tessera]{--ic:var(--ic-tessera)}
+#havmenu [data-hav=altro]{--ic:var(--ic-info)}
+#havmenu [data-hav=altro] .ico-gestione{--ic:var(--ic-gestione)}
+#havmenu [data-hav=mode]{--ic:var(--ic-cambio)}
+#havmenu [data-hav=esci]{--ic:var(--ic-esci)}
+h2 .ico,.stxt .ico,.pfsec .ico,.agh h2 .ico{width:1.15em;height:1.15em;margin-right:.35em;flex:none}
+.stxt,.agh h2,.pfsec{display:flex;align-items:center}
+.stopen,.stcib,.pedit,.pgprofb button,#pwfromed,button.agopen{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.stopen .ico,.stcib .ico,.pedit .ico,.pgprofb button .ico,#pwfromed .ico,button.agopen .ico,.evseg button .ico{width:20px;height:20px}
+.lr .ic{display:inline-flex;align-items:center;justify-content:center}
+.lr .ic .ico{width:20px;height:20px}
+.pfc.g{display:inline-flex;align-items:center;gap:4px}
+.pfc .ico{width:14px;height:14px}
+.avpen{display:flex;align-items:center;justify-content:center}
+.avpen .ico{width:12px;height:12px;display:block}
+.seg.evseg button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* su fondi scuri le icone diventano chiare (contrasto misurato) */
+button.p .ico,.seg button.on .ico,.stcib.on .ico{color:#fff;--ic-fill:.3}
+
 
 /* v41.24 (B) — G2 scheda tavolo (Agenda e Stasera): «Siediti» a tutta larghezza, azioni secondarie in una riga, riga info che va a capo */
 .card.agt{border-radius:var(--r-m);box-shadow:var(--sh-1)}
@@ -1083,10 +1126,8 @@ button.agopen{flex:0 0 auto;width:auto;margin:0;padding:10px 14px;font-size:14px
 .pgprofb button.s{margin:0;width:100%;min-height:44px;background:var(--c);color:var(--b);border:1.5px solid var(--b);border-radius:var(--r-m);font-weight:700;font-size:14px;padding:8px 10px;line-height:1.2}
 
 /* v41.24 (B) — G6 icone SVG (barra e menu dell'avatar) */
-nav button .nico{width:24px;height:24px;display:block}
 nav button.navc .navplus .nplus{width:24px;height:24px;display:block;color:#fff}
 #havmenu [role=menuitem]{display:flex;align-items:center;gap:10px}
-#havmenu .hmico{width:20px;height:20px;flex:none;color:var(--b)}
 
 /* v41.24 (B) — G10 micro-interazioni: solo tre, tutte spente con «riduci movimento» */
 button.p,button.s,.agmore,.chip.pick,nav button,#havmenu [role=menuitem]{transition:transform .1s ease,background-color var(--t-fast) ease,color var(--t-fast) ease}

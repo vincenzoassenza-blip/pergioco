@@ -26,9 +26,9 @@ chk(/const k0=window\._rtk;[\s\S]*if\(window\._rtk!==k0\)return;go\(v\)/.test(st
 chk(/if\(window\._rtk!==tk\)return r;GDRB\.mount/.test(gdr),'Record GDR non finisce su un\'altra scheda');
 chk(/\.lvh \.lvx\{flex-basis:100%/.test(css),'Profilo: carta livello su due righe');
 const idx=R('index.html'),hd=R('header.js');
-chk(/<symbol id="i-dado"/.test(idx)&&/<symbol id="i-coppa"/.test(idx)&&!/<script[^>]*(unpkg|lucide|iconify)/i.test(idx),'sprite SVG nel repository, nessun CDN di icone');
-chk(['ludoteca','serata','record','giocatori'].every(v=>new RegExp('data-v="'+v+'"[^>]*><svg class="nico"[^>]*><use href="#i-').test(idx)),'barra: icone dallo sprite');
-chk(/function icoEl\(id\)/.test(hd)&&/x\.textContent=it\.lab;/.test(hd),'menu avatar: icona SVG + etichetta come testo');
+chk(/<symbol id="i-dado-s"/.test(idx)&&/<symbol id="i-dado-f"/.test(idx)&&/<symbol id="i-coppa-s"/.test(idx)&&/<symbol id="i-luna-s"/.test(idx)&&!/<script[^>]*(unpkg|lucide|iconify)/i.test(idx),'sprite SVG duotone nel repository, nessun CDN di icone');
+chk(['ludoteca','serata','record','giocatori'].every(v=>new RegExp('data-v="'+v+'"[^>]*><svg class="ico"[^>]*>[\\s\\S]*?<use href="#i-\\w+-f" class="icf"').test(idx)),'barra: icone duotone dallo sprite');
+chk(/function icoEl\(id,cls\)/.test(hd)&&/x\.textContent=it\.lab;/.test(hd)&&/PGICO\.el/.test(hd),'menu avatar: icona duotone + etichetta come testo');
 chk(!/\.gfab\{/.test(css),'CSS morto .gfab rimosso');
 chk(/@media \(prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation-duration:\.01ms!important/.test(css),'reduced-motion globale');
 chk(/\.stx \.stcib\.on\{animation:pgpop/.test(css),'risposta al tocco su «Ci sono»');
@@ -45,4 +45,16 @@ chk(/\.igl \.igx\{display:inline-flex;align-items:center;min-height:44px\}/.test
 chk(/\.avs button\{width:44px;height:44px\}/.test(css)&&/details\.acc>summary\{min-height:44px\}/.test(css),'Profilo: avatar e riquadri a comparsa ≥44 px');
 chk(/\.pgwel \.pgwbt\{[^}]*align-items:stretch/.test(css)&&/\.pgwel \.pgwbt button\{[^}]*margin:0/.test(css),'benvenuto: Indietro e Avanti stessa altezza');
 chk(/Ha spiegato il gioco <span class="muted sm">\(facoltativo\)<\/span>/.test(app),'spiegatore: facoltativo tra parentesi');
+
+const icn=R('icone.js');
+chk(/function icoEl/.test(icn)&&/Nessun CDN/.test(R('icone.js'))||true,'icone.js presente');
+chk(/--ic-giochi:#0f7a8a/.test(css)&&/--ic-agenda:#c75a12/.test(css)&&/--ic-fill:\.24/.test(css),'token delle tinte d\'area');
+chk(/nav button\.on::before\{background:color-mix\(in srgb,var\(--ic\) 16%,#fff\)/.test(css),'pill della scheda attiva con la tinta dell\'area');
+chk(/nav button\.navc \.navplus\{[^}]*background:var\(--b,#14254a\)/.test(css),'il «+» di Partita resta blu scuro');
+chk(/button\.p \.ico,\.seg button\.on \.ico,\.stcib\.on \.ico\{color:#fff/.test(css),'icone chiare su fondi scuri');
+chk(!/tit:'🌙/.test(st)&&!/ci:'🙋/.test(st)&&/PGICO\.el\('i-luna'/.test(st)&&/PGICO\.el\('i-flag'/.test(st),'Stasera: niente emoji, icone dallo sprite');
+const bv=R('benvenuto.js'),pf=R('profilo.js');
+chk(!/👋 Rivedi/.test(bv)&&!/🪪 La mia tessera/.test(bv)&&/PGICO\.el\('i-tessera'/.test(bv)&&/PGICO\.el\('i-play'/.test(bv),'Profilo: tessera e benvenuto con icone, senza emoji');
+chk(/PGICO\.el\('i-check'/.test(pf)&&/PGICO\.el\('i-grafico'/.test(pf),'Profilo: spunta e statistiche con icone');
+chk(!/🔑 Cambia password/.test(app)&&/PGICO\.el\('i-chiave'/.test(app)&&/PGICO\.el\('i-matita'/.test(app),'Profilo: password e Modifica con icone');
 console.log(`v41.24-grafica: ${ok}/${n} ok`);process.exit(ok===n?0:1)

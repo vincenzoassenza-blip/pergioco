@@ -32,7 +32,7 @@ function head(card,txt){const h=el('div','pfsec',txt);card.prepend(h);return h}
 
 function hero(V){const h=V.querySelector('.card.prof');if(!h||h.dataset.p413)return;h.dataset.p413='1';
  const mu=[...h.querySelectorAll('.muted')].find(x=>/❤️|✅/.test(x.textContent));
- if(mu){const cs=el('div','pfcs');mu.textContent.split(' · ').map(s=>s.trim()).filter(Boolean).forEach(s=>cs.append(chip(s,s.startsWith('✅')?'g':'')));mu.replaceWith(cs)}
+ if(mu){const cs=el('div','pfcs');mu.textContent.split(' · ').map(s=>s.trim()).filter(Boolean).forEach(s=>{const g=s.startsWith('✅');const c=chip(g?s.replace(/^✅\s*/,''):s,g?'g':'');if(g&&typeof PGICO!=='undefined')c.prepend(PGICO.el('i-check','ico-ok'));cs.append(c)});mu.replaceWith(cs)}
  const ed=V.querySelector('#ed');if(ed){ed.classList.remove('card');ed.classList.add('pfed');h.append(ed)}}
 
 function privacy(V){const lb=V.querySelector('label.stpub');const ed=V.querySelector('#ed');if(!lb)return;
@@ -46,7 +46,7 @@ function tavPer(st,ctx){if(!ctx.mid||!Array.isArray(ctx.ts))return null;const on
  const tb=ctx.ts.filter(t=>((t.players||[]).some(x=>x.memberId===id)||t.hostId===id)&&/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')&&t.date>=f&&t.date<=today);return{tav:tb.length,org:tb.filter(t=>t.hostId===id).length}}
 function stats(V,ctx){const st=V.querySelector('#st33');if(!st||st.dataset.p413)return;st.dataset.p413='1';
  const h3=st.querySelector('h3');const note=[...st.querySelectorAll(':scope>p.muted.sm')][0];
- if(h3){h3.classList.add('pfsec');if(note){const i=el('button','pfi','ⓘ');i.type='button';i.setAttribute('aria-label',T.info);i.setAttribute('aria-expanded','false');note.hidden=true;note.classList.add('pfnote');
+ if(h3){h3.classList.add('pfsec');h3.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/^📊\s*/,'')});if(typeof PGICO!=='undefined'&&!h3.querySelector('.ico'))h3.prepend(PGICO.el('i-grafico','ico-grafico'));if(note){const i=el('button','pfi','ⓘ');i.type='button';i.setAttribute('aria-label',T.info);i.setAttribute('aria-expanded','false');note.hidden=true;note.classList.add('pfnote');
   i.onclick=()=>{note.hidden=!note.hidden;i.setAttribute('aria-expanded',String(!note.hidden))};h3.append(' ',i)}}
  const g=st.querySelector(':scope>.stg');const ab=[...st.querySelectorAll('details.std')].find(d=>/Abitudini/.test(d.querySelector('summary').textContent));
  if(g){const bx=[...g.children];const val=i=>bx[i]?bx[i].querySelector('b').textContent.split(' · ')[0]:'—';

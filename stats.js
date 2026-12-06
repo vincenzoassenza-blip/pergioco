@@ -42,7 +42,7 @@ function html(m,s,full,per,ms,own){
  const hrs=s.min/60,est=s.n?`~${hrs<10?hrs.toFixed(1).replace('.',','):Math.round(hrs)} h`:'—';
  const fb=[['sempre','Sempre'],['12m','12 mesi'],['m','Questo mese']].map(([k,l])=>`<button type="button" class="${per===k?'on':''}" data-sp="${k}" aria-pressed="${per===k}">${l}</button>`).join('');
  const box=(v,l)=>`<div class="stn"><b>${v}</b><span>${l}</span></div>`;
- let o=`<div class="card st" id="st33"><h3>📊 ${own?'Le mie statistiche':'Statistiche di '+esc(memberName(m))}</h3><div class="stf" role="group" aria-label="Periodo">${fb}</div>`;
+ let o=`<div class="card st" id="st33"><h3>${typeof PGICO!=='undefined'?PGICO.html('i-grafico','ico-grafico'):''} ${own?'Le mie statistiche':'Statistiche di '+esc(memberName(m))}</h3><div class="stf" role="group" aria-label="Periodo">${fb}</div>`;
  if(!s.n)return o+`<p class="muted">Nessuna partita in questo periodo.</p></div>`;
  o+=`<div class="stg">${box(s.n,'partite')}${box(`${s.w} · ${pc(s.w,s.n)}`,'vittorie')}${box(s.games.length,'giochi diversi')}${box(s.dates,'serate')}${box(s.h,'h-index')}${box(est,'ore <i>stima</i>')}</div>
  <p class="muted sm">Dal ${df(s.first)} al ${df(s.last)}. Ore stimate dalla durata media del gioco (BGG), non misurate${s.minN<s.n?` · ${s.n-s.minN} partite senza durata nota`:''}. Le cooperative contano come vittoria se il gruppo vince.</p>`;

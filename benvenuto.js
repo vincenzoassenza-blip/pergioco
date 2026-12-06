@@ -6,8 +6,8 @@ const T={
   {ic:'🎲',tit:'Benvenuto in PerGioco!',tx:'Questa è l\'app di PerGioco APS. Qui trovi i giochi dell\'associazione, l\'Agenda dei tavoli e le serate. In basso hai le schede: Giochi, Agenda, Partita, Record e Community.'},
   {ic:'🌙',tit:'Stasera si gioca',tx:'Nei giorni con tavoli aperti l\'app si apre su «Stasera»: tocca «Siediti» per prendere un posto, «Apri un tavolo» per proporne uno, oppure «Ci sono» per dire che passi in sede.'},
   {ic:'👤',tit:'Profilo e tessera',tx:'Tocca il tuo avatar in alto a destra: lì trovi il Profilo (foto, avatar, partite) e la tua tessera virtuale da mostrare all\'ingresso. I dati dei soci sono di PerGioco APS, titolare del trattamento.'}],
- avanti:'Avanti',indietro:'Indietro',salta:'Salta',inizia:'Iniziamo!',rivedi:'👋 Rivedi il benvenuto',
- tessera:'🪪 La mia tessera',tesTit:'Tessera socio',num:'N° tessera',anno:'Anno',valida:'Valida',nonRegola:'Non in regola',
+ avanti:'Avanti',indietro:'Indietro',salta:'Salta',inizia:'Iniziamo!',rivedi:'Rivedi il benvenuto',
+ tessera:'La mia tessera',tesTit:'Tessera socio',num:'N° tessera',anno:'Anno',valida:'Valida',nonRegola:'Non in regola',
  tesHint:'Mostrala all\'ingresso. Lo stato dipende dalla quota associativa registrata nel libro soci di PerGioco APS.',tesErr:'Tessera non disponibile',chiudi:'Chiudi',ente:'PerGioco APS',
  hint:'Il tuo profilo ora è qui',hintSub:'Profilo, tessera ed Esci sono nel menu dell\'avatar.',hintOk:'Tocca per chiudere'};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -58,7 +58,7 @@ async function hint(){const u=await uid();if(!u||ls.get(hintKey(u))||document.ge
 // ---- Profilo: «La mia tessera» e «Rivedi il benvenuto» sul proprio profilo ----
 function profiloBtns(){if(window._cur!=='profilo'||document.getElementById('pgprofb'))return;const me=V.querySelector('.card.prof');if(!me||!online())return;
  uid().then(async u=>{if(!u||window._cur!=='profilo'||document.getElementById('pgprofb'))return;let m=null;try{m=(await DB.members()).find(x=>x.userId===u)}catch(e){}if(!m||(window._pv&&window._pv!==m.id))return;
-  const w=el('div','card pgprofb');w.id='pgprofb';const a=el('button','s',T.tessera);a.type='button';a.onclick=()=>tessera();const b=el('button','s',T.rivedi);b.type='button';b.id='pgrivedi';b.onclick=()=>welcome();w.append(a,b);
+  const w=el('div','card pgprofb');w.id='pgprofb';const a=el('button','s');a.type='button';if(typeof PGICO!=='undefined')a.append(PGICO.el('i-tessera','ico-tessera'));a.append(document.createTextNode(T.tessera));a.onclick=()=>tessera();const b=el('button','s');b.type='button';b.id='pgrivedi';if(typeof PGICO!=='undefined')b.append(PGICO.el('i-play','ico-play'));b.append(document.createTextNode(T.rivedi));b.onclick=()=>welcome();w.append(a,b);
   const c=V.querySelector('.card.prof');if(c)c.after(w)})}
 new MutationObserver(()=>{try{profiloBtns()}catch(e){}}).observe(V,{childList:true});
 // dopo l'avvio: prima il benvenuto (se è il primo accesso), altrimenti l'avviso sull'avatar

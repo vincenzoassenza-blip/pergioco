@@ -179,7 +179,7 @@ function pwProfilo(V){
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const box=el('div','card pfl');box.id='pwbox';
   const row=el('div','lr');row.id='pwopen';row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-expanded','false');row.setAttribute('aria-controls','pwform');
-  row.append(el('span','ic','🔑'),el('span','t',null),el('span','ar','▸'));
+  const ic=el('span','ic');if(typeof PGICO!=='undefined')ic.append(PGICO.el('i-chiave','ico-chiave'));else ic.textContent='';row.append(ic,el('span','t',null),el('span','ar','▸'));
   row.querySelector('.t').append(el('b',null,'Cambia password'));
   const form=el('div','pwform');form.id='pwform';form.hidden=true;
   const field=(id,lab,auto)=>{const l=el('label',null,lab);l.setAttribute('for',id);const i=document.createElement('input');i.id=id;i.type='password';i.autocomplete=auto;i.maxLength=128;form.append(l,i)};
@@ -216,7 +216,7 @@ function pwProfilo(V){
   };
   const ed=V.querySelector('#ed');
   if(ed&&!ed.querySelector('#pwfromed')){
-    const b=el('button','s','🔑 Cambia password');b.type='button';b.id='pwfromed';
+    const b=el('button','s');b.type='button';b.id='pwfromed';if(typeof PGICO!=='undefined')b.append(PGICO.el('i-chiave','ico-chiave'));b.append(document.createTextNode('Cambia password'));
     b.onclick=()=>{setOpen(true);box.scrollIntoView({block:'nearest',behavior:'smooth'})};
     const sav=ed.querySelector('#esv');if(sav)sav.after(b);else ed.append(b);
   }
@@ -389,7 +389,7 @@ async serata(){const gs=gamesVis(await DB.games()),all=await DB.members(),ms=all
   const pl=pers.size?(pers.size===1?'1 persona':pers.size+' persone')+(hasG?', ospiti compresi':''):'';
   return`<h3 class="agday" id="agd-${d}">${d===oggi?'Oggi, ':''}${esc(agLbl(d))}<span class="muted"> · ${k} ${k===1?'tavolo':'tavoli'}${pl?' · '+pl:''}</span></h3>`};
  const can=staff?ms.length:(meM&&!blocked);
- V.innerHTML=`<div class="hrow agh"><h2>📅 Agenda</h2>${tFab(can)}</div>${DB.tablesMissing?'<p class="warn">Tabella «tables» non ancora creata su Supabase.</p>':''}
+ V.innerHTML=`<div class="hrow agh"><h2>${typeof PGICO!=='undefined'?PGICO.html('i-agenda','ico-agenda'):''} Agenda</h2>${tFab(can)}</div>${DB.tablesMissing?'<p class="warn">Tabella «tables» non ancora creata su Supabase.</p>':''}
  <div class="agdays" role="tablist" aria-label="Giorni">${days.map(d=>`<button type="button" class="chip pick${d===S.date?' on':''}" data-d="${d}">${d===oggi?'Oggi':esc(UX_d(d))}${nOpen(d)?` · ${nOpen(d)}`:''}</button>`).join('')}<button type="button" class="chip pick agcal" id="agcal" aria-label="Scegli un'altra data"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.8"/><rect x="7" y="2.5" width="1.8" height="5" rx=".8" fill="currentColor"/><rect x="15.2" y="2.5" width="1.8" height="5" rx=".8" fill="currentColor"/></svg></button><input type="date" id="sd" lang="it" min="${oggi}" value="${S.date}" class="agdi" tabindex="-1" aria-hidden="true"></div>
  ${(()=>{const fLab=(typeof TT!=='undefined'&&TT.t)?TT.t('filtro'):'Tipo di tavolo',tutto=(typeof TT!=='undefined'&&TT.t)?TT.t('tutto'):'Tutto',cur=tipoF&&tipiAtt.find(x=>x.id===tipoF),curLab=cur?((cur.icona||'')+' '+cur.nome).trim():tutto;
   if(tipiAtt.length>3)return `<div class="agtf agtf-dd" id="agtf"><button type="button" class="chip pick on" id="agtipobtn" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(fLab)}">Tipo: ${esc(curLab)} ▾</button></div>`;
@@ -638,7 +638,7 @@ async profilo(){const id=window._pv;const gs=await DB.games(),ms=await DB.member
    $('#smg').onclick=async()=>{const id=$('#sm').value;if(!id)return toast('Scegli la tua scheda');try{await DB.remote.setLink(id,u.id);toast('Account collegato 🎉');go('profilo')}catch(e){toastErr(e,'PROF')}};return}
   V.innerHTML=`<h2>Profilo</h2><div class="card"><p class="muted">Questo account non è collegato a nessuna scheda socio. Chiedi a un admin un codice e registrati con quello.</p></div>${out}`;return bindOut()}
  const AV=['🎲','🐉','🧙','🦊','🐺','🦁','🐙','🤖','👑','🧩','⚔️','🛡️','🚀','🌟','🍀','🎩'],CO=[BRAND.v.colori.primario,BRAND.v.colori.secondario,'#1e7a43','#b3261e','#c46a00','#6a1b9a','#00796b','#455a64'];let av=me.avatar||'',co=me.color||'',fotoFile=null,fotoOff=false;
- V.innerHTML=`<h2>Il mio profilo</h2>`+profileHtml(me,ctx,ms,gs)+`<details class="card" id="ed"><summary><b>✏️ Modifica profilo</b></summary>
+ V.innerHTML=`<h2>Il mio profilo</h2>`+profileHtml(me,ctx,ms,gs)+`<details class="card" id="ed"><summary><b>Modifica profilo</b></summary>
  <label>Soprannome</label><input id="es" maxlength="40" value="${esc(me.soprannome||'')}"><label>Foto profilo</label><div class="pfoto" id="efotoBox"><input type="file" id="efoto" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="s" id="efotogo">Scegli foto</button><button type="button" class="s" id="efotodel"${me.photoUrl?'':' hidden'}>Rimuovi foto</button><p class="muted sm">JPEG, PNG o WebP, massimo 5 MB. Verrà ritagliata in un quadrato.</p></div>
  <label>Avatar</label><div class="avs" id="eav"><button data-a="" class="${av?'':'on'}">Aa</button>${AV.map(a=>`<button data-a="${a}" class="${a===av?'on':''}">${a}</button>`).join('')}</div>
  <label>Colore</label><div class="avs" id="eco">${CO.map(c=>`<button data-c="${c}" class="${c===co?'on':''}" style="background:${c}"></button>`).join('')}</div>
@@ -646,10 +646,11 @@ async profilo(){const id=window._pv;const gs=await DB.games(),ms=await DB.member
  <p class="muted">Nome, cognome e tessera li modifica solo un admin.</p><button class="p" id="esv">Salva</button></details>${out}`;bindOut();
  {const hero=V.querySelector('.card.prof'),ed=$('#ed');if(hero&&ed){hero.after(ed);ed.querySelector('summary').hidden=true;
   const row=hero.querySelector('.row'),avEl=row&&row.firstElementChild,nm=hero.querySelector('.pname');
-  const tog=()=>{ed.open=!ed.open;pb.setAttribute('aria-expanded',ed.open);ab.setAttribute('aria-expanded',ed.open);pb.textContent=ed.open?'✕ Chiudi':'✏️ Modifica';if(ed.open){ed.scrollIntoView({block:'nearest',behavior:'smooth'});setTimeout(()=>$('#es').focus({preventScroll:true}),150)}};
+  const paintEdit=on=>{pb.replaceChildren();if(on)pb.append(document.createTextNode('✕ Chiudi'));else{if(typeof PGICO!=='undefined')pb.append(PGICO.el('i-matita','ico-matita'));pb.append(document.createTextNode('Modifica'))}};
+  const tog=()=>{ed.open=!ed.open;pb.setAttribute('aria-expanded',ed.open);ab.setAttribute('aria-expanded',ed.open);paintEdit(ed.open);if(ed.open){ed.scrollIntoView({block:'nearest',behavior:'smooth'});setTimeout(()=>$('#es').focus({preventScroll:true}),150)}};
   const ab=document.createElement('button');ab.type='button';ab.className='avedit';ab.setAttribute('aria-label','Modifica profilo (avatar)');ab.setAttribute('aria-controls','ed');ab.title='Modifica profilo';
-  if(avEl){avEl.replaceWith(ab);ab.append(avEl);ab.insertAdjacentHTML('beforeend','<span class="avpen" aria-hidden="true">✏️</span>')}
-  const pb=document.createElement('button');pb.type='button';pb.className='s pedit';pb.id='pedit';pb.setAttribute('aria-controls','ed');pb.textContent='✏️ Modifica';
+  if(avEl){avEl.replaceWith(ab);ab.append(avEl);const pen=document.createElement('span');pen.className='avpen';pen.setAttribute('aria-hidden','true');if(typeof PGICO!=='undefined')pen.append(PGICO.el('i-matita','ico-matita'));ab.append(pen)}
+  const pb=document.createElement('button');pb.type='button';pb.className='s pedit';pb.id='pedit';pb.setAttribute('aria-controls','ed');if(typeof PGICO!=='undefined')pb.append(PGICO.el('i-matita','ico-matita'));pb.append(document.createTextNode('Modifica'));
   (nm?nm.parentNode:row||hero).after(pb);ab.onclick=tog;pb.onclick=tog;ed.open=false;pb.setAttribute('aria-expanded','false');ab.setAttribute('aria-expanded','false')}}
  $('#eav').onclick=e=>{const b=e.target.closest('button');if(!b)return;av=b.dataset.a;$('#eav').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
  $('#eco').onclick=e=>{const b=e.target.closest('button');if(!b)return;co=b.dataset.c;$('#eco').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
@@ -799,7 +800,7 @@ views.gioco=async function(){const id=window._gid;const gs=await DB.games(),ps=a
  document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('.mbox,.sheet')&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))setTimeout(()=>e.target.scrollIntoView({block:'center'}),300)});
 })();
 // v33: statistiche personali (stats.js caricato solo quando serve)
-function loadStats33(){return window.StatsV33?Promise.resolve():new Promise((r,j)=>{const s=document.createElement('script');s.src='stats.js?v=41.20';s.onload=r;s.onerror=()=>j(new Error('stats.js non caricato'));document.head.append(s)})}
+function loadStats33(){return window.StatsV33?Promise.resolve():new Promise((r,j)=>{const s=document.createElement('script');s.src='stats.js?v=41.24.8';s.onload=r;s.onerror=()=>j(new Error('stats.js non caricato'));document.head.append(s)})}
 {const _pf=views.profilo;views.profilo=async(...a)=>{await _pf(...a);try{const ms=await DB.members(),u=DB.remote&&DB.status==='online'?await DB.remote.user():null,myId=u&&u.id;let m,own=false;
  if(window._pv){m=ms.find(x=>x.id===window._pv);own=!!(m&&myId&&m.userId===myId)}else{m=myId?ms.find(x=>x.userId===myId):null;own=!!m}
  const staff=adminMode();if(!m||!(own||staff||m.statsPub)||!V.querySelector('.card.prof'))return;
@@ -814,7 +815,7 @@ function loadStats33(){return window.StatsV33?Promise.resolve():new Promise((r,j
  const d=document.createElement('details');d.className='card';d.id='rgames';d.innerHTML=`<summary><b>🎲 Statistiche per gioco</b> <span class="muted">(${gc.length})</span></summary>${gc.map(x=>`<button type="button" class="stlink rgl" data-rg="${esc(x.game.id)}"><span>${esc(x.game.name)}</span><span class="muted">${x.n} ▸</span></button>`).join('')}`;V.append(d);
  d.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{const id=b.dataset.rg;if(id)openGame(id)})}catch(e){console.warn('record giochi',e)}}}
 // v39.2 — pulsante «Apri un tavolo» (dal v41.24 B in testa all'Agenda, non più «+» flottante), visibile a tutti i soci che possono aprire un tavolo
-function tFab(can){return can?'<button type="button" id="tfab" class="s agopen" aria-label="Apri un tavolo" title="Apri un tavolo">➕ Apri un tavolo</button>':''}
+function tFab(can){return can?'<button type="button" id="tfab" class="s agopen" aria-label="Apri un tavolo" title="Apri un tavolo">'+(typeof PGICO!=='undefined'?PGICO.html('i-piu','ico-piu'):'')+' Apri un tavolo</button>':''}
 function tFabGo(){if(typeof ACC!=='undefined'&&!ACC.guardAzioni())return;if(typeof window._agNew==='function')window._agNew()}
 const MESIL=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 function agLbl(d){if(!isoOk(d))return'';const x=new Date(d+'T12:00');return GIORNI[x.getDay()]+' '+x.getDate()+' '+MESIL[x.getMonth()]+(x.getFullYear()!==new Date().getFullYear()?' '+x.getFullYear():'')}

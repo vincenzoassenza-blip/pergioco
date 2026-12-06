@@ -23,13 +23,13 @@ const mk=async role=>{const errs=[];const p=await (await b.newContext({serviceWo
  await p.evaluate(()=>go('serata'));await p.waitForTimeout(1200);return{p,errs}};
 // socio
 let {p,errs}=await mk('socio');
-let r=await p.evaluate(()=>({h2:V.querySelector('h2').textContent,on:document.querySelector('.agdays .on')?.textContent,first:document.querySelector('.agdays .chip')?.textContent,
+let r=await p.evaluate(()=>({h2:V.querySelector('h2').textContent.trim(),ico:!!V.querySelector('h2 use[href="#i-agenda-s"]'),on:document.querySelector('.agdays .on')?.textContent,first:document.querySelector('.agdays .chip')?.textContent,
  dday:!!V.querySelector('.dday'),sdVis:!!document.querySelector('#sd')&&document.querySelector('#sd').getBoundingClientRect().width>2,heads:[...V.querySelectorAll('.agday')].map(h=>h.textContent),
  lv:V.querySelectorAll('#tl .lv').length,nm:/\d\/\d/.test(document.getElementById('tl').innerText),hostOnce:[...V.querySelectorAll('[data-t="t1"] a.pv')].filter(a=>a.textContent==='Giulia R.').length,
  sd:!!V.querySelector('[data-sd="t1"]'),full:!!V.querySelector('[data-sd="t2"]'),j:V.querySelectorAll('[data-j]').length,o1:!!V.querySelector('[data-o="t1"],[data-c="t1"]'),o3:!!V.querySelector('[data-o="t3"]')&&!!V.querySelector('[data-c="t3"]'),
  lvBtn:!!V.querySelector('[data-lv="t3"]'),cancel:!!V.querySelector('[data-cancel="t3"]'),nt:!!document.getElementById('nt'),fab:!!document.getElementById('tfab'),seg:!!V.querySelector('.evseg'),cov:V.querySelectorAll('#tl .gcov').length,xss:window.XSS,
  noteEsc:/&lt;b&gt;x/.test(V.querySelector('[data-t="t3"]').innerHTML)}));
-chk(r.h2==='📅 Agenda','titolo «📅 Agenda»');chk(/^Oggi/.test(r.first)&&/^Oggi/.test(r.on),'si apre su Oggi, primo giorno');chk(!r.dday&&!r.sdVis,'niente campo data né data ripetuta');
+chk(r.h2==='Agenda'&&r.ico,'titolo Agenda con icona duotone');chk(/^Oggi/.test(r.first)&&/^Oggi/.test(r.on),'si apre su Oggi, primo giorno');chk(!r.dday&&!r.sdVis,'niente campo data né data ripetuta');
 chk(r.heads.length===3&&/^Oggi, \S+ \d+ \S+ · 1 tavolo/.test(r.heads[0])&&/ospiti/.test(r.heads[1]),'gruppi per giorno con intestazione italiana: '+r.heads.join(' | '));
 chk(r.lv===0&&!r.nm,'niente livelli né N/M');chk(r.hostOnce===1,'host una sola volta');chk(r.sd&&!r.full,'Siediti solo se c’è posto');chk(r.j===0,'socio: nessun picker di tutti i soci');
 chk(!r.o1&&r.o3,'+ Ospite / Chiudi e registra solo all’host');chk(!r.lvBtn&&r.cancel,'il creatore non lascia il posto, può annullare il tavolo');chk(!r.nt&&r.fab,'il + è l’unico modo');chk(r.seg,'tab Tavoli/Eventi');chk(r.cov===5,'copertine');chk(!r.xss&&(SH||r.noteEsc),'XSS escape');

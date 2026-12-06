@@ -64,7 +64,7 @@ const seed=async(p,opt={})=>{
     const{c,p}=await ctx();
     await seed(p,{});
     chk(await p.$('#pwbox #pwopen'),'riga 🔑 Cambia password nel proprio Profilo');
-    chk(await p.evaluate(()=>document.querySelector('#pwopen b').textContent==='Cambia password'&&document.querySelector('#pwopen .ic').textContent==='🔑'&&document.querySelector('#pwopen .ar').textContent==='▸'),'etichetta e freccia ▸');
+    chk(await p.evaluate(()=>document.querySelector('#pwopen b').textContent==='Cambia password'&&!!document.querySelector('#pwopen .ic use[href="#i-chiave-s"]')&&document.querySelector('#pwopen .ar').textContent==='▸'),'etichetta, icona duotone e freccia ▸');
     chk(await p.evaluate(()=>document.getElementById('pwform').hidden),'form chiuso all\'inizio');
     await p.click('#pwopen');await W(200);
     chk(await p.evaluate(()=>!document.getElementById('pwform').hidden&&document.getElementById('pwopen').getAttribute('aria-expanded')==='true'&&document.querySelector('#pwopen .ar').textContent==='▾'),'tocco apre il modulo (▾)');

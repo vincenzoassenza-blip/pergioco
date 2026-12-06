@@ -7,7 +7,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
   const txt=()=>p.evaluate(()=>{const v=document.getElementById('view').cloneNode(true);v.querySelectorAll('.sr,[hidden]').forEach(x=>x.remove());document.body.append(v);const t=v.innerText;v.remove();return t});
   const R=s=>`[${role}] ${s}`;let t=await txt();
   // 1 · scheda
-  chk(await p.evaluate(()=>{const h=document.querySelector('.card.prof');return !!h.querySelector('#ed.pfed')&&!!h.querySelector('#pedit')&&[...h.querySelectorAll('.pfc')].map(x=>x.textContent).join('|')==='❤️ Catan|✅ account collegato'}),R('scheda con chip e modifica integrata'));
+  chk(await p.evaluate(()=>{const h=document.querySelector('.card.prof');return !!h.querySelector('#ed.pfed')&&!!h.querySelector('#pedit')&&[...h.querySelectorAll('.pfc')].map(x=>x.textContent.trim()).join('|')==='❤️ Catan|account collegato'&&!!h.querySelector('.pfc.g use[href="#i-check-s"]')}),R('scheda con chip e modifica integrata'));
   chk(await p.evaluate(async()=>{const e=document.getElementById('ed'),b=document.getElementById('pedit');b.click();await new Promise(r=>setTimeout(r,250));const o=e.open&&e.isConnected&&/Chiudi/.test(b.textContent);b.click();await new Promise(r=>setTimeout(r,100));return o&&!e.open}),R('Modifica apre/chiude il modulo senza ridisegnare la pagina'));
   chk(await p.evaluate(()=>{const s=document.querySelector('#ed .pftg #stpub.sw');return !!s&&s.closest('#ed').querySelector('.pftg').nextElementSibling===document.getElementById('esv')}),R('interruttore privacy dentro il modulo, prima di Salva'));
   chk(await p.evaluate(async()=>{const s=document.getElementById('stpub');s.click();await new Promise(r=>setTimeout(r,200));return window._pub===true}),R('interruttore privacy salva come prima'));

@@ -3,9 +3,10 @@
 // Solo textContent / attributi validati (niente HTML iniettato).
 (function(){
 const T={menu:'Menu account',profilo:'Profilo',tessera:'La mia tessera',gestione:'Gestione',altro:'Info e account',esci:'Esci',admin:'Passa a modalità admin',utente:'Passa a modalità utente'};
-// v41.24 (B) — G6: icone SVG dello sprite in index.html (stesso stile della barra), etichette senza emoji
+// v41.24.8 (B) — icone duotone dallo sprite (PGICO), etichette sempre presenti come testo
 const ICO={profilo:'i-utente',tessera:'i-tessera',gestione:'i-gestione',altro:'i-info',mode:'i-cambio',esci:'i-esci'};
-function icoEl(id){const NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg');s.setAttribute('class','hmico');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');const u=document.createElementNS(NS,'use');u.setAttribute('href','#'+id);s.append(u);return s}
+const ICOCLS={profilo:'ico-profilo',tessera:'ico-tessera',gestione:'ico-gestione',altro:'ico-info',mode:'ico-cambio',esci:'ico-esci'};
+function icoEl(id,cls){return (typeof PGICO!=='undefined'?PGICO.el(id,cls||''):null)}
 function logo(){const h=H();if(!h)return;let i=h.querySelector('img.hlogo');if(!i){i=document.createElement('img');i.className='hlogo';i.setAttribute('aria-hidden','true');i.alt='';const b=h.querySelector('.brand');h.insertBefore(i,b||h.firstChild)}
  const v=BRAND.v||BRAND_DEF,u=v.logo_barra&&BRAND.LOGO.test(v.logo_barra)?v.logo_barra:BRAND_LOGO_BARRA;if(i.getAttribute('src')!==u)i.src=u}
 const ap=BRAND.apply;BRAND.apply=function(...a){const r=ap.apply(this,a);try{logo()}catch(e){console.warn('header',e)}return r};
@@ -40,7 +41,7 @@ function place(m,b){const r=b.getBoundingClientRect(),pad=8,mw=Math.min(280,wind
  const top=Math.round(r.bottom+6),left=Math.min(Math.max(pad,r.right-mw),window.innerWidth-mw-pad);
  m.style.top=top+'px';m.style.left=left+'px'}
 function openMenu(b){closeMenu();const m=document.createElement('div');m.id='havmenu';m.setAttribute('role','menu');m.setAttribute('aria-labelledby','avbtn');
- items().forEach(it=>{const x=document.createElement('button');x.type='button';x.setAttribute('role','menuitem');x.setAttribute('data-hav',it.k);x.textContent=it.lab;const ik=it.k==='altro'&&typeof adminMode==='function'&&adminMode()?'gestione':it.k,ic=ICO[ik];if(ic&&document.getElementById(ic))x.prepend(icoEl(ic));x.onclick=it.act;m.append(x)});
+ items().forEach(it=>{const x=document.createElement('button');x.type='button';x.setAttribute('role','menuitem');x.setAttribute('data-hav',it.k);x.textContent=it.lab;const ik=it.k==='altro'&&typeof adminMode==='function'&&adminMode()?'gestione':it.k,ic=ICO[ik];if(ic&&document.getElementById(ic+'-s')){const el=icoEl(ic,ICOCLS[ik]);if(el)x.prepend(el)}x.onclick=it.act;m.append(x)});
  document.body.append(m);place(m,b);b.setAttribute('aria-expanded','true');b.setAttribute('aria-controls','havmenu');menuEl=m;
  const list=[...m.querySelectorAll('[role=menuitem]')];if(list[0])list[0].focus();
  menuOn=e=>{if(m.contains(e.target)||b.contains(e.target))return;closeMenu()};
