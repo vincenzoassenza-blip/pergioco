@@ -1,11 +1,23 @@
 // v41 — Configurazione dell'associazione (nome, motto, città, Instagram, email, logo, colori).
 // Fonte: public.app_settings chiave 'brand' (lettura solo utenti autenticati; scrittura solo admin + CHECK lato server).
-// Prima del login (o se il DB non risponde) si usano l'ultima copia salvata sul telefono o i valori PerGioco.
+// Prima del login (o se il DB non risponde) si usano l'ultima copia salvata sul telefono o i valori della configurazione (config.js).
 // Tutti i valori sono testo dell'utente: mostrarli SEMPRE con esc()/textContent; i loghi solo in <img src> validati.
-const APP_VERSION='41.24.8';
+const APP_VERSION='41.25.0';
+// v41.25 — UNICA configurazione dell'associazione: window.PERGIOCO_CONFIG (config.js). Qui i valori mancanti hanno default NEUTRI:
+// nessun nome, codice fiscale, indirizzo o link di PerGioco sta nel codice (stanno solo nel config.js di PerGioco).
+const CFG=(()=>{const c=(typeof window!=='undefined'&&window.PERGIOCO_CONFIG)||{},s=(k,d)=>typeof c[k]==='string'?c[k]:d;
+ const nome=s('nome','La mia associazione'),L=c.lore&&typeof c.lore==='object'?c.lore:{},M=c.moduli&&typeof c.moduli==='object'?c.moduli:{};
+ let appUrl=s('appUrl','');if(!appUrl&&typeof location!=='undefined'&&/^https?:/.test(location.href))appUrl=location.origin+location.pathname.replace(/[^/]*$/,'');
+ return Object.freeze({nome,nomeCompleto:s('nomeCompleto',nome),motto:s('motto',''),citta:s('citta',''),instagram:s('instagram',''),email:s('email',''),
+  emailPrivacy:s('emailPrivacy',s('email','')),enteCf:s('enteCf',''),enteSede:s('enteSede',''),appUrl:appUrl.replace(/\/+$/,''),title:s('title',nome),themeColor:s('themeColor','#14254a'),
+  slug:nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'app',
+  moduli:Object.freeze({coppa:M.coppa||'Coppa',sfida:M.sfida||'Sfida'}),
+  lore:Object.freeze({santo:L.santo||'il Patrono',festa:typeof L.festa==='string'?L.festa:'',antero:L.antero||'campione',anteri:L.anteri||'campioni'})})})();
+const LORE_ORIG=Object.freeze({santo:"Sant'Antero",antero:'antero',anteri:'anteri'});
+
 // Logo ufficiale Powered by BGG (stesso markup ovunque si usano dati BGG).
 function bggPwrHtml(){return '<div class="ibggpwr"><a href="https://boardgamegeek.com" target="_blank" rel="noopener noreferrer" title="Dati giochi da BoardGameGeek"><img src="img/powered-by-bgg.png" alt="Powered by BoardGameGeek" width="120" height="36" loading="lazy"></a></div>'}
-const BRAND_DEF=Object.freeze({nome:'PerGioco',motto:'Gioca, prenota, condividi',citta:'Ragusa',instagram:'pergiocoets',email:'info@pergioco.org',logo:'',logo_barra:'',
+const BRAND_DEF=Object.freeze({nome:CFG.nome,motto:CFG.motto,citta:CFG.citta,instagram:CFG.instagram,email:CFG.email,logo:'',logo_barra:'',
  colori:Object.freeze({primario:'#14254a',secondario:'#2a4785',accento:'#f2b134',sfondo:'#f4f6fb',barra1:'#0f1c3d',barra2:'#1f3d7a',filo:'#ffd76a'})});
 // v41.7 — logo della barra predefinito (dado bianco) se la config non ne ha uno
 const BRAND_LOGO_BARRA='img/logo-barra.svg';
@@ -44,7 +56,7 @@ const BRAND={
 BRAND.v=BRAND.norm(BRAND.cached());
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',()=>BRAND.apply(),{once:true});else BRAND.apply();
 // v41.1 (A2) — moduli configurabili: Coppa, Sfida (staff), Libri sociali. Riga app_settings key='moduli' (vincolo DB moduli_valid, scrittura solo admin).
-const MOD_DEF=Object.freeze({coppa:{attivo:true,nome:'Coppa Antero',desc:"Torneo svizzero dell'associazione"},sfida:{attivo:true,nome:'Sfida di Antero',desc:'Torneo tra meccaniche (staff)'},libri:{attivo:true}});
+const MOD_DEF=Object.freeze({coppa:{attivo:true,nome:CFG.moduli.coppa,desc:"Torneo svizzero dell'associazione"},sfida:{attivo:true,nome:CFG.moduli.sfida,desc:'Torneo tra meccaniche (staff)'},libri:{attivo:true}});
 const MOD={KEY:'pergioco-moduli',v:null,loaded:false,NOMI:['coppa','sfida'],BAD:/[<>]/,
  norm(x){const o={};x=x&&typeof x==='object'?x:{};for(const k of Object.keys(MOD_DEF)){const d=MOD_DEF[k],m=x[k]&&typeof x[k]==='object'?x[k]:{};o[k]={attivo:typeof m.attivo==='boolean'?m.attivo:d.attivo};
   if('nome' in d){const n=typeof m.nome==='string'?m.nome.trim():'';o[k].nome=n.length>=2&&n.length<=40&&!this.BAD.test(n)?n:d.nome;const s=typeof m.desc==='string'?m.desc.trim():'';o[k].desc=s.length<=120&&!this.BAD.test(s)?s:d.desc}}return o},
@@ -68,12 +80,12 @@ const MOD={KEY:'pergioco-moduli',v:null,loaded:false,NOMI:['coppa','sfida'],BAD:
 MOD.v=MOD.norm(MOD.cached());
 document.addEventListener('DOMContentLoaded',()=>MOD.apply());
 // v41.1 (A3) — testi propri dell'associazione (lore della Sfida, nome breve della Coppa, regolamenti, dati dell'ente).
-// Riga app_settings key='testi' (vincolo DB testi_valid, scrittura solo admin). DEFAULT = testi PerGioco identici a v41.0.
-const TXT_DEF=Object.freeze({gm_tutto:'Tutto',gm_gdt:'Giochi da tavolo',gm_gdr:'GDR',gp_period:"Periodo",gp_all:"Tutto",gp_range:"Intervallo date",gp_member:"Partecipante",gp_from:"Da",gp_to:"A",santo:"Sant'Antero",festa:'01-03',antero:'antero',anteri:'anteri',coppa_breve:'Coppa',coppa_plur:'Coppe',
+// Riga app_settings key='testi' (vincolo DB testi_valid, scrittura solo admin). DEFAULT = valori di config.js (per PerGioco identici a v41.0).
+const TXT_DEF=Object.freeze({gm_tutto:'Tutto',gm_gdt:'Giochi da tavolo',gm_gdr:'GDR',gp_period:"Periodo",gp_all:"Tutto",gp_range:"Intervallo date",gp_member:"Partecipante",gp_from:"Da",gp_to:"A",santo:CFG.lore.santo,festa:CFG.lore.festa,antero:CFG.lore.antero,anteri:CFG.lore.anteri,coppa_breve:'Coppa',coppa_plur:'Coppe',
  coppa_intro:'Torneo svizzero 1 contro 1 o a tavoli da 3–4: nessun tavolo ripetuto, mai lo stesso gioco due volte.',
  coppa_regole_tavoli:'Regole: mai due volte lo stesso tavolo, si cerca di non ritrovare gli stessi avversari; i tavoli sono equilibrati per punti e ranking; ogni tavolo gioca un gioco adatto al numero di giocatori, mai già giocato da nessuno di loro, scelto per favorire chi ha meno vittorie.',
  coppa_regole_1v1:'Regole: niente rivincite, nessun gioco si ripete per lo stesso giocatore, a chi ha meno vittorie toccano giochi più favorevoli. Con giocatori dispari uno riposa (vittoria a tavolino, al massimo una volta).',
- ente_nome:'PerGioco APS',ente_cf:'92052290886',
+ ente_nome:CFG.nomeCompleto,ente_cf:CFG.enteCf,
  // v41.8 — pagina Giochi: titolo della collezione e striscia dei tavoli
  collezione:'📚 La nostra collezione',g8_oggi:'📅 Oggi',g8_prox:'📅 Prossimo tavolo',g8_tav1:'tavolo',g8_tavn:'tavoli',g8_lib1:'posto libero',g8_libn:'posti liberi',g8_pieni:'nessun posto libero',
  // v41.8.1 — Profilo: livello in evidenza ({n} = XP mancanti, {l} = livello successivo)
@@ -92,7 +104,7 @@ const TXT={KEY:'pergioco-testi',v:null,loaded:false,
  g(k){return(this.v&&this.v[k])||TXT_DEF[k]},
  cap(s){return s.charAt(0).toUpperCase()+s.slice(1)},
  // lore della Sfida: identità se i valori sono quelli predefiniti
- lore(s){if(typeof s!=='string')return s;const v=this.v;if(v.santo===TXT_DEF.santo&&v.antero===TXT_DEF.antero&&v.anteri===TXT_DEF.anteri)return s;
+ lore(s){if(typeof s!=='string')return s;const v=this.v;if(v.santo===LORE_ORIG.santo&&v.antero===LORE_ORIG.antero&&v.anteri===LORE_ORIG.anteri)return s;
   const P=typeof MOD!=='undefined'?[MOD.nome('sfida'),MOD.nome('coppa')]:[];P.forEach((p,i)=>{s=s.split(p).join('\u0002'+i+'\u0002')});
   return s.replace(/Sant['’]Antero/g,'\u0001').replace(/ANTERO/g,v.antero.toUpperCase()).replace(/anteri/g,v.anteri).replace(/Anteri/g,this.cap(v.anteri)).replace(/antero/g,v.antero).replace(/Antero/g,this.cap(v.antero)).replace(/\u0001/g,v.santo).replace(/\u0002(\d)\u0002/g,(_,i)=>P[i])},
  // «Coppa»/«Coppe» generici (il nome completo del modulo resta MOD.nome)

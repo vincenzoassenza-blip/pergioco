@@ -2705,14 +2705,15 @@ $function$;
 CREATE OR REPLACE FUNCTION public.photo_url_valid(p_url text, p_uid uuid)
  RETURNS boolean
  LANGUAGE sql
- IMMUTABLE
+ STABLE
  SET search_path TO 'public'
 AS $function$
   select
     p_url is not null
     and p_uid is not null
     and char_length(p_url) between 80 and 300
-    and p_url ~ '^https://__PROJECT_REF__\.supabase\.co/storage/v1/object/public/profile-photos/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/avatar\.(webp|jpg|jpeg|png)$'
+    and p_url ~ '^https://[a-z0-9]{20}\.supabase\.co/storage/v1/object/public/profile-photos/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/avatar\.(webp|jpg|jpeg|png)$'
+    and split_part(substr(p_url, 9), '.', 1) = split_part(split_part(coalesce(auth.jwt() ->> 'iss', ''), '//', 2), '.', 1)
     and p_url like '%/profile-photos/' || p_uid::text || '/avatar.%';
 $function$;
 CREATE OR REPLACE FUNCTION public.plays_explained_trg()

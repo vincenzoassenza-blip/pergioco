@@ -12,7 +12,7 @@ const app=read('app.js'),data=read('data.js'),sb=read('sb.js'),libri=read('libri
 
 chk(/function romeEveningDate\(/.test(app)&&/function nameTokens\(/.test(app)&&/function isSuperadmin\(/.test(app),'helper romeEveningDate, nameTokens, isSuperadmin');
 chk(app.includes("oggi=romeEveningDate()")&&app.includes('gestionePlaysFilter(ps,{...af,game:gf},romeEveningDate())')&&/today\|\|romeEveningDate\(\)/.test(app),'storico, serata e playWarn usano romeEveningDate');
-chk(app.includes("download='pergioco-backup-'+romeToday()+'.json'"),'export backup resta sul calendario (romeToday)');
+chk(app.includes("download=CFG.slug+'-backup-'+romeToday()+'.json'"),'export backup resta sul calendario (romeToday)');
 chk(/Registrazione d\\?'emergenza/.test(app)&&/prima che entri nel libro soci/.test(app),'registrazione d\'emergenza in UI');
 chk(/data-del=/.test(app)&&/admin_member_remove/.test(sb),'elimina socio solo via RPC admin');
 chk(/Nomina admin/.test(app)&&/superadmin/.test(app)&&/setAdminMember/.test(sb)&&/is_superadmin/.test(sb),'UI e client Superadmin');

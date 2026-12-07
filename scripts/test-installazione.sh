@@ -24,6 +24,15 @@ $3;
 rollback;
 SQLEOF
 }
+as_auth_iss() { psql -d "$DB" -qAt -v ON_ERROR_STOP=1 2>&1 <<SQLEOF
+begin; set local role authenticated;
+\\o /dev/null
+select set_config('request.jwt.claims','{"sub":"$1","iss":"$2","role":"authenticated"}',true);
+\\o
+$3;
+rollback;
+SQLEOF
+}
 as_anon() { psql -d "$DB" -qAt -v ON_ERROR_STOP=1 -c "begin; set local role anon" -c "$1" -c "rollback" 2>&1; }
 INST=(scripts/installa-associazione.sh --db-url "$URL" --ref $REF --nome "Dadi Rotanti" --nome-completo "Associazione Dadi Rotanti APS"
       --citta Torino --admin-email Presidente@Esempio.IT --email info@esempio.it --titolare "Associazione Dadi Rotanti APS, sede in via Prova 1, Torino" --fornitore-sw "Fornitore Prova")
@@ -50,6 +59,12 @@ O=$(as_auth "$ADM" presidente@esempio.it "select public.wrapped_set(true, 2026)"
 O=$(as_auth "$ADM" presidente@esempio.it "select public.privacy_accept()->>'ok'" ); echo "$O" | grep -q true; chk "privacy_accept" $?
 sql -c "insert into privacy_consents(user_id, version) values ('$ADM', '1')" >/dev/null 2>&1
 O=$(as_auth "$ADM" presidente@esempio.it "select public.wrapped_set(true, 2026) is not null"); echo "$O" | grep -qiv "informativa"; chk "dopo il consenso la scrittura passa il controllo privacy" $?
+# photo_url_valid: nessun ref scritto nel codice; vale solo per il progetto del token (iss)
+UID1=11111111-2222-3333-4444-555555555555
+PU="https://$REF.supabase.co/storage/v1/object/public/profile-photos/$UID1/avatar.webp"
+PU2="https://zzzzzzzzzzzzzzzzzzzz.supabase.co/storage/v1/object/public/profile-photos/$UID1/avatar.webp"
+O=$(as_auth_iss "$UID1" "https://$REF.supabase.co/auth/v1" "select public.photo_url_valid('$PU','$UID1'::uuid), public.photo_url_valid('$PU2','$UID1'::uuid)")
+[ "$O" = "t|f" ]; chk "photo_url_valid: sì per questo progetto, no per un altro ref («$O»)" $?
 # codice socio
 sql -c "insert into members(id, nome, cognome) values ('m1','Mario','Rossi'),('m2','Mario','Rosa'); insert into member_codes(member_id, code) values ('m1','ABCD1234')" >/dev/null; chk "socio e codice di prova" $?
 U1=$(sql -c "insert into auth.users(email, raw_user_meta_data) values ('mario@x.it', '{\"code\":\"ABCD1234\"}') returning id"); [ -n "$U1" ]; chk "registrazione di un socio con codice" $?

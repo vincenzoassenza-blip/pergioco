@@ -143,7 +143,7 @@ const WR={st:null,
   if(s.note){x.font=`400 32px ${F}`;x.fillStyle='rgba(255,255,255,.65)';x.fillText(s.note,W/2,1700)}
   x.font=`600 36px ${F}`;x.fillStyle='rgba(255,255,255,.85)';x.fillText('Associazione '+BRAND.v.nome+' · '+TXT.g('santo'),W/2,1830);
   return new Promise(r=>cv.toBlob(r,'image/png'))},
- async condividi(s,i,pub,titolo){try{const b=await this.png(s,i,pub);const f=new File([b],`pergioco-wrapped-${i+1}.png`,{type:'image/png'});
+ async condividi(s,i,pub,titolo){try{const b=await this.png(s,i,pub);const f=new File([b],`${CFG.slug}-wrapped-${i+1}.png`,{type:'image/png'});
    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:titolo});return}catch(e){if(e&&e.name==='AbortError')return}}
    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Immagine salvata')}catch(e){toastErr({message:'Non riesco a creare l\'immagine del Wrapped: riprova, oppure fai uno screenshot'},'WRAP')}},
 

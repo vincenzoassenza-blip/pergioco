@@ -1142,3 +1142,5 @@ button.p:not(:disabled):active,button.s:not(:disabled):active,.agmore:active,.ch
 .avs button{width:44px;height:44px}
 details.acc>summary{min-height:44px}
 .igl .igx{display:inline-flex;align-items:center;min-height:44px}
+
+/* v41.25.0 — nessuna modifica grafica: configurazione unica (config.js); il pin segue la versione */

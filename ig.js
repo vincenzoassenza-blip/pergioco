@@ -1,4 +1,4 @@
-// v37.6 — promozione Instagram non invasiva (@pergiocoets). Nessun dato inviato, nessun accesso al DB.
+// v37.6 — promozione Instagram non invasiva (Instagram dell'associazione, da BRAND). Nessun dato inviato, nessun accesso al DB.
 const IG={
  get url(){const i=BRAND.ig();return i?i.url:''},get tag(){const i=BRAND.ig();return i?i.tag:''},
  link(t,cls){return`<a class="igx ${cls||''}" href="${this.url}" target="_blank" rel="noopener noreferrer">${t}</a>`},

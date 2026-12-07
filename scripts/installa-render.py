@@ -3,7 +3,7 @@
 Legge supabase/install/schema.sql e seed.sql, mette i parametri in una tabella temporanea _inst con le virgolette protette
 (nessun valore finisce dentro il codice SQL), e scrive il risultato. Valida i parametri prima.
 Uso: python3 scripts/installa-render.py --ref REF --nome … --admin-email … [opzioni] --out file.sql
-     (--solo-config stampa soltanto il blocco per config.js)"""
+     (Il sito si crea con scripts/crea-sito-associazione.py)"""
 import argparse, base64, json, re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,8 +45,6 @@ def main():
     a.add_argument('--fornitore-sw', default='', help='chi fornisce il software, per l\'informativa')
     a.add_argument('--hosting-web', default='GitHub Pages')
     a.add_argument('--out'); a.add_argument('--solo-schema', action='store_true')
-    a.add_argument('--config-js', help='scrive qui anche il file config.js dell\'app (serve --anon-key)')
-    a.add_argument('--anon-key', default='', help='chiave pubblica anon del progetto (Project Settings > API); non è un segreto')
     x = a.parse_args()
     if not re.fullmatch(r'[a-z0-9]{20}', x.ref): die('--ref deve essere di 20 caratteri minuscoli/cifre (lo trovi nell\'indirizzo del progetto Supabase)')
     if x.ref in BLOCCATI: die(f'quel progetto è {BLOCCATI[x.ref]}: questo script non lo tocca mai')
@@ -72,10 +70,4 @@ def main():
         out += (INST / 'seed.sql').read_text() + '\ndrop table if exists _inst;\n'
     if x.out: Path(x.out).write_text(out)
     else: sys.stdout.write(out)
-    if x.config_js:
-        if not x.anon_key: die('--config-js richiede --anon-key')
-        Path(x.config_js).write_text(config_js(x, P))
-def config_js(x, P):
-    return '/* Generato da scripts/installa-render.py — contiene solo valori pubblici (la anon key è pensata per stare nel browser). */\n' + \
-      'window.PERGIOCO_CONFIG = ' + json.dumps({'supabaseUrl': f'https://{x.ref}.supabase.co', 'supabaseAnonKey': x.anon_key, 'appUrl': x.app_url, 'nome': P['nome']}, indent=2, ensure_ascii=False) + ';\n'
 if __name__ == '__main__': main()

@@ -28,7 +28,7 @@ for name in os.listdir(src):
     s=os.path.join(src,name); d=os.path.join(dst,name)
     shutil.copytree(s,d) if os.path.isdir(s) else shutil.copy2(s,d)
 PYC
-cp "$DEST_REPO/config.js" "$SUB/config.js"   # configurazione di TEST
+python3 "$ROOT/scripts/config-ambiente-test.py" "$DEST_REPO/config.js" "$ROOT/config.js" "$SUB/config.js"   # configurazione di TEST (identità dal repo + URL/chiave di test)
 
 python3 - "$SUB" <<'PY'
 import json, re, sys

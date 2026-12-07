@@ -95,7 +95,8 @@ COPY
   fi
   rm -f "$DEST/CNAME"
   if [ -n "$TMPCFG" ] && [ -f "$TMPCFG" ]; then
-    mv "$TMPCFG" "$DEST/config.js"
+    python3 "$ROOT/scripts/config-ambiente-test.py" "$TMPCFG" "$ROOT/config.js" "$DEST/config.js"   # v41.25: identità dal repo + URL/chiave di test
+    rm -f "$TMPCFG"
   fi
 fi
 

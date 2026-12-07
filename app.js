@@ -221,7 +221,7 @@ function pwProfilo(V){
     const sav=ed.querySelector('#esv');if(sav)sav.after(b);else ed.append(b);
   }
 }
-const APP_LINK='https://app.pergioco.org';
+const APP_LINK=CFG.appUrl;
 function tavoloShareText(t,gs){
   const lab=(typeof TT!=='undefined'&&TT.label)?TT.label(t,gs):{name:(gs.find(g=>g.id===t.gameId)||{}).name||'Tavolo'};
   const name=(lab&&lab.name)||'Tavolo';
@@ -445,7 +445,7 @@ async config(){if(!adminMode()||isMod()){V.innerHTML='<div class="card"><p class
  const fld=(k,l,ph,max,h)=>`<label for="cf-${k}"><span class="kw">${l}</span>${h?` <span class="muted sm">${h}</span>`:''}</label><input id="cf-${k}" maxlength="${max}" placeholder="${esc(ph)}" value="${esc(v[k])}">`;
  const logo=(k,l,h)=>`<label><span class="kw">${l}</span> <span class="muted sm">${h}</span></label><div class="cflogo"><span class="cfimg${k==='logo_barra'?' dk':''}" id="cfi-${k}">${v[k]?'<img alt="" src="'+esc(v[k])+'">':'—'}</span><input type="file" id="cff-${k}" accept="image/svg+xml,image/png,image/jpeg,image/webp"><button class="s" data-cfx="${k}" type="button">Rimuovi</button></div>`;
  V.innerHTML=`<div class="hrow"><h2>⚙️ Configurazione</h2></div><p class="muted sm">ⓘ Nome, motto e colori valgono per tutti i soci. Solo gli admin possono cambiarli.</p>
- <div class="card"><h3>Associazione</h3>${fld('nome','Nome','PerGioco',40,'obbligatorio')}${fld('motto','Motto','Gioca, prenota, condividi',80)}${fld('citta','Città','Ragusa',40)}${fld('instagram','Instagram','pergiocoets',30,'senza @')}${fld('email','Email contatto','info@…',120)}</div>
+ <div class="card"><h3>Associazione</h3>${fld('nome','Nome',CFG.nome,40,'obbligatorio')}${fld('motto','Motto','Gioca, prenota, condividi',80)}${fld('citta','Città',CFG.citta,40)}${fld('instagram','Instagram',CFG.instagram,30,'senza @')}${fld('email','Email contatto','info@…',120)}</div>
  <div class="card"><h3>Logo</h3>${logo('logo_barra','Logo per la barra','chiaro, su sfondo scuro')}${logo('logo','Logo completo','a colori, su sfondo chiaro')}<p class="muted sm">ⓘ SVG, PNG, JPG o WebP, massimo ~110 KB.</p></div>
  <div class="card"><h3>Colori</h3>${C.map(([k,l,h])=>`<div class="cfcol"><input type="color" id="cfc-${k}" value="${esc(v.colori[k])}"><label for="cfc-${k}"><span class="kw">${l}</span>${h?`<br><span class="muted sm">${h}</span>`:''}</label><code id="cfh-${k}">${esc(v.colori[k])}</code></div>`).join('')}
  <div class="cfprev" id="cfprev"><div class="cfbar"><b id="cfpn"></b><small id="cfpm"></small></div><div class="cfbody"><button class="p" type="button">Pulsante</button> <span class="kw">parola chiave</span> <a href="#" onclick="return false">collegamento ▸</a></div></div>
@@ -461,7 +461,7 @@ async config(){if(!adminMode()||isMod()){V.innerHTML='<div class="card"><p class
  <p class="muted sm">ⓘ Il testo lo vedono i soci alla registrazione e al primo accesso. Solo gli admin lo modificano. Pubblicando una nuova versione, tutti dovranno accettarla di nuovo.</p>
  <p class="muted sm" id="priv-bozza-note">C'è una bozza già preparata, non in vigore. I soci non devono riaccettarla finché un admin non pubblica una nuova versione, e solo dopo il via del Direttivo.</p>
  <button class="s" type="button" id="priv-bozza">Carica la bozza nell'editor</button>
- <label for="priv-tit">Titolare del trattamento</label><input id="priv-tit" maxlength="200" placeholder="PerGioco APS">
+ <label for="priv-tit">Titolare del trattamento</label><input id="priv-tit" maxlength="200" placeholder="${esc(CFG.nomeCompleto)}">
  <label for="priv-tx">Testo dell'informativa</label><textarea id="priv-tx" maxlength="20000" rows="14"></textarea>
  <p class="muted sm" id="priv-now">Versione in vigore: —</p>
  <button class="p" type="button" id="priv-pub">Pubblica una nuova versione</button>
@@ -484,7 +484,7 @@ async altro(){const hp=await DB.hasPin();
  <button class="p" id="ex">⬇️ Esporta JSON</button><label>Importa un backup (sostituisce i dati attuali)</label><input type="file" id="im" accept="application/json"></div></div>
  <div class="hrow" id="pth" hidden><h2 id="pt">🔒 Pannello admin</h2></div><div class="card" id="adm"></div><div class="card muted">Associazione ${esc(BRAND.v.nome)}${BRAND.v.citta?' · '+esc(BRAND.v.citta):''} · v${APP_VERSION}</div>`;
  
- $('#ex').onclick=async()=>{const b=new Blob([await DB.export()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pergioco-backup-'+romeToday()+'.json';a.click()};
+ $('#ex').onclick=async()=>{const b=new Blob([await DB.export()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=CFG.slug+'-backup-'+romeToday()+'.json';a.click()};
  $('#im').onchange=async e=>{const f=e.target.files[0];if(f&&f.size>IMP_MAX_MB*1048576)return modal(`⚠️ Il file è troppo grande (massimo ${IMP_MAX_MB} MB).`,{cancel:false});if(!f||!await ask('Sostituire tutti i dati con il backup?'))return;try{await DB.import(await f.text());admin=false;toast('Backup importato');go('altro')}catch(err){toastErr(err,'BACKUP')}};
  const A=$('#adm');const R=!!DB.remote&&DB.status==='online';
  if(R&&!admin){admin=await DB.remote.isAdmin();drawModeBtn()}
@@ -557,7 +557,7 @@ async altro(){const hp=await DB.hasPin();
    rs.forEach(r=>{const hit=v?r.dataset.q.includes(v):r.dataset.new==='1';if(hit)tot++;r.hidden=!(hit&&k<MAXR);if(!r.hidden)k++});
    nn.textContent=v?(tot?(tot>MAXR?`${tot} soci trovati: ne mostro ${MAXR}, scrivi ancora per restringere.`:''):'Nessun socio trovato.'):(tot?`ⓘ Da collegare (${tot}): ${tot>MAXR?`i primi ${MAXR}. `:''}Scrivi nome o tessera per vedere anche i già collegati.`:'ⓘ Tutti i soci sono collegati. Scrivi nome o tessera per cercarne uno.')};
    q.oninput=f;f()}
-  const copy=async(t,m)=>{const msg=`Ciao ${m.nome}! Il tuo codice per registrarti all'app ${BRAND.v.nome} è ${t}\nApri https://app.pergioco.org/#profilo → Registrati`;try{await navigator.clipboard.writeText(msg);toast('Messaggio con il codice copiato')}catch(e){await askText('Copia il messaggio:',msg)}};
+  const copy=async(t,m)=>{const msg=`Ciao ${m.nome}! Il tuo codice per registrarti all'app ${BRAND.v.nome} è ${t}\nApri ${APP_LINK}/#profilo → Registrati`;try{await navigator.clipboard.writeText(msg);toast('Messaggio con il codice copiato')}catch(e){await askText('Copia il messaggio:',msg)}};
   A.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>copy(C.get(b.dataset.cc).code,ms.find(m=>m.id===b.dataset.cc)));
   A.querySelectorAll('[data-cg]').forEach(b=>b.onclick=async()=>{const id=b.dataset.cg;if(C.get(id)&&!await ask('Generare un nuovo codice? Quello vecchio smette di funzionare.'))return;try{const c=await DB.remote.newCode(id);await copy(c,ms.find(m=>m.id===id));drawAcc()}catch(e){toastErr(e,'SOCI')}});
   A.querySelectorAll('[data-me]').forEach(b=>b.onclick=async()=>{if(!await ask('Collegare il tuo account a '+mn(b.dataset.me)+'?'))return;try{await DB.remote.setLink(b.dataset.me,myUid);toast('Account collegato');go('altro')}catch(e){toastErr(e,'SOCI')}});

@@ -12,7 +12,7 @@
 # Alternativa senza password del database (token personale Supabase dell'associazione, variabile SUPABASE_ACCESS_TOKEN):
 #   scripts/installa-associazione.sh --via-api --ref REF …altri parametri uguali…
 # Per solo generare l'SQL senza eseguirlo:  … --solo-genera /percorso/install.sql
-# Altre opzioni: --verifica (esegue i controlli di sicurezza a fine installazione), --anon-key KEY --config-js FILE (scrive config.js).
+# Altre opzioni: --verifica (esegue i controlli di sicurezza a fine installazione). Il SITO (config.js, icone…) si crea con scripts/crea-sito-associazione.py.
 # La password e il token non vengono mai stampati.
 set -euo pipefail
 cd "$(dirname "$0")/.."

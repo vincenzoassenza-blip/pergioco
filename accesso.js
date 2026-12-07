@@ -12,7 +12,7 @@ const ACC={
  nonInRegola(){return !!(this.data&&this.data.non_in_regola&&!this.data.staff)},
  guardAzioni(){if(this.bloccaAzioni()){if(typeof toast==='function')toast(this.msgSospeso);return false}return true},
  apply(st){this.data=st||null;if(typeof SupabaseAdapter!=='undefined')SupabaseAdapter.accesso=this.data;return this.data},
- nomeAss(){return(typeof BRAND!=='undefined'&&BRAND.v&&BRAND.v.nome)?BRAND.v.nome:'PerGioco'},
+ nomeAss(){return(typeof BRAND!=='undefined'&&BRAND.v&&BRAND.v.nome)?BRAND.v.nome:(typeof CFG!=='undefined'?CFG.nome:'questa app')},
  _esc(s){return typeof esc==='function'?esc(s):String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))},
  showBlocco(){
   document.body.classList.add('gate','acc-lock');
