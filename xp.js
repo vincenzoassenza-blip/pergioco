@@ -73,24 +73,24 @@ const RA={
    txt=t=>t.ids.slice(0,2).map(esc).join(', ')+(t.ids.length>2?` <span class="muted">+${t.ids.length-2}</span>`:''),
    add=(ic,t,top,f,lab)=>{if(top)out.push([ic,t,lab?txt(top):who(top),f(top.v)]),0},pl=(v,a,b)=>v+' '+(v==1?a:b);
   // EXP
-  add(PGICO.m('⚡'),'Re degli EXP',RA.top(new Map(Object.values(XP.map).filter(r=>act.has(r.member_id)).map(r=>[r.member_id,+r.xp||0]))),v=>v+' XP');
+  add(PGICO.m('💎'),'Re degli EXP',RA.top(new Map(Object.values(XP.map).filter(r=>act.has(r.member_id)).map(r=>[r.member_id,+r.xp||0]))),v=>v+' XP');
   // % vittorie (min 10 competitive)
   {const n=RA.cnt(comp.map(x=>x.id)),w=RA.cnt(comp.filter(x=>x.w).map(x=>x.id)),m=new Map();n.forEach((c,id)=>{if(c>=10)m.set(id,Math.round(1000*(w.get(id)||0)/c))});const t=RA.top(m);add(PGICO.m('🎯'),'Miglior % di vittorie',t,v=>String(Math.round(v)/10).replace('.',',')+'% (min. 10 partite)')}
   {const m=new Map();comp.filter(x=>x.w).forEach(x=>{if(!m.has(x.id))m.set(x.id,new Set());m.get(x.id).add(x.p.gameId)});add(PGICO.m('🏅'),'Vincitore eclettico',RA.top(new Map([...m].map(([k,s])=>[k,s.size]))),v=>pl(v,'gioco diverso vinto','giochi diversi vinti'))}
   {const first=new Map();[...ps].filter(board).sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(p=>{if(first.has(p.gameId))return;const d=p.date;first.set(p.gameId,ps.filter(q=>q.gameId===p.gameId&&q.date===d).flatMap(q=>(q.players||[]).map(x=>x.memberId)).filter(id=>id&&act.has(id)))});
-   const m=new Map();first.forEach(ids=>new Set(ids).forEach(id=>m.set(id,(m.get(id)||0)+1)));add('🧪','Pioniere: primo a giocare più giochi dell\'associazione',RA.top(m),v=>pl(v,'gioco','giochi'))}
+   const m=new Map();first.forEach(ids=>new Set(ids).forEach(id=>m.set(id,(m.get(id)||0)+1)));add(PGICO.m('🧪'),'Pioniere: primo a giocare più giochi dell\'associazione',RA.top(m),v=>pl(v,'gioco','giochi'))}
   add(PGICO.m('📝'),'Critico più attivo',RA.top(RA.cnt(XP.rt.filter(r=>act.has(r.member_id)).map(r=>r.member_id))),v=>pl(v,'voto','voti'));
   {const t=RA.top(RA.cnt(ps.filter(board).map(p=>p.gameId)));if(t)t.ids=t.ids.map(gn);add(PGICO.m('🎲'),'Gioco più giocato',t,v=>pl(v,'partita','partite'),1)}
   {const t=RA.top(new Map(ps.filter(p=>!gdr(p)).map(p=>[p.id,(p.players||[]).length])));if(t)t.ids=t.ids.map(id=>{const p=ps.find(x=>x.id===id);return gn(p.gameId)+' · '+RA.fd(p.date)});add(PGICO.m('👥'),'Partita più affollata',t,v=>pl(v,'giocatore','giocatori'),1)}
   {const t=RA.top(new Map(ps.filter(p=>!gdr(p)&&+p.duration>0).map(p=>[p.id,+p.duration])));if(t)t.ids=t.ids.map(id=>{const p=ps.find(x=>x.id===id);return gn(p.gameId)+' · '+RA.fd(p.date)});add(PGICO.m('🕒'),'Partita più lunga',t,v=>v+' min',1)}
   {let tb=[];try{tb=await DB.allTables()}catch(e){}add(PGICO.m('🪑'),'Padrone di casa',RA.top(RA.cnt((tb||[]).map(t=>t.hostId).filter(id=>act.has(id)))),v=>pl(v,'tavolo organizzato','tavoli organizzati'))}
-  {const sf=P.filter(x=>x.p.sfidaId);add(PGICO.m('⚔️'),'Più Sfide giocate',RA.top(RA.cnt(sf.map(x=>x.id))),v=>pl(v,'sfida','sfide'));add('🗡️','Più Sfide vinte',RA.top(RA.cnt(sf.filter(x=>x.w).map(x=>x.id))),v=>pl(v,'sfida vinta','sfide vinte'))}
+  {const sf=P.filter(x=>x.p.sfidaId);add(PGICO.m('⚔️'),'Più Sfide giocate',RA.top(RA.cnt(sf.map(x=>x.id))),v=>pl(v,'sfida','sfide'));add(PGICO.m('🗡️'),'Più Sfide vinte',RA.top(RA.cnt(sf.filter(x=>x.w).map(x=>x.id))),v=>pl(v,'sfida vinta','sfide vinte'))}
   const sv=await RA.server(),S=k=>RA.top(new Map(sv.filter(r=>r.k===k&&act.has(r.member_id)).map(r=>[r.member_id,+r.v])));
-  add('🎪','Più presenze agli eventi',S('presenze'),v=>pl(v,'presenza','presenze'));
-  add('🧞','Genio della lampada – Più desideri avverati',S('avverati'),v=>pl(v,'desiderio avverato','desideri avverati'));
-  add(PGICO.m('🗳️'),'Più voti ai desideri',S('voti'),v=>pl(v,'voto','voti'));
-  add('🎓','Più giochi da spiegare',S('spiego'),v=>pl(v,'gioco','giochi'));
-  if(MOD.on('coppa')){add('👑','Più vittorie · '+MOD.nome('coppa'),S('coppe'),v=>pl(v,'vittoria','vittorie'));
-  add('🥊','Più incontri vinti · '+MOD.nome('coppa'),S('coppa_vinti'),v=>pl(v,'incontro','incontri'))}
+  add(PGICO.m('🎪'),'Più presenze agli eventi',S('presenze'),v=>pl(v,'presenza','presenze'));
+  add(PGICO.m('🧞'),'Genio della lampada – Più desideri avverati',S('avverati'),v=>pl(v,'desiderio avverato','desideri avverati'));
+  add(PGICO.m('❤️'),'Più voti ai desideri',S('voti'),v=>pl(v,'voto','voti'));
+  add(PGICO.m('🎓'),'Più giochi da spiegare',S('spiego'),v=>pl(v,'gioco','giochi'));
+  if(MOD.on('coppa')){add(PGICO.m('👑'),'Più vittorie · '+MOD.nome('coppa'),S('coppe'),v=>pl(v,'vittoria','vittorie'));
+  add(PGICO.m('🥊'),'Più incontri vinti · '+MOD.nome('coppa'),S('coppa_vinti'),v=>pl(v,'incontro','incontri'))}
   return out.map(([ic,t,h,v])=>`<div class="roc"><span class="roi">${ic}</span><span class="rot">${esc(t)}</span><span class="roh roh2">${h}</span><span class="rov2">${esc(v)}</span></div>`).join('')},
  async mount(){const g=typeof V!=='undefined'&&V.querySelector('.rov');if(!g||g.dataset.ra)return;g.dataset.ra='1';try{g.insertAdjacentHTML('beforeend',await RA.html())}catch(e){console.warn('RA',e)}}};

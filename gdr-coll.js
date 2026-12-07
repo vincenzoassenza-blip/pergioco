@@ -10,7 +10,7 @@ const GDRC={
   const th=/^https:\/\/cf\.geekdo-images\.com\/[A-Za-z0-9_./%=:()-]+$/.test(d.thumb||'')&&String(d.thumb).length<=400?d.thumb:null;
   return{name:String(d.nome||'').replace(/[<>]/g,'').trim().slice(0,100),min:2,max:6,minT:120,maxT:240,age:12,coop:false,isExp:false,playTime:180,year:Number.isInteger(+d.anno)&&+d.anno>=1800&&+d.anno<=2100?+d.anno:null,bggId:+d.bgg_id,thumb:th,best:[],rec:[],categories:[],mechanics:[],
    kind:'gdr',rpgSystem:a(d.sistema).map(s=>s.slice(0,100)).slice(0,10),rpgGenre:a(d.genere).map(s=>s.slice(0,60)).slice(0,20),rpgPublisher:a(d.editore).map(s=>s.slice(0,100)).slice(0,10),rpgLang:a(d.lingua).map(s=>s.slice(0,40)).slice(0,10)}},
- html(){return'<div class="gdrc"><label for="grq">🐉 Aggiungi un GDR da RPGGeek</label><input id="grq" placeholder="es. Dungeons &amp; Dragons 5e" maxlength="60" autocomplete="off"><div id="grr" aria-live="polite"></div></div>'},
+ html(){return'<div class="gdrc"><label for="grq">'+PGICO.i('🐉')+' Aggiungi un GDR da RPGGeek</label><input id="grq" placeholder="es. Dungeons &amp; Dragons 5e" maxlength="60" autocomplete="off"><div id="grr" aria-live="polite"></div></div>'},
  bind(gs){const q=$('#grq'),r=$('#grr');if(!q||!r)return;let tm,seq=0;
   q.oninput=()=>{clearTimeout(tm);const s=q.value.trim();if(s.length<2){r.replaceChildren();return}const my=++seq;
    tm=setTimeout(async()=>{r.textContent='Cerco su RPGGeek…';
@@ -22,6 +22,6 @@ const GDRC={
   if((gs||[]).some(g=>+g.bggId===+id))return toast('Già presente nella collezione');
   if(btn)btn.disabled=true;
   try{const row=GDRC.row(await GDRC.info(id));if(!row.name||!row.bggId)throw new Error('dati assenti');
-   await DB.addGame(row);toast('🐉 GDR aggiunto: '+row.name);go('ludoteca')}
+   await DB.addGame(row);toast(PGICO.m('🐉 GDR aggiunto: ')+row.name);go('ludoteca')}
   catch(e){if(btn)btn.disabled=false;toast(PGICO.m('⚠️ ')+(e.message||'GDR non aggiunto'))}}};
 window.GDRC=GDRC;

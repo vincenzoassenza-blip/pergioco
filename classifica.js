@@ -6,7 +6,7 @@
 const T={periodo:'Periodo',tutto:'Tutto',tu:'Tu',tutta:'Tutta la classifica',altri:'Altri record',xpNota:'Gli XP sono totali: non cambiano con il periodo.',vuoto:'Nessun record ancora.',partite1:'partita',partiteN:'partite',
  main:['Più presente','Più vittorie','Più partite','Miglior % di vittorie','Più giochi diversi','Gioco più giocato'],
  brevi:{'Pioniere: primo a giocare più giochi dell\'associazione':'Pioniere','Genio della lampada – Più desideri avverati':'Desideri avverati','Più partite in una serata':'Più partite in una sera','Più presenze agli eventi':'Più presenze a eventi'},
- icone:{'Più presente':PGICO.m('⭐'),'Più vittorie':PGICO.m('🏆'),'Più partite':PGICO.m('🎲'),'Miglior % di vittorie':PGICO.m('📈'),'Più giochi diversi':PGICO.m('🧭'),'Gioco più giocato':PGICO.m('🧩'),'Partita più lunga':PGICO.m('⏱️'),'Serie di vittorie':PGICO.m('🔥')},
+ icone:{'Più presente':PGICO.m('⭐'),'Più vittorie':PGICO.m('🏆'),'Più partite':PGICO.m('🎲'),'Miglior % di vittorie':PGICO.m('📈'),'Più giochi diversi':PGICO.m('🧭'),'Gioco più giocato':PGICO.m('🧩'),'Partita più lunga':PGICO.m('⏱️'),'Serie di vittorie':PGICO.m('🔥'),'Re degli EXP':PGICO.m('💎'),'Vincitore eclettico':PGICO.m('🏅'),'Pioniere: primo a giocare più giochi dell\'associazione':PGICO.m('🧪'),'Critico più attivo':PGICO.m('📝'),'Partita più affollata':PGICO.m('👥'),'Padrone di casa':PGICO.m('🪑'),'Più Sfide giocate':PGICO.m('⚔️'),'Più Sfide vinte':PGICO.m('🗡️'),'Più presenze agli eventi':PGICO.m('🎪'),'Genio della lampada – Più desideri avverati':PGICO.m('🧞'),'Più voti ai desideri':PGICO.m('❤️'),'Più giochi da spiegare':PGICO.m('🎓'),'Serate consecutive':PGICO.m('🏁'),'Re dei cooperativi':PGICO.m('🤝'),'Più partite in una serata':PGICO.m('🌙')},
  sez:{rgames:PGICO.m('📊'),uxnums:PGICO.m('🏛️')},nums:{Partite:PGICO.m('🎲'),Soci:PGICO.m('👥'),Ospiti:PGICO.m('🙋')}};
 const OPEN=new Set();window.CL415={T,OPEN};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -35,12 +35,13 @@ function podio(V){const d=V.querySelector('details.accx');if(!d||d.dataset.cl)re
 // 3-6 · record
 function record(V){const g=V.querySelector('.rov');if(!g||g.dataset.cl)return;g.dataset.cl='1';const used=new Set();
  const items=[...g.querySelectorAll('.roc')].map(c=>{const lab=(c.querySelector('.rot')||{}).textContent||'',h=c.querySelector('.roh'),v=((c.querySelector('.rov2')||{}).textContent||'').trim();
-  let ic=T.icone[lab]||(c.querySelector('.roi')||{}).textContent||PGICO.m('🏅');
+  let ic=T.icone[lab];if(!ic&&/^Più vittorie · /.test(lab))ic=PGICO.m('👑');if(!ic&&/^Più incontri vinti · /.test(lab))ic=PGICO.m('🥊');
+  if(!ic){const roi=c.querySelector('.roi');if(roi&&roi.querySelector('svg.ico'))ic=roi;else ic=(roi&&roi.textContent)||PGICO.m('🏅')}
   const pv=[...h.querySelectorAll('.pv')],mu=h.querySelector(':scope>.muted:last-child'),ex=mu&&/^\+\d+$/.test(mu.textContent.trim())?+mu.textContent.trim().slice(1):0;
   let names;if(pv.length)names=pv.map(nameOf);else{const c2=h.cloneNode(true);c2.querySelectorAll('.muted').forEach(m=>m.remove());const s=c2.textContent.trim();names=s&&s!=='—'?s.split(', '):[]}
   return{lab,ic,h,v,names,pid:c.dataset.pv,tie:Math.max(0,names.length-1)+ex}});
- items.forEach(it=>{if(used.has(it.ic)){const alt=['🎖️','🥇','🌟','💫','🎉','🧠','🛡️','🎈','🪄','🧿'].find(a=>!used.has(a));if(alt)it.ic=alt}used.add(it.ic)});
- const row=it=>{const k='r:'+it.lab,o=OPEN.has(k),w=el('div','clrw'),r=el('div','clln clrow');r.dataset.clx=k;r.append(el('span','ic',it.ic));
+ items.forEach(it=>{const id=k=>{const m=String(k).match(/\uE000([^\uE001]+)\uE001/);if(!m||typeof PGICO.i!=='function')return k;const h=PGICO.i(m[1]).match(/href="(#[^"]+)/);return h?h[1]:k};const u=new Set([...used].map(id));if(u.has(id(it.ic))){const alt=['🔑','💡','🛡️','🎁','🌙','🏁','📦','📎','💬','📍'].map(a=>PGICO.m(a)).find(a=>!u.has(id(a)));if(alt)it.ic=alt}used.add(it.ic)});
+ const row=it=>{const k='r:'+it.lab,o=OPEN.has(k),w=el('div','clrw'),r=el('div','clln clrow');r.dataset.clx=k;{const icel=el('span','ic');if(it.ic&&it.ic.nodeType)icel.append(it.ic.querySelector('svg.ico')?it.ic.querySelector('svg.ico').cloneNode(true):it.ic.cloneNode(true));else icel.textContent=it.ic||'';r.append(icel);}
   const t=el('span','t');t.append(el('small',null,T.brevi[it.lab]||it.lab));const n=el('span','nm');
   if(it.names.length){n.append(el('b','who',it.names[0]));if(it.tie)n.append(el('span','tie',`+${it.tie}`))}else n.append(el('span','muted','—'));t.append(n);r.append(t);
   if(it.v){r.append(el('span','pill',it.v.replace(/\s*\(.*\)\s*$/,'')));}

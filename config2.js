@@ -63,7 +63,7 @@ function build(V){const cards=[...V.children];const root=el('div');root.id='cfg2
  const h2=hr.querySelector('h2')||el('h2');hr.replaceChildren(bk,h2);h2.textContent=T.tit;root.append(hr);
  const help=V.querySelector(':scope>p.muted.sm');if(help)help.classList.add('cfhelp');
  const byH=t=>cards.find(c=>c.matches&&c.matches('.card')&&c.querySelector(':scope>h3')&&c.querySelector(':scope>h3').textContent.trim()===t);
- const secs=[['assoc',PGICO.m('🏷️'),T.assoc,byH('Associazione')],['logo','🖼️',T.logo,byH('Logo')],['colori','🎨',T.colori,byH('Colori')],['moduli',PGICO.m('🧩'),T.moduli,byH('Moduli')],['gdr','🐉',T.gdr,V.querySelector('#cfgdr')],['testi',PGICO.m('✏️'),T.testi,V.querySelector('#cftx')],['privacy',PGICO.m('🔒'),T.privacy,V.querySelector('#cfpriv')]];
+ const secs=[['assoc',PGICO.m('🏷️'),T.assoc,byH('Associazione')],['logo','🖼️',T.logo,byH('Logo')],['colori','🎨',T.colori,byH('Colori')],['moduli',PGICO.m('🧩'),T.moduli,byH('Moduli')],['gdr',PGICO.m('🐉'),T.gdr,V.querySelector('#cfgdr')],['testi',PGICO.m('✏️'),T.testi,V.querySelector('#cftx')],['privacy',PGICO.m('🔒'),T.privacy,V.querySelector('#cfpriv')]];
  const I=el('div');I.id='cfidx';if(help)I.append(help);
  const grp=(t,keys)=>{I.append(el('p','cfgh',t));const box=el('div','card cflist');keys.forEach(k=>{if(k==='tipi'){if(typeof views==='undefined'||!views.tavolitipi)return;const r=row(PGICO.m('🪑'),(typeof TT!=='undefined'&&TT.t&&TT.t('gest'))||T.tipi,(typeof TT!=='undefined'&&TT.attivo?TT.attivo().map(x=>x.nome).join(', '):'')||'');r.dataset.cfs='tipi';
    actRow(r,()=>{window._ttFrom='config';go('tavolitipi')});box.append(r);return}

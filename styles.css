@@ -1146,7 +1146,7 @@ details.acc>summary{min-height:44px}
 /* v41.25.0 — nessuna modifica grafica: configurazione unica (config.js); il pin segue la versione */
 
 /* v41.26.0 — icone duotone in tutta l'app: nuove tinte (una per significato) e dimensioni nei punti più comuni */
-:root{--ic-avviso:#c27a0a;--ic-neutro:#556b8f;--ic-oro:#a86e00;--ic-argento:#6e7b8c;--ic-bronzo:#9a5b2a}
+:root{--ic-avviso:#c27a0a;--ic-neutro:#556b8f;--ic-oro:#c9a116;--ic-argento:#5c6b7c;--ic-bronzo:#c05621}
 .ico-avviso{--ic:var(--ic-avviso)}
 .ico-neutro{--ic:var(--ic-neutro)}
 .ico-oro{--ic:var(--ic-oro)}
@@ -1158,3 +1158,13 @@ button .ico,.toast .ico,.mdl .ico,summary .ico,label .ico,h1 .ico,h3 .ico,h4 .ic
 .toast .ico{width:1.2em;height:1.2em;vertical-align:-.25em;color:currentColor}
 .toast .icf{opacity:.35}
 .ico-solo{margin-right:0!important}
+
+/* v41.26.1 — podio: medaglie con 1/2/3, colori più marcati, primo più grande */
+.clp .md{display:flex;align-items:center;justify-content:center;line-height:0}
+.clp .md .ico{width:32px;height:32px;margin:0;display:block}
+.clp.p1 .md .ico{width:44px;height:44px}
+.clp.p1{padding-top:10px;border-color:var(--ic-oro);background:color-mix(in srgb,var(--ic-oro) 18%,var(--c));transform:translateY(-6px)}
+.clp.p2{border-color:var(--ic-argento);background:color-mix(in srgb,var(--ic-argento) 16%,var(--c))}
+.clp.p3{border-color:var(--ic-bronzo);background:color-mix(in srgb,var(--ic-bronzo) 16%,var(--c))}
+.clp .md .icf{opacity:.38}
+.clln .ic .ico,.clp .md .ico,.roi .ico{flex:none}

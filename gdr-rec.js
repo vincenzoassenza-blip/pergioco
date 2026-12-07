@@ -7,7 +7,7 @@ const GDRB_REC_DEF=Object.freeze({
   master:{icona:'🎭',nome:'Master più attivo'},
   campagne:{icona:'📕',nome:'Campagne concluse'},
   mese:{icona:'📅',nome:'Più sessioni in un mese'},
-  oneshot:{icona:'⚡',nome:'Più one-shot'}
+  oneshot:{icona:'💬',nome:'Più one-shot'}
 });
 const GDRB_MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const GDRB_BADGE_DEF=Object.freeze([
@@ -65,7 +65,7 @@ const GDRB={
   visible(){return !!(this.v&&this.v.attivo)&&this.tipoGdrAttivo()},
   async ensure(){if(typeof TT!=='undefined'&&TT.load&&!TT.loaded)try{await TT.load()}catch(e){}if(!this.loaded)try{await this.load()}catch(e){}return this.v},
   recNome(k){return(this.v&&this.v.rec&&this.v.rec[k]&&this.v.rec[k].nome)||GDRB_REC_DEF[k].nome},
-  recIcon(k){return GDRB_REC_DEF[k].icona},
+  recIcon(k){return PGICO.m(GDRB_REC_DEF[k].icona)},
   badgeConf(id){const d=GDRB_BADGE_DEF.find(x=>x[0]===id);const b=this.v&&this.v.badge&&this.v.badge[id];
     return{id,icon:d[1],nome:(b&&b.nome)||d[2],desc:(b&&b.desc)||d[3],campo:d[4],soglia:(b&&b.soglia)||d[5]}},
   sistemaId(p){return p&&(p.bggRpgId||p.bgg_rpg_id||(p.gdr&&(p.gdr.bggRpgId||p.gdr.bgg_rpg_id)))||null},
@@ -120,7 +120,7 @@ const GDRB={
     const groups=[['Sessioni',['gs1','gs5','gs10','gs25']],['Ore',['gh3','gh10','gh30']],['Sistemi',['gy3','gy8']],['Master socio',['gm1','gm5','gm15']],['Campagne e one-shot',['gc1','gc3','go5']],['Altri',['gmo4','gpg5']]];
     const badges=groups.map(([g,ids])=>`<p class="kw cftg">${ex(g)}</p>`+ids.map(id=>{const d=GDRB_BADGE_DEF.find(x=>x[0]===id),b=v.badge[id],max=d[6];
       return`<div class="gdrb"><label for="gb-${id}-n">${ex(d[1]+' '+d[2])}</label><input id="gb-${id}-n" maxlength="40" value="${ex(b.nome)}"><label for="gb-${id}-d">Descrizione</label><input id="gb-${id}-d" maxlength="120" value="${ex(b.desc)}"><label for="gb-${id}-s">Soglia</label><input id="gb-${id}-s" type="number" min="1" max="${max}" step="1" value="${ex(b.soglia)}"></div>`}).join('')).join('');
-    return`<div class="card" id="cfgdr"><h3>🐉 Record e badge GDR</h3>
+    return`<div class="card" id="cfgdr"><h3>${PGICO.i('🐉')} Record e badge GDR</h3>
 <p class="muted sm">ⓘ Spento = nascosto a tutti. Resta comunque nascosto se il tipo GDR non è attivo. I dati delle sessioni non si cancellano.</p>
 <label class="cfsw"><input type="checkbox" id="cm-gdrrec"${v.attivo?' checked':''}><span class="kw">Record e badge GDR</span></label>
 <div class="cfmf gdrfg" id="cmf-gdrrec"${v.attivo?'':' hidden'}>
@@ -146,7 +146,7 @@ ${badges}
   mount(V,plays,members){const old=V.querySelector('#gdrrec');if(old)old.remove();if(!this.visible())return;
     const recs=this.records(plays,members),empty=!this.gdrPlays(plays).length;
     const box=document.createElement('div');box.id='gdrrec';box.className='clrec gdrrec';
-    const tit=document.createElement('h3');tit.className='rsec';tit.textContent='🐉 Record GDR';box.append(tit);
+    const tit=document.createElement('h3');tit.className='rsec';PGICO.set(tit,PGICO.m('🐉 Record GDR'));box.append(tit);
     if(empty){const p=document.createElement('p');p.className='muted gdrvuoto';p.textContent='Ancora nessuna sessione GDR.';box.append(p)}
     const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
     GDRB_REC.forEach(k=>{

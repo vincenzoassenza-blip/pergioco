@@ -67,7 +67,7 @@ const TT={
     if(typ.kind==='gdr'||rpg){
       const u=this.thumbUrl(rpg);
       if(u)return`<div class="gcov" aria-hidden="true"><img src="${esc(u)}" alt="" loading="lazy" decoding="async" width="48" height="48" referrerpolicy="no-referrer"></div>`;
-      return'<div class="gcov" aria-hidden="true">🐉</div>';
+      return'<div class="gcov" aria-hidden="true">'+PGICO.i('🐉')+'</div>';
     }
     return`<div class="gcov" aria-hidden="true">${esc(typ.icona||(typ.kind==='war'?'⚔️':'🎲'))}</div>`;
   },

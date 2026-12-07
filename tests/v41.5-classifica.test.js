@@ -25,7 +25,16 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const W
   chk(await q(async()=>{document.querySelector('.clmore').click();await new Promise(r=>setTimeout(r,50));const s=document.querySelector('.clsub');const t=[...s.querySelectorAll('small')].map(x=>x.textContent);const ok=t.includes('Pioniere')&&!t.some(x=>x.length>30)&&document.querySelector('.clmore').textContent.includes('▾');document.querySelector('.clmore').click();return ok}),R('Altri record si apre ▾ con etichette brevi'));
   chk(await q(()=>{const r=document.querySelector('.clrec .clrow');r.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));const o=!!document.querySelector('.clrec .cldet');document.querySelector('.clrec .clrow').click();return o}),R('righe apribili da tastiera'));
   // 5 icone
-  chk(await q(async()=>{document.querySelector('.clmore').click();await new Promise(r=>setTimeout(r,50));const i=[...document.querySelectorAll('.clrec:not(#gdrrec) .clrow:not(.clmore) .ic')].map(x=>{const u=x.querySelector('use');return u?u.getAttribute('href'):x.textContent});document.querySelector('.clmore').click();return i.length>8&&new Set(i).size===i.length}),R('icone tutte diverse'));
+  chk(await q(()=>{const c=[...document.querySelectorAll('.clp')];return c[0]&&c[0].querySelector('use[href="#i-medaglia2-s"]')&&c[1].querySelector('use[href="#i-medaglia1-s"]')&&c[2].querySelector('use[href="#i-medaglia3-s"]')&&c[1].querySelector('.ico').getBoundingClientRect().height>c[0].querySelector('.ico').getBoundingClientRect().height}),R('podio: medaglie 2/1/3 con numero, prima più grande'));
+  {const r=await q(async()=>{const m=document.querySelector('.clmore');if(m)m.click();await new Promise(t=>setTimeout(t,50));
+    const rows=[...document.querySelectorAll('.clrec .clrow:not(.clmore)')];
+    const i=rows.map(r=>{const u=r.querySelector('.ic use[href$="-s"]');return u?u.getAttribute('href'):''});
+    const labs=rows.map(r=>((r.querySelector('small')||r.querySelector('b')||r).textContent||'').trim());
+    const map={};i.forEach((h,k)=>{if(!h)return;(map[h]=map[h]||[]).push(labs[k]||String(k))});
+    const dup=Object.entries(map).filter(([,l])=>new Set(l).size>1||(l.length>1&&new Set(l).size===1&&!/^Statistiche/.test(l[0])));
+    // stessa etichetta ripetuta (lista) è ammessa; etichette diverse con la stessa icona no
+    const bad=Object.entries(map).filter(([,l])=>new Set(l).size>1);
+    if(m)m.click();return{n:i.filter(Boolean).length,bad};});chk(r.n>=8&&r.bad.length===0,R('icone tutte diverse tra record e Record GDR')+' '+JSON.stringify(r.bad)+' n='+r.n);}
   // sezioni + escaping
   chk(await q(()=>document.querySelector('#rgames>summary b').textContent.trim().startsWith('Statistiche per gioco')&&!!document.querySelector('#rgames>summary b use[href="#i-grafico-s"]')&&!!document.querySelector('#uxnums>summary b use[href="#i-edificio-s"]')&&document.getElementById('view').lastElementChild.id==='uxnums'),R('sezioni con icone, #uxnums in fondo'));
   chk(await q(async()=>{document.querySelector('.clmore').click();await new Promise(r=>setTimeout(r,50));const v=document.getElementById('view');const x=!v.querySelector('.clrec b b,.clrec img')&&v.querySelector('.clrec').textContent.includes('<b>Neri</b>');document.querySelector('.clmore').click();return x}),R('nomi con HTML mostrati come testo'));

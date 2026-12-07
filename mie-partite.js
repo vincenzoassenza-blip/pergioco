@@ -129,7 +129,7 @@ function renderDetails(box,p,gs,ms,meId,allAsc){
 function typeOptions(){
   const out=[{id:'all',nome:T.tutto}];
   if(typeof TT!=='undefined'&&TT.attivo){TT.attivo().forEach(x=>out.push({id:x.id,nome:((x.icona||'')+' '+x.nome).trim()}))}
-  else{out.push({id:'board',nome:'🎲 Gioco da tavolo'},{id:'gdr',nome:'🐉 GDR'})}
+  else{out.push({id:'board',nome:'🎲 Gioco da tavolo'},{id:'gdr',nome:PGICO.m('🐉 GDR')})}
   return out;
 }
 
@@ -170,7 +170,7 @@ async function draw(){
     const row=el('div','lr mprow');row.dataset.pid=p.id||'';
     const meP=(p.players||[]).find(x=>x.memberId===me.id)||{};
     const ic=el('span','ic',PGICO.m('🎲'));
-    if(typeof isGdrPlay==='function'&&isGdrPlay(p))ic.textContent='🐉';
+    if(typeof isGdrPlay==='function'&&isGdrPlay(p))ic.textContent=PGICO.m('🐉');
     else if(playTypeId(p)==='war'||playTypeId(p)==='warhammer')ic.textContent=PGICO.m('⚔️');
     row.append(ic);
     const t=el('span','t');const gid=(typeof TT!=='undefined'&&TT.label&&TT.label(p,gs||[]).id)||p.gameId;const gn=playName(gs,p);

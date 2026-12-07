@@ -19,18 +19,19 @@ const M={
 '🔍':['cerca','info'],'🔎':['cerca','info'],'🔒':['lucchetto','neutro'],'🗑':['cestino','esci'],'✏':['matita','profilo'],'✍':['matita','profilo'],'📝':['matita','profilo'],
 '➕':['piu','ok'],'✕':['chiudi','neutro'],'✖':['chiudi','neutro'],'❌':['chiudi','esci'],'✅':['check','ok'],'✔':['spunta','ok'],'✓':['spunta','ok'],
 '⭐':['stella','record'],'🌟':['stella','record'],'✨':['festa','record'],'🎉':['festa','festa'],'🏆':['coppa','record'],'🏅':['medaglia','record'],'🎖':['medaglia','record'],
-'🥇':['medaglia','oro'],'🥈':['medaglia','argento'],'🥉':['medaglia','bronzo'],
-'👥':['persone','community'],'🙋':['persone','community'],'🤝':['persone','community'],'👤':['utente','profilo'],'🧑':['utente','profilo'],'🧍':['utente','profilo'],
+'🥇':['medaglia1','oro'],'🥈':['medaglia2','argento'],'🥉':['medaglia3','bronzo'],
+'👥':['persone','community'],'🙋':['utente','profilo'],'🤝':['stretta','community'],'👤':['utente','profilo'],'🧑':['utente','profilo'],'🧍':['utente','profilo'],
 '📅':['agenda','agenda'],'📆':['agenda','agenda'],'🕒':['orologio','agenda'],'🕑':['orologio','agenda'],'⏰':['orologio','agenda'],'⏳':['orologio','agenda'],'⏱':['cronometro','agenda'],
 '📍':['luogo','agenda'],'📌':['luogo','agenda'],'🛡':['scudo','gestione'],'⚙':['ingranaggio','gestione'],'🔧':['ingranaggio','gestione'],'🛠':['ingranaggio','gestione'],'🧰':['ingranaggio','gestione'],
-'📥':['scarica','profilo'],'⬇':['scarica','profilo'],'📤':['carica','profilo'],'📚':['libro','giochi'],'📖':['libro','giochi'],'📕':['libro','giochi'],'📜':['libro','giochi'],
+'📥':['scarica','profilo'],'⬇':['scarica','profilo'],'📤':['carica','profilo'],'📚':['libro','giochi'],'📖':['libro','giochi'],'📕':['libro-chiuso','giochi'],'📜':['pergamena','giochi'],
 '📊':['grafico','stasera'],'📈':['trend','stasera'],'❤':['cuore','esci'],'👍':['pollice','profilo'],'💡':['lampadina','record'],'🎁':['regalo','esci'],'🔑':['chiave','record'],
 '📸':['fotocamera','profilo'],'📄':['documento','neutro'],'📋':['documento','neutro'],'🧾':['documento','neutro'],'📎':['graffetta','neutro'],
 '⚖':['bilancia','stasera'],'⚔':['spade','esci'],'🎲':['dado','giochi'],'🧩':['puzzle','giochi'],'🪑':['sedia','agenda'],'🌙':['luna','stasera'],'🏁':['flag','flag'],
 '↩':['indietro','neutro'],'➡':['avanti','profilo'],'▶':['avanti','profilo'],'↗':['esterno','profilo'],'↔':['cambio','cambio'],'🔄':['ricarica','profilo'],'🔁':['ricarica','profilo'],'🔀':['ricarica','profilo'],
 '💾':['salva','neutro'],'🏷':['etichetta','giochi'],'🏠':['casa','agenda'],'⚡':['fulmine','record'],'🔥':['fiamma','agenda'],'🗳':['urna','stasera'],'🎟':['biglietto','agenda'],'💶':['euro','community'],
 '👁':['occhio','neutro'],'🎂':['torta','esci'],'📦':['pacco','agenda'],'🗄':['archivio','neutro'],'🌐':['globo','profilo'],'🏢':['edificio','neutro'],'🏛':['edificio','neutro'],'🖨':['stampante','neutro'],
-'✉':['busta','profilo'],'📣':['megafono','agenda'],'✂':['forbici','neutro'],'🎯':['bersaglio','esci'],'🧭':['bussola','giochi'],'🗺':['mappa','giochi'],'🗂':['cartella','neutro']
+'✉':['busta','profilo'],'📣':['megafono','agenda'],'✂':['forbici','neutro'],'🎯':['bersaglio','esci'],'🧭':['bussola','giochi'],'🗺':['mappa','giochi'],'🗂':['cartella','neutro'],
+'🐉':['drago','giochi'],'🎓':['laurea','record'],'🧪':['provetta','record'],'🎭':['maschera','record'],'🧞':['lampadina','record'],'🎪':['tendone','agenda'],'👑':['corona','record'],'🥊':['pugno','record'],'🗡':['spada','esci'],'💎':['gemma','record'],'💬':['bolla','record']
 };
 const norm=e=>String(e).replace(/\uFE0F/g,'');
 const KEYS=Object.keys(M).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
