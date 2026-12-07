@@ -6,8 +6,10 @@ Controlla lo stato vero del database, non i file di migrazione (quelli storici n
  • tutte le tabelle di public hanno RLS attiva e anon non ha privilegi sulle tabelle;
  • le funzioni che SCRIVONO e che gli utenti possono chiamare passano da require_privacy_ok (tranne quelle in elenco, motivate);
  • members_directory: esiste, anon no, authenticated sì.
-Uso: python3 scripts/db-test-sicurezza.py"""
-import json, os, sys, urllib.request, urllib.error
+Uso: python3 scripts/db-test-sicurezza.py                       (database di TEST, via API, sola lettura)
+     python3 scripts/db-test-sicurezza.py --db-url postgresql://… (un database LOCALE o di una nuova installazione, via psql;
+     anche con la variabile PERGIOCO_DB_URL). Con --db-url non si contatta mai il test né la produzione."""
+import json, os, subprocess, sys, urllib.request, urllib.error
 from pathlib import Path
 TEST='oosqsjbtlixufqscdwou'; PROD='egmrtcezrjyoynlhknpz'
 def tok():
@@ -17,7 +19,15 @@ def tok():
         t=p.read_text().strip() if p.is_file() else ''
     if not t: sys.exit('token mancante')
     return t
+DBURL=os.environ.get('PERGIOCO_DB_URL','')
+if '--db-url' in sys.argv: DBURL=sys.argv[sys.argv.index('--db-url')+1]
+def q_psql(sql):
+    assert PROD not in DBURL and TEST not in DBURL, 'questo controllo locale non si usa su test/produzione'
+    r=subprocess.run(['psql',DBURL,'-qAt','-v','ON_ERROR_STOP=1','-c',"select coalesce(jsonb_agg(t),'[]'::jsonb) from ("+sql+") t"],capture_output=True,text=True)
+    if r.returncode: sys.exit('errore psql: '+r.stderr.strip()[:300])
+    return json.loads(r.stdout.strip() or '[]')
 def q(sql):
+    if DBURL: return q_psql(sql)
     url=f'https://api.supabase.com/v1/projects/{TEST}/database/query'
     assert PROD not in url
     req=urllib.request.Request(url,data=json.dumps({'query':sql}).encode(),method='POST',headers={'Authorization':'Bearer '+tok(),'Content-Type':'application/json'})
@@ -53,4 +63,4 @@ r=rows("select has_function_privilege('anon','public.members_directory()','execu
 chk(r and r[0]['a'] is False and r[0]['u'] is True and r[0]['d'] is True,'members_directory: SECURITY DEFINER, anon no, authenticated sì')
 r=rows("select count(*) n from pg_policies where schemaname='public' and tablename='members' and policyname='members_read'")
 print('NOTA: la tabella members è ancora leggibile da tutti i soci (policy members_read) — da stringere in produzione dopo la dismissione della A' if r and int(r[0]['n'])>0 else 'members_read non più presente')
-print(f'db-sicurezza (TEST, sola lettura): {ok}/{n}');sys.exit(0 if ok==n else 1)
+print(f'db-sicurezza ({"database indicato con --db-url" if DBURL else "TEST, sola lettura"}): {ok}/{n}');sys.exit(0 if ok==n else 1)
