@@ -5,7 +5,7 @@ const T={titolo:'Le mie partite',tutto:'Tutto',periodo:'Periodo',tipo:'Tipo',
   altre:'Carica altre',indietro:'← Indietro',xp:'EXP',note:'Note',giocatori:'Giocatori',
   punteggio:'Punteggio',esito:'Esito',durata:'Durata',data:'Data',gioco:'Gioco',
   personaggio:'Personaggio',master:'Master',avventura:'Avventura',sessione:'Sessione',
-  tu:'tu',ospite:'Ospite',vittoria:'🏆 Vittoria',sconfitta:'Sconfitta',
+  tu:'tu',ospite:'Ospite',vittoria:PGICO.m('🏆 Vittoria'),sconfitta:'Sconfitta',
   mese:'Ultimo mese',mesi3:'Ultimi 3 mesi',anno:'Anno corrente',sfida:'Sfida'};
 const PAGE=20;
 const PERIODS=[['all',T.tutto],['1m',T.mese],['3m',T.mesi3],['y',T.anno]];
@@ -169,15 +169,15 @@ async function draw(){
   shown.forEach(p=>{
     const row=el('div','lr mprow');row.dataset.pid=p.id||'';
     const meP=(p.players||[]).find(x=>x.memberId===me.id)||{};
-    const ic=el('span','ic','🎲');
+    const ic=el('span','ic',PGICO.m('🎲'));
     if(typeof isGdrPlay==='function'&&isGdrPlay(p))ic.textContent='🐉';
-    else if(playTypeId(p)==='war'||playTypeId(p)==='warhammer')ic.textContent='⚔️';
+    else if(playTypeId(p)==='war'||playTypeId(p)==='warhammer')ic.textContent=PGICO.m('⚔️');
     row.append(ic);
     const t=el('span','t');const gid=(typeof TT!=='undefined'&&TT.label&&TT.label(p,gs||[]).id)||p.gameId;const gn=playName(gs,p);
     const gb=el('b');if(gid)gb.append(aGame(gid,gn));else gb.textContent=gn;t.append(gb);
     const chips=el('span','pfcs');
     const dlab=(typeof fmt==='function'?fmt(p.date):p.date);
-    const dc=el('span','pfc');dc.append(document.createTextNode('📅 '),aEve(p.date,dlab));chips.append(dc);
+    const dc=el('span','pfc');dc.append(document.createTextNode(PGICO.m('📅 ')),aEve(p.date,dlab));chips.append(dc);
     const es=esitoMine(p,meP);if(es)chips.append(el('span','pfc'+(es===T.vittoria?' g':''),es));
     const xp=playXp(p,me.id,allAsc);chips.append(el('span','pfc y','+'+xp.total+' EXP'));
     t.append(chips);row.append(t);
@@ -198,7 +198,7 @@ async function draw(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==='profilo'));
 }
 
-views.miepartite=async()=>{try{await draw()}catch(e){console.warn('mie-partite',e);const V=document.getElementById('view');if(V){V.replaceChildren();const c=el('div','card');c.append(el('h3',null,'⚠️ Errore nel caricamento'),el('p','muted',e&&e.message||String(e)));V.append(c)}}};
+views.miepartite=async()=>{try{await draw()}catch(e){console.warn('mie-partite',e);const V=document.getElementById('view');if(V){V.replaceChildren();const c=el('div','card');c.append(el('h3',null,PGICO.m('⚠️ Errore nel caricamento')),el('p','muted',e&&e.message||String(e)));V.append(c)}}};
 
 const _pf=views.profilo;
 views.profilo=async(...a)=>{await _pf(...a);try{const V=document.getElementById('view');if(V)mineLink(V)}catch(e){console.warn('mie-partite link',e)}};

@@ -17,11 +17,11 @@ const GDRC={
     try{const items=await GDRC.search(s);if(my!==seq)return;r.replaceChildren();if(!items.length){r.textContent='Nessun risultato su RPGGeek.';return}
      items.forEach(it=>{const b=document.createElement('button');b.type='button';b.className='s gdrhit';b.textContent=it.nome+(it.anno?` (${it.anno})`:'')+(it.tipo==='rpg'?' · sistema':'');
       b.onclick=()=>GDRC.add(it.bgg_id,gs,b);r.append(b)})}
-    catch(e){if(my===seq)r.textContent='⚠️ RPGGeek non raggiungibile, riprova.'}},400)}},
+    catch(e){if(my===seq)r.textContent=PGICO.m('⚠️ RPGGeek non raggiungibile, riprova.')}},400)}},
  async add(id,gs,btn){if(typeof adminMode==='function'&&!adminMode())return;
   if((gs||[]).some(g=>+g.bggId===+id))return toast('Già presente nella collezione');
   if(btn)btn.disabled=true;
   try{const row=GDRC.row(await GDRC.info(id));if(!row.name||!row.bggId)throw new Error('dati assenti');
    await DB.addGame(row);toast('🐉 GDR aggiunto: '+row.name);go('ludoteca')}
-  catch(e){if(btn)btn.disabled=false;toast('⚠️ '+(e.message||'GDR non aggiunto'))}}};
+  catch(e){if(btn)btn.disabled=false;toast(PGICO.m('⚠️ ')+(e.message||'GDR non aggiunto'))}}};
 window.GDRC=GDRC;

@@ -10,3 +10,6 @@ if(!process.env.SHOTS){
     Page.prototype.screenshot=fake;Locator.prototype.screenshot=fake;
   }catch(e){/* playwright non presente (test unitari): niente da fare */}
 }
+
+// v41.26: il codice dell'app usa PGICO (icone). Nei test che eseguono singole funzioni senza browser basta una versione che lascia il testo com'è.
+if(typeof globalThis.PGICO==='undefined')globalThis.PGICO={m:s=>String(s),i:e=>e,plain:s=>String(s),html:()=>'',has:()=>false};

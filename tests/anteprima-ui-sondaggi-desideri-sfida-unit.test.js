@@ -11,7 +11,7 @@ chk(/pergioco-sfida-bozza/.test(eq)&&/EQD\.put\(ed\)/.test(eq),'sfida: bozza sal
 chk(/TTL:2\*864e5/.test(eq)&&/SFID\(d\.sfidaId\)/.test(eq),'bozza valida 2 giorni e con id sfida controllato');
 chk(/p\.sfidaId===d\.sfidaId\)EQD\.clear\(\)/.test(eq),'bozza cancellata quando la partita della sfida è salvata');
 chk(/id="eqdgo"/.test(eq)&&/id="eqdno"/.test(eq),'Partita mostra Riprendi / Scarta');
-chk(/📅 Crea tavolo/.test(eq)&&/EQT\.book\(b\.dataset\.book,st\.ids\)/.test(eq),'Crea tavolo passa gioco e partecipanti');
+chk(/Crea tavolo/.test(eq)&&/EQT\.book\(b\.dataset\.book,st\.ids\)/.test(eq),'Crea tavolo passa gioco e partecipanti');
 chk(/window\._agPrefill=null/.test(tt),'prefill consumato una volta sola');
 chk(/players:\[\{memberId:h\}\]/.test(tt),'il creatore è sempre seduto');
 chk(/if\(pf&&staff&&t\.kind==='board'&&pfIds\.length\)/.test(tt),'solo lo staff siede direttamente gli altri partecipanti');

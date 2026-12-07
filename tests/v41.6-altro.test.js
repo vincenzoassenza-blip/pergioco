@@ -44,7 +44,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const W
   await p.click('[data-alt=partite]');await W(200);chk(await q(()=>document.getElementById('adm').hidden&&document.querySelector('[data-alt=partite] .ar').textContent==='▸'),'3: richiusura ▸');
   await q(()=>{window._g=null;const o=go;window.go=v=>{window._g=v};document.querySelector('[data-alb=acfg]').click();window.go=o});chk(await q(()=>window._g==='config'),'3: Configurazione raggiungibile');
   await q(()=>{window._g=null;const o=go;window.go=v=>{window._g=v};document.querySelector('[data-alb=ast]').click();window.go=o});chk(await q(()=>window._g==='stats'),'3: Statistiche associazione');
-  chk(await q(()=>new RegExp('^PerGioco · v'+APP_VERSION.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' · 📸 @').test(document.querySelector('.alfoot').textContent)),'7: «PerGioco · v{APP_VERSION} · 📸 @tag»');
+  chk(await q(()=>new RegExp('^PerGioco · v'+APP_VERSION.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' ·\\s+@').test(document.querySelector('.alfoot').textContent)),'7: «PerGioco · v{APP_VERSION} · 📸 @tag»');
   // moderatore: niente Configurazione, Partite, Moderatori, Strumenti
   await q(()=>{DB.remote.modCached=true;go('altro')});await W(1000);
   chk(await q(()=>{const t=[...document.querySelectorAll('#allist>.alr b')].map(b=>b.textContent);return !t.includes('Configurazione')&&!t.includes('Partite')&&!t.includes('Moderatori')&&t.includes('Soci')&&document.getElementById('alstr').hidden}),'mod: niente Configurazione / Strumenti');

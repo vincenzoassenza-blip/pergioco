@@ -1144,3 +1144,17 @@ details.acc>summary{min-height:44px}
 .igl .igx{display:inline-flex;align-items:center;min-height:44px}
 
 /* v41.25.0 — nessuna modifica grafica: configurazione unica (config.js); il pin segue la versione */
+
+/* v41.26.0 — icone duotone in tutta l'app: nuove tinte (una per significato) e dimensioni nei punti più comuni */
+:root{--ic-avviso:#c27a0a;--ic-neutro:#556b8f;--ic-oro:#a86e00;--ic-argento:#6e7b8c;--ic-bronzo:#9a5b2a}
+.ico-avviso{--ic:var(--ic-avviso)}
+.ico-neutro{--ic:var(--ic-neutro)}
+.ico-oro{--ic:var(--ic-oro)}
+.ico-argento{--ic:var(--ic-argento)}
+.ico-bronzo{--ic:var(--ic-bronzo)}
+.ico-evviva{--ic:var(--ic-record)}
+.ico-flag{--ic:var(--ic-community)}
+button .ico,.toast .ico,.mdl .ico,summary .ico,label .ico,h1 .ico,h3 .ico,h4 .ico,.chip .ico,.muted .ico,.pill .ico{margin-right:.3em}
+.toast .ico{width:1.2em;height:1.2em;vertical-align:-.25em;color:currentColor}
+.toast .icf{opacity:.35}
+.ico-solo{margin-right:0!important}

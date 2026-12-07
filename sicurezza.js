@@ -27,7 +27,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!isTxt(t)||t.type==='p
 document.addEventListener('paste',e=>{const t=e.target;if(!isTxt(t))return;const raw=(e.clipboardData||window.clipboardData).getData('text');if(raw==null)return;e.preventDefault();
  let c=txtNorm(raw,t.tagName==='TEXTAREA');if(t.type!=='password')c=t.tagName==='TEXTAREA'?c:c.trim();if(t.type==='password')c=raw.replace(BAD_CH,'');
  const max=txtMax(t),s=t.selectionStart??t.value.length,en=t.selectionEnd??s,room=max-(t.value.length-(en-s));
- if(c.length>room){c=txtCut(c,Math.max(0,room));toast(`✂️ Testo incollato troppo lungo: tenuti ${c.length} caratteri (massimo ${max}).`)}
+ if(c.length>room){c=txtCut(c,Math.max(0,room));toast(`${PGICO.m('✂️')} Testo incollato troppo lungo: tenuti ${c.length} caratteri (massimo ${max}).`)}
  try{t.setRangeText(c,s,en,'end')}catch(_){t.value=t.value.slice(0,s)+c+t.value.slice(en)}t.dispatchEvent(new Event('input',{bubbles:true}))},true);
 // controllo al salvataggio di un oggetto da inviare al DB
 function rowClean(table,row){const lim=COL_MAX[table]||{};const multi=['descrizione','note'];for(const k of Object.keys(row)){const v=row[k];if(typeof v!=='string')continue;
@@ -75,7 +75,7 @@ if(typeof EV!=='undefined'){const _s=EV.save;EV.save=e=>_s(rowClean('eventi',e))
 document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;if(t.classList.contains('evimg')){t.remove();return}if(t.classList.contains('avimg')){const p=t.parentElement,ini=p&&p.getAttribute('data-ini')||'',av=p&&p.getAttribute('data-av')||'';t.remove();if(p){p.classList.remove('avph');p.textContent=av||ini}}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.act==='reload')location.reload();else if(b.dataset.act.startsWith('go:'))go(b.dataset.act.slice(3))});
 // errori globali: messaggio invece della pagina bianca
-let _errAt=0;function appErr(m){if(Date.now()-_errAt<3000)return;_errAt=Date.now();try{const r=(typeof errSpiega==='function')?errSpiega(m,'APP'):{code:'E-APP-99'};toast(r.msg?`⚠️ ${r.msg} [${r.code}]`:`⚠️ Qualcosa non ha funzionato. Chiudi e riapri l'app; se succede ancora avvisa lo staff con il codice [${r.code}].`,true)}catch(_){}
- if(V&&!V.children.length)V.innerHTML='<div class="card"><h3>⚠️ Qualcosa è andato storto</h3><p class="muted">La pagina non si è caricata correttamente.</p><button class="p" data-act="reload">Ricarica</button></div>'}
+let _errAt=0;function appErr(m){if(Date.now()-_errAt<3000)return;_errAt=Date.now();try{const r=(typeof errSpiega==='function')?errSpiega(m,'APP'):{code:'E-APP-99'};toast(r.msg?`${PGICO.m('⚠️')} ${r.msg} [${r.code}]`:`${PGICO.m('⚠️')} Qualcosa non ha funzionato. Chiudi e riapri l'app; se succede ancora avvisa lo staff con il codice [${r.code}].`,true)}catch(_){}
+ if(V&&!V.children.length)V.innerHTML=('<div class="card"><h3>'+PGICO.i('⚠️')+' Qualcosa è andato storto</h3><p class="muted">La pagina non si è caricata correttamente.</p><button class="p" data-act="reload">Ricarica</button></div>')}
 addEventListener('error',e=>{if(e.target===window||e.error)appErr(e.message)});
 addEventListener('unhandledrejection',e=>appErr(e.reason&&e.reason.message||String(e.reason)));

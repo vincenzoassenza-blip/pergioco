@@ -69,7 +69,7 @@ function renderPlayDetail(box,p,opt){
     if(tn)lab+=' · '+tn;
     chip.append(x.memberId?aMember(x.memberId,lab):el('span',null,lab));
     if(!gdrPlay){
-      if(x.winner)chip.append(el('span',null,' 🏆'));
+      if(x.winner)chip.append(el('span',null,PGICO.m(' 🏆')));
       if(x.score!=null&&x.score!=='')chip.append(el('span','muted',' · '+String(x.score)));
     }else if(x.character)chip.append(el('span','muted',' · '+String(x.character)));
     names.append(chip);
@@ -118,7 +118,7 @@ views.partita=async function(){
   catch(e){
     console.warn('dettaglio-partita',e);
     if(typeof toastErr==='function')toastErr(e,'PARTITA','Non è stato possibile aprire la partita');
-    if(V){V.replaceChildren();const c=el('div','card');c.append(el('h3',null,'⚠️ Errore nel caricamento'),el('p','muted',(e&&e.message)||String(e)));if(typeof errStaffDettaglio==='function'){const d=errStaffDettaglio(e);if(d)c.append(el('p','muted',d))}V.append(c)}
+    if(V){V.replaceChildren();const c=el('div','card');c.append(el('h3',null,PGICO.m('⚠️ Errore nel caricamento')),el('p','muted',(e&&e.message)||String(e)));if(typeof errStaffDettaglio==='function'){const d=errStaffDettaglio(e);if(d)c.append(el('p','muted',d))}V.append(c)}
   }
 };
 

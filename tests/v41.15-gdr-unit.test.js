@@ -114,7 +114,7 @@ chk(pt&&pt.nome==='Dungeons & Dragons (5th Edition)'&&pt.tipo==='rpg','parser: x
 
 // rowsFromCsv (BGG invariato + GDR)
 function loadIBGG(){
-  const ctx={window:{},views:{},document:{createElement:()=>({append(){},setAttribute(){}})},TXT:undefined,TXT_DEF:undefined,adminMode:()=>true,isMod:()=>false,toast(){},go(){},DB:{games:async()=>[],remote:null},V:{replaceChildren(){},append(){},querySelector(){return null}},loadXLSX:undefined};
+  const ctx={PGICO:{m:s=>String(s),i:e=>e,el:()=>({}),html:()=>''},window:{},views:{},document:{createElement:()=>({append(){},setAttribute(){}})},TXT:undefined,TXT_DEF:undefined,adminMode:()=>true,isMod:()=>false,toast(){},go(){},DB:{games:async()=>[],remote:null},V:{replaceChildren(){},append(){},querySelector(){return null}},loadXLSX:undefined};
   vm.runInNewContext(imp+'\nthis.IBGG=window.IBGG;',ctx);
   return ctx.IBGG;
 }

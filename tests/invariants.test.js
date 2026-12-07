@@ -35,4 +35,17 @@ chk(!bad.length,'script di index con errori di sintassi: '+bad.join(' | '));
 const tst='oosqsjbtlixufqscdwou';
 const served=['index.html','sw.js','manifest.json',...local.map(s=>s.split('?')[0])].map(rd).join('\n');
 chk(!served.includes(tst),'nessun riferimento al database di TEST nel codice del repository');
+// v41.26 — Duotone ovunque: nessuna emoji NUOVA nell'interfaccia. Le emoji dell'UI vanno scritte con PGICO.m('…') (testo) o PGICO.i('…') (HTML).
+// Qui si contano le emoji con icona (PGICO.MAP) rimaste «nude» nel codice: devono restare entro la lista ammessa (avatar, set di badge/premi, giochi GDR/Antero,
+// icone scelte dall'admin, recap wrapped/ig, option/placeholder/value, commenti e logica di confronto). Per ammetterne una in più: aggiornare ALLOWED qui, con motivo.
+{const vmm=require('vm');const sb={console};sb.window=sb;sb.document={createElement(){return{}},addEventListener(){},documentElement:{},body:null};sb.MutationObserver=class{observe(){}};
+ vmm.createContext(sb);vmm.runInContext(rd('icone.js'),sb);const P=sb.PGICO;
+ if(!P||!P.MAP)chk(false,'PGICO.MAP disponibile per il controllo emoji');else{
+  const rx=new RegExp('('+Object.keys(P.MAP).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length).join('|')+')\\uFE0F?','gu');
+  const ALLOWED={"altro.js":1,"antero.js":22,"app.js":8,"brand.js":5,"classifica.js":5,"community.js":2,"config2.js":2,"coppa.js":5,"desideri.js":4,"desktop.js":1,"gdr-rec.js":14,"giochi-oggi.js":1,"giochi.js":3,"ig.js":1,"libri.js":1,"mie-partite.js":1,"partita.js":3,"profilo.js":8,"ricompense.js":1,"stats.js":1,"tavoli-tipi.js":7,"wrapped.js":25,"xp.js":1};
+  const skip=new Set(['icone.js','data.js','config.js']);const over=[];
+  for(const f of require('fs').readdirSync(ROOT).filter(f=>f.endsWith('.js')&&!skip.has(f))){
+    const s=rd(f).replace(/PGICO\.(?:m|i)\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g,'PGICO.x(');const m=s.match(rx);const c=m?m.length:0;
+    if(c>(ALLOWED[f]||0))over.push(f+': '+c+' > '+(ALLOWED[f]||0));}
+  chk(!over.length,'emoji UI nude oltre la lista ammessa (usa PGICO.m/PGICO.i): '+over.join(' | '));}}
 console.log(`invariants: ${ok}/${n}`);process.exit(ok===n?0:1);

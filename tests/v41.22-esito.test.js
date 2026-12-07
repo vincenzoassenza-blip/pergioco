@@ -19,7 +19,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
     const rows=[...document.querySelectorAll('#pl .prow')].map(r=>({
       hidden:!(r.querySelector('.ps'))||r.querySelector('.ps').hidden,
       win:!!r.querySelector('.ptres [data-w="1"].on'),
-      trophy: (r.querySelector('.pttr')||{}).textContent||''
+      trophy: (r.querySelector('.pttr svg')?'🏆':'')
     }));
     const w=document.getElementById('ptw');
     return {rows, warn:!w||w.hidden, scbox:!!document.querySelector('#pth2~.ptsec #scbox')};

@@ -31,7 +31,7 @@ chk(!/club|ludoteca/i.test(read('mie-partite.js')),'testi senza club/ludoteca');
 function _gdr(p){return !!(p&&(p.playKind==='gdr'||p.typeId==='gdr'))}
 function _board(p){return !!(p&&p.gameId&&p.playKind!=='gdr'&&p.typeId!=='gdr')}
 function _pf(){return Promise.resolve()}
-const sandbox={views:{profilo:_pf},console,isGdrPlay:_gdr,isBoardGamePlay:_board};
+const sandbox={PGICO:{m:s=>String(s),i:e=>e,el:()=>({}),html:()=>''},views:{profilo:_pf},console,isGdrPlay:_gdr,isBoardGamePlay:_board};
 sandbox.window=sandbox;
 sandbox.document={getElementById:()=>null};
 vm.runInNewContext(read('mie-partite.js'),sandbox);

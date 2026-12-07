@@ -14,7 +14,7 @@ chk(nomeVis(L[0],L,true)==='Giuseppe Russo'&&nomeVis(L[0],L,false)==='Giuseppe R
 chk(nomeC(null,L)==='?','socio mancante');
 chk(/nomeVis\(m,all,staff\)/.test(app),'Agenda usa nomeVis con staff=adminMode()');
 chk(/nomeVis\(m,all,typeof adminMode==='function'&&adminMode\(\)\)/.test(st),'«Ci sono» usa nomeVis');
-chk(/class="agit"><span class="agi">🏠<\/span> \$\{mLink\(t\.hostId,esc\(mn\(t\.hostId\)\)\)\}/.test(app),'nome di chi ospita con esc()');
+chk(/class="agit"><span class="agi">\$\{PGICO\.i\('🏠'\)\}<\/span> \$\{mLink\(t\.hostId,esc\(mn\(t\.hostId\)\)\)\}/.test(app),'nome di chi ospita con esc()');
 chk(/\.agact \.agbtn\{order:0;flex:1 0 100%/.test(css),'«Siediti» a tutta larghezza');
 chk(/\.agl2\{flex-wrap:wrap;white-space:normal;overflow:visible/.test(css),'riga info va a capo, non tagliata');
 chk(/\.agtit a\.gl\{display:block;padding:12px 0;margin:-12px 0\}/.test(css)&&/\.agl2 a\.pv\{display:inline-block;padding:12px 2px;margin:-12px -2px/.test(css),'titolo e nome ≥44 px');
@@ -55,6 +55,6 @@ chk(/button\.p \.ico,\.seg button\.on \.ico,\.stcib\.on \.ico\{color:#fff/.test(
 chk(!/tit:'🌙/.test(st)&&!/ci:'🙋/.test(st)&&/PGICO\.el\('i-luna'/.test(st)&&/PGICO\.el\('i-flag'/.test(st),'Stasera: niente emoji, icone dallo sprite');
 const bv=R('benvenuto.js'),pf=R('profilo.js');
 chk(!/👋 Rivedi/.test(bv)&&!/🪪 La mia tessera/.test(bv)&&/PGICO\.el\('i-tessera'/.test(bv)&&/PGICO\.el\('i-play'/.test(bv),'Profilo: tessera e benvenuto con icone, senza emoji');
-chk(/PGICO\.el\('i-check'/.test(pf)&&/PGICO\.el\('i-grafico'/.test(pf),'Profilo: spunta e statistiche con icone');
+chk(/#i-check-f/.test(pf)&&/PGICO\.el\('i-grafico'/.test(pf),'Profilo: spunta e statistiche con icone');
 chk(!/🔑 Cambia password/.test(app)&&/PGICO\.el\('i-chiave'/.test(app)&&/PGICO\.el\('i-matita'/.test(app),'Profilo: password e Modifica con icone');
 console.log(`v41.24-grafica: ${ok}/${n} ok`);process.exit(ok===n?0:1)

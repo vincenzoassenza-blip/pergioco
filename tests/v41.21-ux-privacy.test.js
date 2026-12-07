@@ -24,7 +24,7 @@ chk(/Livello \$\{r\.level\}/.test(xp)&&/esperienza/.test(xp),'XP e livello spieg
 chk(/id="pth" hidden/.test(app),'titolo Pannello admin nascosto di default');
 chk(/ospiti compresi/.test(app)&&!/ospiti inclusi/.test(app),'frase Agenda con singolare\/plurale e ospiti compresi');
 chk(/Nessun tavolo stasera: apri tu il primo/.test(app)&&/class="p agnew"/.test(app),'Agenda vuota con pulsante');
-chk(/na\?'<div class="pgempty"><p>🔎 Nessun gioco corrisponde ai filtri/.test(gio)&&/Nessun gioco in elenco/.test(gio),'Giochi: messaggio filtri solo se i filtri ci sono');
+chk(/na\?\('<div class="pgempty"><p>'\+PGICO\.i\('🔎'\)\+' Nessun gioco corrisponde ai filtri/.test(gio)&&/Nessun gioco in elenco/.test(gio),'Giochi: messaggio filtri solo se i filtri ci sono');
 chk(/Soci più attivi/.test(app)&&/attiviHtml/.test(app),'Community: soci più attivi senza ricerca');
 chk(/--m:#4a5263/.test(css)&&/button\.s\{background:#d4dcec/.test(css),'contrasto pulsanti e grigio più scuro');
 chk(/overflow-wrap:anywhere/.test(css)&&/\.roh\{font-weight:700;white-space:normal/.test(css),'nomi lunghi nei Record vanno a capo');

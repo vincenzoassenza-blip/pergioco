@@ -10,11 +10,11 @@ const UX={
  // converte titolo h3.rsec + contenuto in un blocco richiudibile
  wrapSections(root){root.querySelectorAll('h3.rsec').forEach((h,i)=>{const d=document.createElement('details');d.className='card acc';d.open=i===0;const sm=document.createElement('summary');sm.innerHTML=`<b>${h.innerHTML}</b>`;d.append(sm);let n=h.nextElementSibling;while(n&&!n.matches('h3.rsec,details,h2')){const x=n.nextElementSibling;d.append(n);n=x}h.replaceWith(d)})},
  // v40.1 — Record: anche Classifica XP (e sezioni aggiunte dopo) diventano blocchi richiudibili
- recFix(V){const x=V.querySelector('.xptop');if(x&&!x.closest('details')){const d=document.createElement('details');d.className='card acc accx';d.dataset.acc='Classifica XP';d.open=true;const sm=document.createElement('summary');sm.innerHTML='<b>⚡ Classifica XP</b>';x.replaceWith(d);d.append(sm,x)}if(V.querySelector('h3.rsec'))this.wrapSections(V);this.recNums(V);this.accApply(V)},
+ recFix(V){const x=V.querySelector('.xptop');if(x&&!x.closest('details')){const d=document.createElement('details');d.className='card acc accx';d.dataset.acc='Classifica XP';d.open=true;const sm=document.createElement('summary');sm.innerHTML=('<b>'+PGICO.i('⚡')+' Classifica XP</b>');x.replaceWith(d);d.append(sm,x)}if(V.querySelector('h3.rsec'))this.wrapSections(V);this.recNums(V);this.accApply(V)},
  // v40.3 — numeri (Partite/Soci/Ospiti) e accesso alle statistiche staff in un blocco chiuso in fondo
  recNums(V){const o=V.querySelector('#uxnums');if(o){if(V.lastElementChild!==o)V.append(o);return}const r=[...V.children].find(e=>e.matches('.row')&&/Partite/.test(e.textContent));const bt=V.querySelector('[data-act="go:stats"]');if(!r&&!bt)return;
   const d=document.createElement('details');d.id='uxnums';d.className='card acc';d.dataset.acc=bt?'Statistiche associazione admin':'Numeri associazione';d.open=false;const sm=document.createElement('summary');
-  sm.innerHTML=bt&&adminMode()?'<b>📊 Statistiche associazione (admin)</b>':'<b>📊 Numeri dell\'associazione</b>';d.append(sm);if(r)d.append(r);if(bt){if(adminMode()){bt.textContent='Apri statistiche associazione';d.append(bt)}else bt.remove()}V.append(d)},
+  sm.innerHTML=bt&&adminMode()?('<b>'+PGICO.i('📊')+' Statistiche associazione (admin)</b>'):('<b>'+PGICO.i('📊')+' Numeri dell\'associazione</b>');d.append(sm);if(r)d.append(r);if(bt){if(adminMode()){bt.textContent='Apri statistiche associazione';d.append(bt)}else bt.remove()}V.append(d)},
  // 8 — liste lunghe: mostra un pezzo alla volta mentre scorri
  chunk(box,size=40){if(!box)return;const it=[...box.children].filter(x=>!x.classList.contains('uxmore')&&!x.classList.contains('uxcons'));if(it.length<=size)return;let shown=size;it.forEach((x,i)=>{if(i>=size)x.hidden=true});
   const s=document.createElement('div');s.className='uxmore muted';s.textContent='Carico altri…';box.append(s);
@@ -48,7 +48,7 @@ _uxWrap('nuova',async ed=>{const card=V.querySelector('.card');const save=$('#sa
  save.addEventListener('click',()=>{if(!isoOk($('#d').value)||($('#du')&&$('#du').classList.contains('bad')))d.open=true},true);
  // sotto: i tavoli in Agenda di oggi
  const ts=(await DB.allTables()).filter(t=>t.date===romeEveningDate()&&t.status==='open');if(!ts.length||ed&&ed.id)return;const gs=await DB.games();
- const box=document.createElement('div');box.className='card uxtoday';box.innerHTML=`<b>📅 In Agenda oggi</b>${ts.slice(0,5).map(t=>{const lab=(typeof TT!=='undefined'&&TT.label)?TT.label(t,gs):{id:t.gameId,name:(gs.find(x=>x.id===t.gameId)||{}).name||'?'},n=(t.players||[]).length,lib=Math.max(0,(+t.seats||0)-n);return`<div class="rec"><span>${lab.id?gLink(lab.id,lab.name):esc(lab.name)}${t.time?' <span class="muted">· '+esc(t.time)+'</span>':''}</span>${lib?`<span class="evb st">${lib} post${lib==1?'o':'i'} liber${lib==1?'o':'i'}</span>`:'<span class="evb off">Pieno</span>'}</div>`}).join('')}<button type="button" class="s" id="uxag" style="width:100%;margin-top:6px">Vai all'Agenda</button>`;
+ const box=document.createElement('div');box.className='card uxtoday';box.innerHTML=`<b>${PGICO.i('📅')} In Agenda oggi</b>${ts.slice(0,5).map(t=>{const lab=(typeof TT!=='undefined'&&TT.label)?TT.label(t,gs):{id:t.gameId,name:(gs.find(x=>x.id===t.gameId)||{}).name||'?'},n=(t.players||[]).length,lib=Math.max(0,(+t.seats||0)-n);return`<div class="rec"><span>${lab.id?gLink(lab.id,lab.name):esc(lab.name)}${t.time?' <span class="muted">· '+esc(t.time)+'</span>':''}</span>${lib?`<span class="evb st">${lib} post${lib==1?'o':'i'} liber${lib==1?'o':'i'}</span>`:'<span class="evb off">Pieno</span>'}</div>`}).join('')}<button type="button" class="s" id="uxag" style="width:100%;margin-top:6px">Vai all'Agenda</button>`;
  card.after(box);$('#uxag').onclick=()=>{const d=romeEveningDate();if(typeof openEvening==='function')openEvening(d);else{window._ser={...(window._ser||{}),date:d};go('serata')}}});
 
 // 1 — Agenda: la riga dei giorni ora è nella vista stessa (v40.6)
@@ -61,7 +61,7 @@ UX.gA1=()=>{const n=$('#n');if(!n||V.querySelector('#uxfil'))return;const so=$('
  // Ordina esce dai filtri: piccolo selettore accanto al conteggio
  if(so){const f=$('#gcnt').parentNode,w=document.createElement('label');w.className='uxsort';w.htmlFor='so';w.append('Ordina: ');f.insertBefore(w,$('#gcnt').nextSibling);w.append(so);soRow.remove();$('#gcnt').after(document.createTextNode(''))}
  const clr=$('#gclr');if(clr){clr.classList.add('uxclr');d.append(clr)}
- const ids=['#n','#t','#c','#k','#m','#a'];const cnt=()=>{const k=ids.filter(x=>$(x)&&$(x).value).length+($('#x')&&$('#x').checked?1:0);sm.innerHTML=`⚙️ Filtri${k?` <span class="uxbadge" aria-label="${k} attivi">${k}</span>`:''}`;ids.forEach(x=>$(x)&&$(x).classList.toggle('uxon',!!$(x).value))};cnt();
+ const ids=['#n','#t','#c','#k','#m','#a'];const cnt=()=>{const k=ids.filter(x=>$(x)&&$(x).value).length+($('#x')&&$('#x').checked?1:0);sm.innerHTML=`${PGICO.m('⚙️')} Filtri${k?` <span class="uxbadge" aria-label="${k} attivi">${k}</span>`:''}`;ids.forEach(x=>$(x)&&$(x).classList.toggle('uxon',!!$(x).value))};cnt();
  [...ids,'#x'].forEach(s=>$(s)&&$(s).addEventListener('change',cnt));if(clr)clr.addEventListener('click',()=>setTimeout(cnt,0));
  const gl=$('#gl');const ch=()=>UX.chunk(gl);ch();new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(y=>y.classList&&!y.classList.contains('uxmore')&&!y.classList.contains('uxcons'))))ch()}).observe(gl,{childList:true})};
 
@@ -75,14 +75,14 @@ UX.gA2=()=>{const d=$('#uxfil'),q=$('#q'),gl=$('#gl');if(!d||!q||!gl||V.querySel
  new MutationObserver(syncB).observe(sm,{childList:true,subtree:true});d.addEventListener('toggle',syncB);fb.onclick=()=>{d.open=!d.open;syncB()};
  // titolo collezione + Ordina, fuori dalla card, subito sopra la lista
  const cnt=$('#gcnt'),srt=V.querySelector('.uxsort'),foot=cnt&&cnt.parentNode;const hd=document.createElement('div');hd.className='uxcolh';
- hd.innerHTML='<h3>📚 La nostra collezione <span class="muted">·</span> <span id="uxn"></span></h3>';if(srt)hd.append(srt);gl.before(hd);
+ hd.innerHTML=('<h3>'+PGICO.i('📚')+' La nostra collezione <span class="muted">·</span> <span id="uxn"></span></h3>');if(srt)hd.append(srt);gl.before(hd);
  const num=()=>{$('#uxn').textContent=cnt?cnt.textContent:''};if(cnt){num();new MutationObserver(num).observe(cnt,{childList:true,characterData:true,subtree:true})}const gf=cnt&&cnt.closest('.gfoot');if(gf)gf.hidden=true;else if(cnt)cnt.hidden=true;
  // altri blocchi che stavano sopra la ricerca
  const cta=V.querySelector('.cwz-cta');if(cta)cta.remove();const ig=V.querySelector('.igcard');if(ig)gl.after(ig);
  // copertine + consigliere dopo i primi 4 giochi
  const deco=()=>{
   if(!gl.querySelector('#uxcons')){const its=gl.querySelectorAll('.gitem');if(its.length){const k=document.createElement('div');k.id='uxcons';k.className='eqc uxcons';k.setAttribute('role','button');k.tabIndex=0;k.setAttribute('aria-label','Non sai cosa scegliere? Consigliami un gioco');
-   k.innerHTML='<span class="eqi" aria-hidden="true">✨</span><span class="eqt"><b>Non sai cosa scegliere?</b><small>Poche domande e ti proponiamo 3 giochi</small></span><span class="eqgo" aria-hidden="true">Consigliami ›</span>';
+   k.innerHTML=('<span class="eqi" aria-hidden="true">'+PGICO.i('✨')+'</span><span class="eqt"><b>Non sai cosa scegliere?</b><small>Poche domande e ti proponiamo 3 giochi</small></span><span class="eqgo" aria-hidden="true">Consigliami ›</span>');
    k.onclick=()=>cChoose();k.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cChoose()}};(its[3]||its[its.length-1]).after(k)}}};
  deco();new MutationObserver(()=>deco()).observe(gl,{childList:true})};
 

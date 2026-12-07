@@ -111,10 +111,10 @@ const RC={
   await this.load();const ms=await DB.members();
   if(id)return this.sheet(this.cat(id)||{id:'',nome:'',titolo:'',icona:'',colore:'',cornice:'',sfondo:'',avatar:[],visibile:true,modo:'manuale',modo_param:{},priorita:50},ms,!this.cat(id));
   const cnt=rid=>this.data.assegnate.filter(a=>a.ricompensa_id===rid).length;
-  V.innerHTML=`<div class="hrow"><h2>🏅 Ricompense</h2><button class="s" id="rcbk">← Indietro</button></div>
+  V.innerHTML=`<div class="hrow"><h2>${PGICO.i('🏅')} Ricompense</h2><button class="s" id="rcbk">← Indietro</button></div>
    <p class="muted">Titolo, colore, icona, cornice, sfondo e avatar a tema. Gli effetti di tipo diverso si sommano; per i doppioni il socio sceglie dal profilo.</p>
-   <div id="rcl">${this.data.catalogo.map(r=>`<div class="rec rcr" data-id="${esc(r.id)}"><span>${r.icona&&this.icoSrc(r.icona)?`<img class="rcico" src="${this.icoSrc(r.icona)}" alt="" width="20" height="20">`:''}<b>${esc(r.nome)}</b>${this.soloAdmin(r.id)?' <span class="rclck" title="Solo gli admin possono modificare o assegnare questa ricompensa">🔒</span>':''}${r.titolo&&r.titolo!==r.nome?` <span class="muted">· ${esc(r.titolo)}</span>`:''}<br><span class="muted">${cnt(r.id)} ${cnt(r.id)===1?'socio':'soci'} · ${r.visibile?'visibile':'nascosta'} · ${r.modo==='tessera_entro'?'automatica (tessera)':'manuale'}${this.soloAdmin(r.id)?' · solo admin':''}</span></span><span class="chip">${esc(String(r.priorita))}</span></div>`).join('')||'<p class="muted">Nessuna ricompensa.</p>'}</div>
-   <button class="p" id="rcnew">➕ Nuova ricompensa</button>
+   <div id="rcl">${this.data.catalogo.map(r=>`<div class="rec rcr" data-id="${esc(r.id)}"><span>${r.icona&&this.icoSrc(r.icona)?`<img class="rcico" src="${this.icoSrc(r.icona)}" alt="" width="20" height="20">`:''}<b>${esc(r.nome)}</b>${this.soloAdmin(r.id)?(' <span class="rclck" title="Solo gli admin possono modificare o assegnare questa ricompensa">'+PGICO.i('🔒')+'</span>'):''}${r.titolo&&r.titolo!==r.nome?` <span class="muted">· ${esc(r.titolo)}</span>`:''}<br><span class="muted">${cnt(r.id)} ${cnt(r.id)===1?'socio':'soci'} · ${r.visibile?'visibile':'nascosta'} · ${r.modo==='tessera_entro'?'automatica (tessera)':'manuale'}${this.soloAdmin(r.id)?' · solo admin':''}</span></span><span class="chip">${esc(String(r.priorita))}</span></div>`).join('')||'<p class="muted">Nessuna ricompensa.</p>'}</div>
+   <button class="p" id="rcnew">${PGICO.i('➕')} Nuova ricompensa</button>
    <button class="s" id="rcsync" style="width:100%;margin-top:8px">Aggiorna le automatiche</button>`;
   $('#rcbk').onclick=()=>go('altro');
   $('#rcnew').onclick=()=>this.draw('__new__');
@@ -144,7 +144,7 @@ const RC={
   const locked=!this.canEdit(r);
   if(locked){
     const note=document.createElement('p');note.className='card acc-ban';note.id='rc-lock';
-    note.innerHTML='🔒 Solo gli admin possono modificare, assegnare o revocare «'+esc(r.nome||'questa ricompensa')+'».';
+    note.innerHTML=PGICO.m('🔒 Solo gli admin possono modificare, assegnare o revocare «')+esc(r.nome||'questa ricompensa')+'».';
     const form=V.querySelector('.rcsheet');if(form)form.before(note);
     V.querySelectorAll('.rcsheet input,.rcsheet select,.rcsheet textarea,.rcsheet button,.rcpick').forEach(el=>{el.disabled=true;el.setAttribute('aria-disabled','true')});
     const sv=document.getElementById('rcsv'),dl=document.getElementById('rcdel');
@@ -182,7 +182,7 @@ const RC={
    cb.onchange=async()=>{cb.disabled=true;try{await this.assegna(cb.dataset.am,r.id,cb.checked);toast(cb.checked?'Assegnata':'Rimossa')}catch(e){cb.checked=!cb.checked;toastErr(e,'SOCI')}finally{cb.disabled=false}}})},
  // riquadro nella scheda socio (Gestione)
  boxHtml(m){if(!m)return'';const ids=new Set(this.owned(m.id).map(r=>r.id));
-  return`<div class="rcbox"><b>Ricompense</b>${this.data.catalogo.map(r=>{const lock=this.soloAdmin(r.id)&&!this.isAdmin();return`<label class="rcaln${lock?' rclock':''}"><span class="rcalnm">${esc(r.nome)}${lock?' 🔒':''}</span><input type="checkbox" class="rcsw" data-rcass="${esc(r.id)}"${ids.has(r.id)?' checked':''}${lock?' disabled title="Solo gli admin possono assegnare o revocare questa ricompensa"':''} aria-label="${esc(r.nome)}"></label>`}).join('')||'<p class="muted">Nessuna ricompensa in catalogo.</p>'}</div>`},
+  return`<div class="rcbox"><b>Ricompense</b>${this.data.catalogo.map(r=>{const lock=this.soloAdmin(r.id)&&!this.isAdmin();return`<label class="rcaln${lock?' rclock':''}"><span class="rcalnm">${esc(r.nome)}${lock?(' '+PGICO.i('🔒')):''}</span><input type="checkbox" class="rcsw" data-rcass="${esc(r.id)}"${ids.has(r.id)?' checked':''}${lock?' disabled title="Solo gli admin possono assegnare o revocare questa ricompensa"':''} aria-label="${esc(r.nome)}"></label>`}).join('')||'<p class="muted">Nessuna ricompensa in catalogo.</p>'}</div>`},
  bindBox(root,m){if(!root||!m)return;root.querySelectorAll('[data-rcass]').forEach(cb=>{if(cb.disabled)return;cb.onchange=async()=>{cb.disabled=true;try{await this.assegna(m.id,cb.dataset.rcass,cb.checked);toast(cb.checked?'Ricompensa assegnata':'Ricompensa tolta')}catch(e){cb.checked=!cb.checked;toastErr(e,'SOCI')}finally{cb.disabled=false}}})},
  mountBox(root,m){if(!root||!m||root.querySelector('.rcbox'))return;const wrap=document.createElement('div');wrap.innerHTML=this.boxHtml(m);root.append(...wrap.childNodes);this.bindBox(root,m)},
  // selettore effetti nel profilo del socio

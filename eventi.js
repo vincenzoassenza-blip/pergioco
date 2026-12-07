@@ -20,10 +20,10 @@ function fromInput(v){if(!v||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v))return nu
  const w=new Date(g).toLocaleString('sv-SE',{timeZone:TZ}).replace(' ','T')+'Z';return new Date(g-(Date.parse(w)-g)).toISOString()}
 const euro=n=>n==null||n===''?'':'€ '+Number(n).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
 const hasQuota=e=>(+e.quota||0)>0||(+e.caparra||0)>0;
-const ST={confermata:['ok','✅ Confermata'],in_attesa_conferma:['pend','⏳ In attesa di conferma caparra'],attesa:['wait','🕒 Lista d\'attesa'],annullata:['off','Annullata'],rifiutata:['off','Annullata dallo staff']};
+const ST={confermata:['ok',PGICO.m('✅ Confermata')],in_attesa_conferma:['pend',PGICO.m('⏳ In attesa di conferma caparra')],attesa:['wait',PGICO.m('🕒 Lista d\'attesa')],annullata:['off','Annullata'],rifiutata:['off','Annullata dallo staff']};
 const stBadge=s=>ST[s]?`<span class="evb ${ST[s][0]}">${ST[s][1]}</span>`:'';
 const ATTIVE=['confermata','in_attesa_conferma','attesa'];
-const evMsg=e=>{const a=errCtx().area;const r=errSpiega(e,a==='PREN'||a==='EVENTO'?a:'EVENTO');return `⚠️ ${r.msg} [${r.code}]`};
+const evMsg=e=>{const a=errCtx().area;const r=errSpiega(e,a==='PREN'||a==='EVENTO'?a:'EVENTO');return `${PGICO.m('⚠️')} ${r.msg} [${r.code}]`};
 const ico=(id,cls)=>typeof PGICO!=='undefined'?PGICO.html(id,cls):'';
 const segHtml=a=>`<div class="seg evseg"><button data-sv="serata" class="${a==='serata'?'on':''}">${ico('i-sedia','ico-sedia')} Tavoli</button><button data-sv="eventi" class="${a==='eventi'?'on':''}">${ico('i-festa','ico-festa')} Eventi</button></div>`;
 const bindSeg=()=>V.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('on'))go(b.dataset.sv)});
@@ -31,26 +31,26 @@ const navSerata=()=>document.querySelectorAll('nav button').forEach(b=>b.classLi
 function ics(e){const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');const x=s=>String(s||'').replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n');
  const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//'+CFG.nome.replace(/[^\w .-]/g,'')+'//IT','BEGIN:VEVENT','UID:'+e.id+'@'+CFG.slug,'DTSTAMP:'+z(Date.now()),'DTSTART:'+z(e.inizio),'DTEND:'+z(new Date(e.inizio).getTime()+3*36e5),'SUMMARY:'+x(e.titolo),e.luogo?'LOCATION:'+x(e.luogo):'',e.descrizione?'DESCRIPTION:'+x(e.descrizione):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download=(e.titolo||'evento').replace(/[^\w-]+/g,'_')+'.ics';document.body.append(a);a.click();a.remove()}
-const evCosto=e=>hasQuota(e)?'💶 '+[e.quota?euro(e.quota):'',e.caparra?'caparra '+euro(e.caparra):''].filter(Boolean).join(' · '):'Gratuito';
+const evCosto=e=>hasQuota(e)?PGICO.m('💶 ')+[e.quota?euro(e.quota):'',e.caparra?'caparra '+euro(e.caparra):''].filter(Boolean).join(' · '):'Gratuito';
 const card=(e,p,i)=>{const fut=new Date(e.inizio)>new Date(),chiuso=new Date(e.chiusura)<new Date(),lib=i?Math.max(0,e.posti-i.occupati):null;const u=safeUrl(e.immagine);
- const st=e.annullato?'<span class="agst">Annullato</span>':!fut?`<span class="agst">✔ ${i?i.presenti:0} presenti</span>`:chiuso?'<span class="agst">Prenotazioni chiuse</span>':lib===null?'':lib>0?`<span class="agst free">${lib} ${lib===1?'posto libero':'posti liberi'}</span>`:`<span class="agst">Pieno${i&&i.attesa?' · '+i.attesa+' in attesa':''}</span>`;
- return`<div class="card evc agt${e.annullato?' evx':''}" data-ev="${esc(e.id)}" role="button" tabindex="0"><div class="agrow"><div class="gcov">${u?`<img src="${esc(u)}" alt="" loading="lazy" width="48" height="48" referrerpolicy="no-referrer">`:(e.torneo?'🏆':'🎉')}</div><div class="agtx">
+ const st=e.annullato?'<span class="agst">Annullato</span>':!fut?`<span class="agst">${PGICO.i('✔')} ${i?i.presenti:0} presenti</span>`:chiuso?'<span class="agst">Prenotazioni chiuse</span>':lib===null?'':lib>0?`<span class="agst free">${lib} ${lib===1?'posto libero':'posti liberi'}</span>`:`<span class="agst">Pieno${i&&i.attesa?' · '+i.attesa+' in attesa':''}</span>`;
+ return`<div class="card evc agt${e.annullato?' evx':''}" data-ev="${esc(e.id)}" role="button" tabindex="0"><div class="agrow"><div class="gcov">${u?`<img src="${esc(u)}" alt="" loading="lazy" width="48" height="48" referrerpolicy="no-referrer">`:(e.torneo?(PGICO.i('🏆')):(PGICO.i('🎉')))}</div><div class="agtx">
  <div class="agl1"><b>${esc(e.titolo)}</b>${st}</div>
- <div class="agl2"><span class="agi">📅</span> ${esc(evData(e.inizio))}</div>
- ${e.luogo?`<div class="agl2"><span class="agi">📍</span> ${esc(e.luogo)}</div>`:''}
- <div class="agl3">${esc(evCosto(e))}${e.torneo?' · 🏆 Torneo':''}</div>
+ <div class="agl2"><span class="agi">${PGICO.i('📅')}</span> ${esc(evData(e.inizio))}</div>
+ ${e.luogo?`<div class="agl2"><span class="agi">${PGICO.i('📍')}</span> ${esc(e.luogo)}</div>`:''}
+ <div class="agl3">${esc(evCosto(e))}${e.torneo?(' · '+PGICO.i('🏆')+' Torneo'):''}</div>
  ${p?stBadge(p.stato):''}</div></div></div>`};
 async function eventi(){navSerata();
- if(!DB.remote||DB.status!=='online'){V.innerHTML=segHtml('eventi')+'<h2>🎉 Eventi</h2><div class="card"><p class="muted">Gli eventi richiedono la connessione al database. Riprova quando sei online.</p></div>';bindSeg();return}
+ if(!DB.remote||DB.status!=='online'){V.innerHTML=segHtml('eventi')+('<h2>'+PGICO.i('🎉')+' Eventi</h2><div class="card"><p class="muted">Gli eventi richiedono la connessione al database. Riprova quando sei online.</p></div>');bindSeg();return}
  const staff=adminMode(),arch=staff&&window._evArch;
- V.innerHTML=segHtml('eventi')+'<h2>🎉 Eventi</h2><p class="muted">Caricamento…</p>';bindSeg();
- let es,mine;try{[es,mine]=await Promise.all([EV.list(),EV.mine()])}catch(e){V.innerHTML=segHtml('eventi')+`<h2>🎉 Eventi</h2><p class="warn">${esc(evMsg(e))}</p>`;bindSeg();return}
+ V.innerHTML=segHtml('eventi')+('<h2>'+PGICO.i('🎉')+' Eventi</h2><p class="muted">Caricamento…</p>');bindSeg();
+ let es,mine;try{[es,mine]=await Promise.all([EV.list(),EV.mine()])}catch(e){V.innerHTML=segHtml('eventi')+`<h2>${PGICO.i('🎉')} Eventi</h2><p class="warn">${esc(evMsg(e))}</p>`;bindSeg();return}
  const now=Date.now(),past=e=>new Date(e.inizio).getTime()<now-12*36e5;
  let show=es.filter(e=>arch?past(e):!past(e));if(arch)show.reverse();
  const info={};await Promise.all(show.map(async e=>{try{info[e.id]=await EV.info(e.id)}catch(x){}}));
  const myP=id=>mine.find(p=>p.evento_id===id&&ATTIVE.includes(p.stato))||mine.filter(p=>p.evento_id===id).pop();
- V.innerHTML=segHtml('eventi')+`<div class="hrow"><h2>🎉 Eventi</h2>${staff?'<button class="p" id="evnew">➕ Nuovo</button>':''}</div>
- ${staff?`<div class="seg" style="margin-bottom:10px"><button data-ar="0" class="${arch?'':'on'}">Prossimi</button><button data-ar="1" class="${arch?'on':''}">🗄 Archivio (staff)</button></div>`:''}
+ V.innerHTML=segHtml('eventi')+`<div class="hrow"><h2>${PGICO.i('🎉')} Eventi</h2>${staff?('<button class="p" id="evnew">'+PGICO.i('➕')+' Nuovo</button>'):''}</div>
+ ${staff?`<div class="seg" style="margin-bottom:10px"><button data-ar="0" class="${arch?'':'on'}">Prossimi</button><button data-ar="1" class="${arch?'on':''}">${PGICO.i('🗄')} Archivio (staff)</button></div>`:''}
  ${show.map(e=>card(e,myP(e.id),info[e.id])).join('')||`<div class="card"><p class="muted">${arch?'Nessun evento passato.':'Nessun evento in programma. Torna a trovarci presto!'}</p></div>`}`;
  bindSeg();V.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{window._evArch=b.dataset.ar==='1';eventi()});
  if($('#evnew'))$('#evnew').onclick=()=>evForm({});
@@ -60,17 +60,17 @@ async function evDetail(e,p,i){if(e&&e.id){window._evid=e.id;const hk='eventi/'+
  i=i||await EV.info(e.id).catch(()=>null);const aperto=!e.annullato&&new Date(e.chiusura)>new Date(),attiva=p&&ATTIVE.includes(p.stato);
  const nomi=(i&&i.nomi||[]).map(n=>(n.member_id?mLink(n.member_id,esc(mn(n.member_id))+lv(n.member_id)):esc(mn(n.member_id)))+(n.ospite?' <span class="muted">+1 ospite</span>':''));
  const o=openPanel(`${safeUrl(e.immagine)?`<img class="evimg big" src="${esc(safeUrl(e.immagine))}" alt="" referrerpolicy="no-referrer">`:''}<h3>${esc(e.titolo)}</h3>
- <p>📅 <b>${evDay(e.inizio)?linkEvening(evDay(e.inizio),evData(e.inizio)):esc(evData(e.inizio))}</b>${e.luogo?`<br>📍 ${esc(e.luogo)}`:''}<br>⏰ Prenotazioni fino a ${esc(evData(e.chiusura))}</p>
+ <p>${PGICO.i('📅')} <b>${evDay(e.inizio)?linkEvening(evDay(e.inizio),evData(e.inizio)):esc(evData(e.inizio))}</b>${e.luogo?`<br>${PGICO.i('📍')} ${esc(e.luogo)}`:''}<br>${PGICO.i('⏰')} Prenotazioni fino a ${esc(evData(e.chiusura))}</p>
  ${e.descrizione?`<p class="evdesc">${esc(e.descrizione)}</p>`:''}
- <div class="evtags">${e.annullato?'<span class="evb off">Evento annullato</span>':''}${e.torneo?'<span class="evb t">🏆 Torneo</span>':''}${e.solo_soci?'<span class="evb t">Solo soci in regola con la quota</span>':'<span class="evb t">Aperto a tutti</span>'}${e.ospiti?'<span class="evb t">Ospiti ammessi (max 1)</span>':''}${i?`<span class="evb st">${i.occupati}/${e.posti} posti${i.attesa?` · ${i.attesa} in lista d'attesa`:''}</span>`:''}</div>
- ${typeof IG!=='undefined'?IG.link('📸 Foto e aggiornamenti su Instagram','igev'):''}
- ${hasQuota(e)?`<div class="lwarn">💶 ${e.quota?`Quota di partecipazione: <b>${euro(e.quota)}</b>. `:''}${e.caparra?`Caparra: <b>${euro(e.caparra)}</b>. `:''}La prenotazione diventa <b>confermata</b> solo dopo che hai versato la caparra di persona a un admin o moderatore. Nessun pagamento nell'app.</div>`:''}
+ <div class="evtags">${e.annullato?'<span class="evb off">Evento annullato</span>':''}${e.torneo?('<span class="evb t">'+PGICO.i('🏆')+' Torneo</span>'):''}${e.solo_soci?'<span class="evb t">Solo soci in regola con la quota</span>':'<span class="evb t">Aperto a tutti</span>'}${e.ospiti?'<span class="evb t">Ospiti ammessi (max 1)</span>':''}${i?`<span class="evb st">${i.occupati}/${e.posti} posti${i.attesa?` · ${i.attesa} in lista d'attesa`:''}</span>`:''}</div>
+ ${typeof IG!=='undefined'?IG.link(PGICO.m('📸 Foto e aggiornamenti su Instagram'),'igev'):''}
+ ${hasQuota(e)?`<div class="lwarn">${PGICO.i('💶')} ${e.quota?`Quota di partecipazione: <b>${euro(e.quota)}</b>. `:''}${e.caparra?`Caparra: <b>${euro(e.caparra)}</b>. `:''}La prenotazione diventa <b>confermata</b> solo dopo che hai versato la caparra di persona a un admin o moderatore. Nessun pagamento nell'app.</div>`:''}
  ${p?`<p>La tua prenotazione: ${stBadge(p.stato)}${p.ospite?` <span class="muted">· con ${esc(p.ospite)}</span>`:''}</p>`:''}
- <div class="mbt evact">${aperto&&!attiva?`${e.ospiti?'<label class="lchk"><input type="checkbox" id="evg"> Porto un ospite</label><input id="evgn" maxlength="80" placeholder="Nome dell\'ospite" hidden>':''}<button class="p" id="evbook">🎟 Prenota</button>`:''}
+ <div class="mbt evact">${aperto&&!attiva?`${e.ospiti?'<label class="lchk"><input type="checkbox" id="evg"> Porto un ospite</label><input id="evgn" maxlength="80" placeholder="Nome dell\'ospite" hidden>':''}<button class="p" id="evbook">${PGICO.i('🎟')} Prenota</button>`:''}
  ${aperto&&attiva?'<button class="danger" id="evcanc">Annulla prenotazione</button>':''}${!aperto&&!e.annullato&&!attiva?'<p class="muted">Prenotazioni chiuse.</p>':''}
- ${!e.annullato&&new Date(e.inizio)>new Date()?'<button class="s" id="evics">📆 Aggiungi al calendario</button>':''}</div>
+ ${!e.annullato&&new Date(e.inizio)>new Date()?('<button class="s" id="evics">'+PGICO.i('📆')+' Aggiungi al calendario</button>'):''}</div>
  ${nomi.length?`<details><summary>Chi partecipa (${nomi.length})</summary><ul class="lbl">${nomi.map(n=>`<li>${n}</li>`).join('')}</ul></details>`:''}
- ${staff?'<hr><div class="mbt"><button class="p" id="evpr">👥 Prenotati</button><button class="s" id="evedit">✏️ Modifica</button></div>':''}
+ ${staff?('<hr><div class="mbt"><button class="p" id="evpr">'+PGICO.i('👥')+' Prenotati</button><button class="s" id="evedit">'+PGICO.i('✏️')+' Modifica</button></div>'):''}
  <div class="mbt"><button class="s" data-close>Chiudi</button></div>`);
  const q=s=>o.querySelector(s),re=()=>{o.close();eventi()};
  if(q('#evg'))q('#evg').onchange=()=>{q('#evgn').hidden=!q('#evg').checked;if(q('#evg').checked)q('#evgn').focus()};
@@ -106,18 +106,18 @@ async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=
  let ps;try{ps=await EV.prenotati(e.id)}catch(x){return toast(evMsg(x))}
  const ord={confermata:0,in_attesa_conferma:1,attesa:2,annullata:3,rifiutata:4};ps.sort((a,b)=>ord[a.stato]-ord[b.stato]||a.created_at.localeCompare(b.created_at));
  const occ=ps.filter(p=>p.stato==='confermata'||p.stato==='in_attesa_conferma').reduce((s,p)=>s+1+(p.ospite?1:0),0),pres=ps.filter(p=>p.presente).reduce((s,p)=>s+1+(p.ospite?1:0),0);
- const row=p=>`<div class="evrow"><div><b>${p.member_id?mLink(p.member_id,esc(mn(p.member_id))+lv(p.member_id)):esc(mn(p.member_id))}</b>${p.ospite?` <span class="muted">+ ${esc(p.ospite)}</span>`:''}<br>${stBadge(p.stato)}${p.caparra_at?`<br><small class="muted">Caparra ${euro(p.caparra_importo)} ricevuta da ${esc(p.caparra_da)} il ${esc(evData(p.caparra_at))}</small>`:''}${p.caparra_mod_at?`<br><small class="muted">✏️ Ultima modifica caparra: ${esc(p.caparra_mod_da)} il ${esc(evData(p.caparra_mod_at))}</small>`:''}</div><div class="evbtn">
- ${p.stato==='in_attesa_conferma'?`<button class="p" data-cap="${p.id}">💶 Conferma caparra ricevuta</button>`:''}${p.stato==='confermata'&&p.caparra_at?`<button class="s" data-capfix="${p.id}">✏️ Correggi importo</button><button class="s" data-capundo="${p.id}">↩️ Annulla conferma caparra</button>`:''}
+ const row=p=>`<div class="evrow"><div><b>${p.member_id?mLink(p.member_id,esc(mn(p.member_id))+lv(p.member_id)):esc(mn(p.member_id))}</b>${p.ospite?` <span class="muted">+ ${esc(p.ospite)}</span>`:''}<br>${stBadge(p.stato)}${p.caparra_at?`<br><small class="muted">Caparra ${euro(p.caparra_importo)} ricevuta da ${esc(p.caparra_da)} il ${esc(evData(p.caparra_at))}</small>`:''}${p.caparra_mod_at?`<br><small class="muted">${PGICO.i('✏️')} Ultima modifica caparra: ${esc(p.caparra_mod_da)} il ${esc(evData(p.caparra_mod_at))}</small>`:''}</div><div class="evbtn">
+ ${p.stato==='in_attesa_conferma'?`<button class="p" data-cap="${p.id}">${PGICO.i('💶')} Conferma caparra ricevuta</button>`:''}${p.stato==='confermata'&&p.caparra_at?`<button class="s" data-capfix="${p.id}">${PGICO.i('✏️')} Correggi importo</button><button class="s" data-capundo="${p.id}">${PGICO.i('↩️')} Annulla conferma caparra</button>`:''}
  ${p.stato==='confermata'?`<label class="lchk"><input type="checkbox" data-pres="${p.id}"${p.presente?' checked':''}> Presente</label>`:''}
  ${ATTIVE.includes(p.stato)?`<button class="s" data-rif="${p.id}">Annulla</button>`:''}</div></div>`;
- const o=openPanel(`<div class="hrow"><h3>👥 ${esc(e.titolo)}</h3></div><p class="muted">${esc(evData(e.inizio))} · ${occ}/${e.posti} posti occupati · ${pres} presenti</p>
+ const o=openPanel(`<div class="hrow"><h3>${PGICO.i('👥')} ${esc(e.titolo)}</h3></div><p class="muted">${esc(evData(e.inizio))} · ${occ}/${e.posti} posti occupati · ${pres} presenti</p>
  ${ps.map(row).join('')||'<p class="muted">Nessuna prenotazione.</p>'}
- <div class="mbt"><button class="s" id="evcsv">⬇️ CSV</button><button class="s" data-close>Chiudi</button></div>`,true);
+ <div class="mbt"><button class="s" id="evcsv">${PGICO.i('⬇️')} CSV</button><button class="s" data-close>Chiudi</button></div>`,true);
  const again=()=>{o.close();evStaff(e)};
- o.querySelectorAll('[data-cap]').forEach(b=>b.onclick=async()=>{const v=await askText('Importo della caparra ricevuta di persona (€):',String(e.caparra??e.quota??'').replace('.',','),'dec');if(v==null)return;const n=+String(v).replace(',','.');if(!/^\d+([.,]\d{1,2})?$/.test(String(v).trim())||n>10000)return modal('⚠️ «Importo caparra» deve essere un importo in euro (es. 12,50) tra 0 e 10000. Hai scritto: «'+String(v).slice(0,40)+'».',{cancel:false});
+ o.querySelectorAll('[data-cap]').forEach(b=>b.onclick=async()=>{const v=await askText('Importo della caparra ricevuta di persona (€):',String(e.caparra??e.quota??'').replace('.',','),'dec');if(v==null)return;const n=+String(v).replace(',','.');if(!/^\d+([.,]\d{1,2})?$/.test(String(v).trim())||n>10000)return modal(PGICO.m('⚠️ «Importo caparra» deve essere un importo in euro (es. 12,50) tra 0 e 10000. Hai scritto: «')+String(v).slice(0,40)+'».',{cancel:false});
   try{await EV.staff(b.dataset.cap,'conferma_caparra',n);toast('Prenotazione confermata');again()}catch(x){toast(evMsg(x))}});
  const impOk=v=>{const t=String(v??'').trim();const n=+t.replace(',','.');return /^\d{1,5}([.,]\d{1,2})?$/.test(t)&&n<=10000?n:null};
- o.querySelectorAll('[data-capfix]').forEach(b=>b.onclick=async()=>{const p=ps.find(x=>x.id===b.dataset.capfix);if(!p)return;const v=await askText('Importo corretto della caparra ricevuta (€):',String(p.caparra_importo??'').replace('.',','),'dec');if(v==null)return;const n=impOk(v);if(n==null)return modal('⚠️ L\'importo deve essere in euro (es. 12,50) tra 0 e 10000.',{cancel:false});
+ o.querySelectorAll('[data-capfix]').forEach(b=>b.onclick=async()=>{const p=ps.find(x=>x.id===b.dataset.capfix);if(!p)return;const v=await askText('Importo corretto della caparra ricevuta (€):',String(p.caparra_importo??'').replace('.',','),'dec');if(v==null)return;const n=impOk(v);if(n==null)return modal(PGICO.m('⚠️ L\'importo deve essere in euro (es. 12,50) tra 0 e 10000.'),{cancel:false});
   if(!await ask('Correggere la caparra da '+euro(p.caparra_importo)+' a '+euro(n)+'?'))return;
   try{await EV.staff(p.id,'correggi_importo',n);toast('Importo corretto');again()}catch(x){toast(evMsg(x))}});
  o.querySelectorAll('[data-capundo]').forEach(b=>b.onclick=async()=>{const p=ps.find(x=>x.id===b.dataset.capundo);if(!p)return;
@@ -130,8 +130,8 @@ async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=
 // "I miei eventi" in fondo al proprio Profilo
 async function mieiEventiHtml(){try{const [mine,es]=await Promise.all([EV.mine(),EV.list()]);const u=await DB.remote.user(),me=(await DB.members()).find(m=>u&&m.userId===u.id);const pz=me?await EV.presenze(me.id):{eventi:0,tornei:0};
  const rows=mine.filter(p=>ATTIVE.includes(p.stato)).map(p=>({p,e:es.find(e=>e.id===p.evento_id)})).filter(x=>x.e);
- return`<div class="card" id="mieiev"><h3>🎉 I miei eventi</h3>${rows.map(({p,e})=>`<div class="evrow" data-mev="${e.id}"><div><b>${linkEvent(e.id,e.titolo)}</b><br><small class="muted">${evDay(e.inizio)?linkEvening(evDay(e.inizio),evData(e.inizio)):esc(evData(e.inizio))}</small></div>${stBadge(p.stato)}</div>`).join('')||'<p class="muted">Nessuna prenotazione attiva.</p>'}
- <div class="evtags"><span class="evb ${pz.eventi>=5?'ok':'off'}">🎟 Presente a 5 eventi ${pz.eventi>=5?'✔':`(${pz.eventi}/5)`}</span><span class="evb ${pz.tornei>=1?'ok':'off'}">🏆 Torneista ${pz.tornei>=1?'✔':'(0/1)'}</span></div>
+ return`<div class="card" id="mieiev"><h3>${PGICO.i('🎉')} I miei eventi</h3>${rows.map(({p,e})=>`<div class="evrow" data-mev="${e.id}"><div><b>${linkEvent(e.id,e.titolo)}</b><br><small class="muted">${evDay(e.inizio)?linkEvening(evDay(e.inizio),evData(e.inizio)):esc(evData(e.inizio))}</small></div>${stBadge(p.stato)}</div>`).join('')||'<p class="muted">Nessuna prenotazione attiva.</p>'}
+ <div class="evtags"><span class="evb ${pz.eventi>=5?'ok':'off'}">${PGICO.i('🎟')} Presente a 5 eventi ${pz.eventi>=5?(PGICO.i('✔')):`(${pz.eventi}/5)`}</span><span class="evb ${pz.tornei>=1?'ok':'off'}">${PGICO.i('🏆')} Torneista ${pz.tornei>=1?(PGICO.i('✔')):'(0/1)'}</span></div>
  <button class="s" id="goev">Vedi tutti gli eventi</button></div>`}catch(e){return''}}
 const _serata=views.serata;views.serata=async(...a)=>{await _serata(...a);{V.insertAdjacentHTML('afterbegin',segHtml('serata'));bindSeg()}};
 const _profilo=views.profilo;views.profilo=async(...a)=>{await _profilo(...a);if(window._pv||!DB.remote||DB.status!=='online'||!(await DB.remote.user()))return;const h=await mieiEventiHtml();if(!h||location.hash!=='#profilo')return;V.insertAdjacentHTML('beforeend',h);

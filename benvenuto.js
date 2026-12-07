@@ -3,9 +3,9 @@
 (()=>{
 const T={
  passi:[
-  {ic:'🎲',tit:'Benvenuto in {nome}!',tx:'Questa è l\'app di {ente}. Qui trovi i giochi dell\'associazione, l\'Agenda dei tavoli e le serate. In basso hai le schede: Giochi, Agenda, Partita, Record e Community.'},
-  {ic:'🌙',tit:'Stasera si gioca',tx:'Nei giorni con tavoli aperti l\'app si apre su «Stasera»: tocca «Siediti» per prendere un posto, «Apri un tavolo» per proporne uno, oppure «Ci sono» per dire che passi in sede.'},
-  {ic:'👤',tit:'Profilo e tessera',tx:'Tocca il tuo avatar in alto a destra: lì trovi il Profilo (foto, avatar, partite) e la tua tessera virtuale da mostrare all\'ingresso. I dati dei soci sono di {ente}, titolare del trattamento.'}],
+  {ic:PGICO.m('🎲'),tit:'Benvenuto in {nome}!',tx:'Questa è l\'app di {ente}. Qui trovi i giochi dell\'associazione, l\'Agenda dei tavoli e le serate. In basso hai le schede: Giochi, Agenda, Partita, Record e Community.'},
+  {ic:PGICO.m('🌙'),tit:'Stasera si gioca',tx:'Nei giorni con tavoli aperti l\'app si apre su «Stasera»: tocca «Siediti» per prendere un posto, «Apri un tavolo» per proporne uno, oppure «Ci sono» per dire che passi in sede.'},
+  {ic:PGICO.m('👤'),tit:'Profilo e tessera',tx:'Tocca il tuo avatar in alto a destra: lì trovi il Profilo (foto, avatar, partite) e la tua tessera virtuale da mostrare all\'ingresso. I dati dei soci sono di {ente}, titolare del trattamento.'}],
  avanti:'Avanti',indietro:'Indietro',salta:'Salta',inizia:'Iniziamo!',rivedi:'Rivedi il benvenuto',
  tessera:'La mia tessera',tesTit:'Tessera socio',num:'N° tessera',anno:'Anno',valida:'Valida',nonRegola:'Non in regola',
  tesHint:'Mostrala all\'ingresso. Lo stato dipende dalla quota associativa registrata nel libro soci di {ente}.',tesErr:'Tessera non disponibile',chiudi:'Chiudi',ente:CFG.nomeCompleto,

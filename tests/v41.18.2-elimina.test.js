@@ -55,7 +55,7 @@ const SHOT=process.env.SHOT||'/workspace';
     chk(await q(()=>[...document.querySelectorAll('#gl .gitem')].map(x=>x.getAttribute('aria-label')).join('|').includes('Catan')&&![...document.querySelectorAll('#gl .gitem')].some(x=>/Nascosto già/.test(x.getAttribute('aria-label')||''))),'collezione: visibili sì, già nascosto no');
     chk(await q(()=>[...document.querySelectorAll('#gl .gitem')].some(x=>/Solo senza storico/.test(x.getAttribute('aria-label')||''))),'collezione: gioco senza storico visibile');
     await p.click('.gitem[data-gp="g1"]');await W(800);
-    chk(await q(()=>!!document.getElementById('gdel')&&document.getElementById('gdel').textContent==='🗑 Elimina gioco'),'admin: tasto nella scheda di Catan');
+    chk(await q(()=>!!document.getElementById('gdel')&&document.getElementById('gdel').textContent.trim()==='Elimina gioco'&&!!document.querySelector('#gdel use[href="#i-cestino-s"]')),'admin: tasto nella scheda di Catan');
     await p.evaluate(()=>document.getElementById('gdel').scrollIntoView({block:'center'}));await W(200);
     await p.screenshot({path:path.join(SHOT,'v41.18.2-elimina-gioco.png'),clip:{x:0,y:0,width:430,height:900}});
     await p.click('#gdel');await W(400);

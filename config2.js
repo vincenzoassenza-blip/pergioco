@@ -6,10 +6,10 @@
 // Riordina il DOM di views.config: campi, id, validazioni e salvataggio restano quelli originali (stessi app_settings).
 // Testo nuovo solo via textContent; nessun HTML iniettato.
 (function(){
-const T={tit:'⚙️ Configurazione',back:'← Configurazione',g:{id:'Identità',fn:'Funzioni',tx:'Testi',priv:'Privacy'},
+const T={tit:PGICO.m('⚙️ Configurazione'),back:'← Configurazione',g:{id:'Identità',fn:'Funzioni',tx:'Testi',priv:'Privacy'},
  assoc:'Associazione',logo:'Logo',colori:'Colori',moduli:'Moduli',tipi:'Tipi di tavolo',gdr:'Record e badge GDR',testi:'Testi dell\'app',privacy:'Informativa privacy',
- salva:'💾 Salva',nomod:'Nessuna modifica',mod1:'1 modifica',modn:n=>n+' modifiche',uscire:'Hai modifiche non salvate. Uscire senza salvare?',
- cerca:'🔍 Cerca un testo (es. coppa, tavolo)',gruppo:'Gruppo',tutto:'Tutto',tutti:'Tutti i testi',soloMod:'Solo modificati',modificato:'modificato',orig:'↺ Originale',
+ salva:PGICO.m('💾 Salva'),nomod:'Nessuna modifica',mod1:'1 modifica',modn:n=>n+' modifiche',uscire:'Hai modifiche non salvate. Uscire senza salvare?',
+ cerca:PGICO.m('🔍 Cerca un testo (es. coppa, tavolo)'),gruppo:'Gruppo',tutto:'Tutto',tutti:'Tutti i testi',soloMod:'Solo modificati',modificato:'modificato',orig:'↺ Originale',
  nessuno:'Nessun testo trovato.',scegli:'Scegli immagine',nessunFile:'nessun file scelto',predef:'predefinito',impost:'impostato',attivo:'attivo',spento:'spento',
  attivi:n=>n+(n===1?' attivo':' attivi'),record:'Record',soglia:'soglia',errFix:'Correggi il campo evidenziato'};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -63,9 +63,9 @@ function build(V){const cards=[...V.children];const root=el('div');root.id='cfg2
  const h2=hr.querySelector('h2')||el('h2');hr.replaceChildren(bk,h2);h2.textContent=T.tit;root.append(hr);
  const help=V.querySelector(':scope>p.muted.sm');if(help)help.classList.add('cfhelp');
  const byH=t=>cards.find(c=>c.matches&&c.matches('.card')&&c.querySelector(':scope>h3')&&c.querySelector(':scope>h3').textContent.trim()===t);
- const secs=[['assoc','🏷️',T.assoc,byH('Associazione')],['logo','🖼️',T.logo,byH('Logo')],['colori','🎨',T.colori,byH('Colori')],['moduli','🧩',T.moduli,byH('Moduli')],['gdr','🐉',T.gdr,V.querySelector('#cfgdr')],['testi','✏️',T.testi,V.querySelector('#cftx')],['privacy','🔒',T.privacy,V.querySelector('#cfpriv')]];
+ const secs=[['assoc',PGICO.m('🏷️'),T.assoc,byH('Associazione')],['logo','🖼️',T.logo,byH('Logo')],['colori','🎨',T.colori,byH('Colori')],['moduli',PGICO.m('🧩'),T.moduli,byH('Moduli')],['gdr','🐉',T.gdr,V.querySelector('#cfgdr')],['testi',PGICO.m('✏️'),T.testi,V.querySelector('#cftx')],['privacy',PGICO.m('🔒'),T.privacy,V.querySelector('#cfpriv')]];
  const I=el('div');I.id='cfidx';if(help)I.append(help);
- const grp=(t,keys)=>{I.append(el('p','cfgh',t));const box=el('div','card cflist');keys.forEach(k=>{if(k==='tipi'){if(typeof views==='undefined'||!views.tavolitipi)return;const r=row('🪑',(typeof TT!=='undefined'&&TT.t&&TT.t('gest'))||T.tipi,(typeof TT!=='undefined'&&TT.attivo?TT.attivo().map(x=>x.nome).join(', '):'')||'');r.dataset.cfs='tipi';
+ const grp=(t,keys)=>{I.append(el('p','cfgh',t));const box=el('div','card cflist');keys.forEach(k=>{if(k==='tipi'){if(typeof views==='undefined'||!views.tavolitipi)return;const r=row(PGICO.m('🪑'),(typeof TT!=='undefined'&&TT.t&&TT.t('gest'))||T.tipi,(typeof TT!=='undefined'&&TT.attivo?TT.attivo().map(x=>x.nome).join(', '):'')||'');r.dataset.cfs='tipi';
    actRow(r,()=>{window._ttFrom='config';go('tavolitipi')});box.append(r);return}
   const s=secs.find(x=>x[0]===k);if(!s||!s[3])return;let pill=null;if(k==='moduli'||k==='gdr'){pill=el('span','cfpill')}
   const r=row(s[1],s[2],'',pill);r.dataset.cfs=k;if(k==='colori'){const d=el('span','cfdots');d.setAttribute('aria-hidden','true');r.querySelector('b').append(d)}
@@ -91,7 +91,7 @@ function logo(root){root.querySelectorAll('.cflogo input[type=file]').forEach(f=
 function moduli(root){root.querySelectorAll('.cfsw input[type=checkbox]').forEach(i=>{i.classList.add('cfsw2');i.setAttribute('role','switch');const l=i.closest('label');if(l)l.classList.add('cfswr')})}
 // 3 · GDR compatto
 function gdr(root){const box=root.querySelector('#cmf-gdrrec');if(!box||typeof GDRB==='undefined')return;
- const recs=[...box.querySelectorAll('[id^="gr-"]')];if(recs.length){const d=el('details','cfd');const s=el('summary','cfr');s.append(el('span','ic','🏅'));const t=el('span','t');t.append(el('b',null,T.record),el('span','sub',recs.length+' record'));s.append(t,arrow(false));d.append(s);const w=el('div','cfdb');
+ const recs=[...box.querySelectorAll('[id^="gr-"]')];if(recs.length){const d=el('details','cfd');const s=el('summary','cfr');s.append(el('span','ic',PGICO.m('🏅')));const t=el('span','t');t.append(el('b',null,T.record),el('span','sub',recs.length+' record'));s.append(t,arrow(false));d.append(s);const w=el('div','cfdb');
   recs.forEach(i=>{const l=i.previousElementSibling;if(l&&l.tagName==='LABEL')w.append(l);w.append(i)});d.append(w);const first=box.querySelector('.cftg');if(first)first.replaceWith(d);else box.prepend(d)}
  box.querySelectorAll('.gdrb').forEach(b=>{const n=b.querySelector('[id$="-n"]'),so=b.querySelector('[id$="-s"]'),lab=b.querySelector('label');const ic=(lab?lab.textContent:'').trim().split(' ')[0]||'🏅';
   const d=el('details','cfd');const s=el('summary','cfr');s.append(el('span','ic',ic));const t=el('span','t'),bt=el('b'),sub=el('span','sub');t.append(bt,sub);s.append(t,arrow(false));

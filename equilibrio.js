@@ -71,14 +71,14 @@ async function eqOpen(){const all=await DB.members(),ms=all.filter(m=>m.active),
  const staff=typeof adminMode==='function'&&adminMode(),lock=!staff&&me&&me.active?me.id:null,noMe=!staff&&!lock;
  const keep=ids=>lock&&!ids.includes(lock)?[lock,...ids.filter(x=>x!==lock)]:ids;
  const nm=id=>{const m=all.find(x=>x.id===id);if(!m)return'?';const t=[m.nome,m.cognome].filter(Boolean).join(' ')||m.name||'Socio';return String(t).slice(0,60)};
- const top=(t,back)=>`<div class="cwz-top"><button class="cwz-back" id="eqb">← ${esc(back)}</button><span class="muted">⚖️ Sfida equilibrata</span></div><h2 id="eqh" tabindex="-1">${esc(t)}</h2>`;
+ const top=(t,back)=>`<div class="cwz-top"><button class="cwz-back" id="eqb">← ${esc(back)}</button><span class="muted">${PGICO.i('⚖️')} Sfida equilibrata</span></div><h2 id="eqh" tabindex="-1">${esc(t)}</h2>`;
  const N=()=>st.ids.length+st.guests;
  const cand=()=>{const n=N(),T=EQ.TIME[st.time]||0;return games.filter(g=>g.min<=n&&g.max>=n&&(!T||(+g.minT||gPt(g))<=T))};
  // 1) partecipanti + filtri
  const s1=()=>{V.innerHTML=`<div class="cwz eq">${top('Chi gioca?','Partita')}
   <p class="muted">Scegli almeno 2 soci: ti proponiamo i giochi in cui la sfida è più equilibrata.</p>
-  <div class="card"><button class="s" id="eqp" style="width:100%">👥 Scegli i soci (${st.ids.length})</button>
-   <div class="eqchips">${st.ids.map(id=>id===lock?`<span class="chip eqme" title="Sei sempre tra i partecipanti">${esc(nm(id))} · <b>tu</b> 🔒</span>`:`<span class="chip">${esc(nm(id))}</span>`).join('')}</div>${lock?'<p class="muted" style="font-size:13px;margin:4px 0 0">Partecipi sempre alle sfide che crei: puoi aggiungere o togliere gli altri soci.</p>':''}
+  <div class="card"><button class="s" id="eqp" style="width:100%">${PGICO.i('👥')} Scegli i soci (${st.ids.length})</button>
+   <div class="eqchips">${st.ids.map(id=>id===lock?`<span class="chip eqme" title="Sei sempre tra i partecipanti">${esc(nm(id))} · <b>tu</b> ${PGICO.i('🔒')}</span>`:`<span class="chip">${esc(nm(id))}</span>`).join('')}</div>${lock?'<p class="muted" style="font-size:13px;margin:4px 0 0">Partecipi sempre alle sfide che crei: puoi aggiungere o togliere gli altri soci.</p>':''}
    <label>Ospiti (non contano nei calcoli)</label><div class="row eqstep"><button class="s" id="eqgm">−</button><b id="eqgn">${st.guests}</b><button class="s" id="eqgp">+</button></div></div>
   <div class="card"><label>Giocatori al tavolo</label><p><b>${N()}</b> <span class="muted">(calcolato dai partecipanti)</span></p>
    <label>Tempo disponibile</label><div class="seg" id="eqt">${[['30','30 min'],['60','1 ora'],['120','2 ore'],['0','Senza limite']].map(([v,l])=>`<button data-v="${v}" class="${st.time===v?'on':''}">${l}</button>`).join('')}</div>
@@ -97,7 +97,7 @@ async function eqOpen(){const all=await DB.members(),ms=all.filter(m=>m.active),
   const draft={};need.forEach(id=>{const q=st.Q[id];draft[id]=q?{freq:q.freq,known:q.known.slice(),gusto:q.gusto}:{freq:'',known:[],gusto:'mix'}});
   const C2=edit?[...new Map([...C,...games.filter(g=>need.some(id=>draft[id].known.includes(g.id)))].map(g=>[g.id,g])).values()].slice(0,20):C;
   V.innerHTML=`<div class="cwz eq">${top(edit?'Le mie preferenze':'Qualche domanda veloce','Chi gioca')}
-  ${edit?'<p class="muted">Facoltativo: aggiorna come giochi. Le risposte restano salvate per le prossime sfide.</p>':`<p class="cwz-note">ℹ️ Abbiamo ancora poche partite registrate per ${need.length===1?esc(nm(need[0])):'alcuni di voi'}: rispondete a due domande e la stima sarà più giusta. ${need.some(id=>S[id].n>=EQ.MIN_N)?'Per chi ha già qualche partita contiamo anche quelle.':''} Le risposte vengono salvate: non ve le richiederemo.</p>`}
+  ${edit?'<p class="muted">Facoltativo: aggiorna come giochi. Le risposte restano salvate per le prossime sfide.</p>':`<p class="cwz-note">${PGICO.i('ℹ️')} Abbiamo ancora poche partite registrate per ${need.length===1?esc(nm(need[0])):'alcuni di voi'}: rispondete a due domande e la stima sarà più giusta. ${need.some(id=>S[id].n>=EQ.MIN_N)?'Per chi ha già qualche partita contiamo anche quelle.':''} Le risposte vengono salvate: non ve le richiederemo.</p>`}
   ${need.map(id=>`<div class="card eqq" data-id="${esc(id)}"><b>${esc(nm(id))}</b>
    <label>Quanto gioca?</label><div class="seg" data-k="freq">${[['raro','Ogni tanto'],['spesso','Spesso'],['vet','Veterano']].map(([v,l])=>`<button data-v="${v}" class="${draft[id].freq===v?'on':''}">${l}</button>`).join('')}</div>
    ${C2.length?`<label>Conosce già qualcuno di questi?</label><div class="eqknown" data-k="known">${C2.map(g=>`<button class="chip${draft[id].known.includes(g.id)?' on':''}" data-v="${esc(g.id)}" aria-pressed="${draft[id].known.includes(g.id)}">${esc(g.name)}</button>`).join('')}</div>`:''}
@@ -112,7 +112,7 @@ async function eqOpen(){const all=await DB.members(),ms=all.filter(m=>m.active),
     // i giochi conosciuti già salvati che non erano tra le scelte mostrate restano
     const kept=prev?prev.known.filter(g=>!C2.some(x=>x.id===g)):[];const v=EQP.clean({...d,known:[...kept,...d.known]});if(!v)continue;st.Q[id]=v;
     try{await EQP.save(id,v)}catch(e){ko++}}
-   if(ko)toast('⚠️ Risposte usate per questa sfida ma non salvate: riprova più tardi');else toast(edit?'✅ Preferenze aggiornate':'✅ Risposte salvate');
+   if(ko)toast(PGICO.m('⚠️ Risposte usate per questa sfida ma non salvate: riprova più tardi'));else toast(edit?PGICO.m('✅ Preferenze aggiornate'):PGICO.m('✅ Risposte salvate'));
    edit?s1():res()};
   if($('#eqskip'))$('#eqskip').onclick=res};
  // 3) risultato
@@ -121,10 +121,10 @@ async function eqOpen(){const all=await DB.members(),ms=all.filter(m=>m.active),
   if(st.off>=L.length)st.off=0;const show=L.slice(st.off,st.off+3);
   V.innerHTML=`<div class="cwz eq">${top('Le sfide più equilibrate','Modifica')}
   <p class="muted">${esc(st.ids.map(nm).join(', '))}${st.guests?` + ${st.guests} ospit${st.guests===1?'e':'i'}`:''} · ${N()} al tavolo</p>
-  ${show.length?show.map((r,j)=>`<div class="card cwz-r"><div class="row"><b>${['🥇','🥈','🥉'][j]} ${esc(r.g.name)}</b><span class="muted" style="flex:0 0 auto">👥 ${esc(pRange(r.g))} · ${CLK} ~${esc(gPt(r.g))} min</span></div><p class="cwz-why">${esc(EQ.why(r,st.off+j))}</p>
-   <div class="cwz-btns"><button data-see="${esc(r.g.id)}">📖 Scheda</button><button class="p" data-book="${esc(r.g.id)}">📅 Crea tavolo</button><button class="p" data-play="${esc(r.g.id)}">⚔️ Giochiamo questa</button></div></div>`).join('')
+  ${show.length?show.map((r,j)=>`<div class="card cwz-r"><div class="row"><b>${[PGICO.m('🥇'),PGICO.m('🥈'),PGICO.m('🥉')][j]} ${esc(r.g.name)}</b><span class="muted" style="flex:0 0 auto">${PGICO.i('👥')} ${esc(pRange(r.g))} · ${CLK} ~${esc(gPt(r.g))} min</span></div><p class="cwz-why">${esc(EQ.why(r,st.off+j))}</p>
+   <div class="cwz-btns"><button data-see="${esc(r.g.id)}">${PGICO.i('📖')} Scheda</button><button class="p" data-book="${esc(r.g.id)}">${PGICO.i('📅')} Crea tavolo</button><button class="p" data-play="${esc(r.g.id)}">${PGICO.i('⚔️')} Giochiamo questa</button></div></div>`).join('')
    :'<p class="muted">Nessun gioco della collezione va bene per questo numero di giocatori e questo tempo. Prova ad allargare il tempo.</p>'}
-  <div class="cwz-btns">${L.length>3?'<button id="eqn">🔄 Altra proposta</button>':''}<button id="eqm">✏️ Cambia partecipanti</button></div></div>`;
+  <div class="cwz-btns">${L.length>3?('<button id="eqn">'+PGICO.i('🔄')+' Altra proposta</button>'):''}<button id="eqm">${PGICO.i('✏️')} Cambia partecipanti</button></div></div>`;
   $('#eqh').focus();$('#eqb').onclick=s1;$('#eqm').onclick=s1;if($('#eqn'))$('#eqn').onclick=()=>{st.off+=3;res()};
   V.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>{if(b.dataset.see)openGame(b.dataset.see)});
   V.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>EQT.book(b.dataset.book,st.ids));
@@ -136,7 +136,7 @@ async function eqOpen(){const all=await DB.members(),ms=all.filter(m=>m.active),
  s1()}
 // pulsante discreto in cima alla scheda Partita (solo per nuova partita, non in modifica)
 (()=>{const _n=views.nuova;views.nuova=async function(ed,...a){await _n.call(this,ed,...a);if(ed&&ed.sfidaId&&!ed.id){EQD.watch(ed);return}if(ed&&(ed.id||ed.fromTable))return;EQD.banner();const h=V.querySelector('h2');if(!h||V.querySelector('#eqo'))return;
- h.insertAdjacentHTML('afterend','<div class="eqc" id="eqo" role="button" tabindex="0" aria-label="Sfida equilibrata: trova il gioco giusto per giocare alla pari"><span class="eqi" aria-hidden="true">⚖️</span><span class="eqt"><b>Sfida equilibrata</b><small>Trova il gioco giusto per giocare alla pari</small></span><span class="eqgo" aria-hidden="true">Inizia ›</span></div>');const e=$('#eqo');e.onclick=()=>eqOpen();e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();eqOpen()}}}})();
+ h.insertAdjacentHTML('afterend',('<div class="eqc" id="eqo" role="button" tabindex="0" aria-label="Sfida equilibrata: trova il gioco giusto per giocare alla pari"><span class="eqi" aria-hidden="true">'+PGICO.i('⚖️')+'</span><span class="eqt"><b>Sfida equilibrata</b><small>Trova il gioco giusto per giocare alla pari</small></span><span class="eqgo" aria-hidden="true">Inizia ›</span></div>'));const e=$('#eqo');e.onclick=()=>eqOpen();e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();eqOpen()}}}})();
 
 // anteprima — Sfida equilibrata: bozza persistente e «Crea tavolo» precompilato
 // Bozza: chiave locale per telefono, scade dopo 2 giorni, si cancella quando la partita della sfida viene salvata.
@@ -149,7 +149,7 @@ const EQD={k:'pergioco-sfida-bozza',TTL:2*864e5,
   pl.addEventListener('input',save);},
  async banner(){const d=this.get();if(!d||V.querySelector('#eqdraft'))return;const h=V.querySelector('h2');if(!h)return;
   let g=null;try{g=(await DB.games()).find(x=>x.id===d.gameId)}catch(e){}if(V.querySelector('#eqdraft'))return;
-  h.insertAdjacentHTML('afterend',`<div class="sfb" id="eqdraft">⚖️ <b>Sfida equilibrata in corso</b>${g?' · '+esc(g.name):''} · ${d.players.length} giocatori<div class="row" style="margin-top:8px"><button type="button" class="s" id="eqdgo">▶️ Riprendi</button><button type="button" class="s" id="eqdno">✕ Scarta</button></div></div>`);
+  h.insertAdjacentHTML('afterend',`<div class="sfb" id="eqdraft">${PGICO.i('⚖️')} <b>Sfida equilibrata in corso</b>${g?' · '+esc(g.name):''} · ${d.players.length} giocatori<div class="row" style="margin-top:8px"><button type="button" class="s" id="eqdgo">${PGICO.i('▶️')} Riprendi</button><button type="button" class="s" id="eqdno">${PGICO.i('✕')} Scarta</button></div></div>`);
   $('#eqdgo').onclick=()=>views.nuova({sfidaId:d.sfidaId,gameId:d.gameId,date:d.date,players:d.players});
   $('#eqdno').onclick=async()=>{if(!await ask('Scartare la sfida in corso? I punti scritti finora si perdono.'))return;this.clear();$('#eqdraft').remove()}}};
 {const _a=DB.addPlay.bind(DB);DB.addPlay=async function(p,...a){const r=await _a(p,...a);try{const d=EQD.get();if(d&&p&&p.sfidaId===d.sfidaId)EQD.clear()}catch(e){}return r}}

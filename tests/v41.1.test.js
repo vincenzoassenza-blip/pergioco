@@ -12,7 +12,7 @@ const mk=async(role,rows)=>{const p=await (await b.newContext({serviceWorkers:'b
 let p=await mk('staff',{});await p.evaluate(()=>MOD.load(true));
 let r=await p.evaluate(()=>({on:['coppa','sfida','libri'].map(k=>MOD.on(k)),c:MOD.nome('coppa'),s:MOD.nome('sfida'),bad:BADGES.find(b=>b[0]==='cpart')[3]}));
 chk(r.on.every(Boolean)&&r.c==='Coppa Antero'&&r.s==='Sfida di Antero'&&/Coppa Antero/.test(r.bad),'default: tutto acceso con i nomi attuali');
-await p.evaluate(()=>go('altro'));await p.waitForTimeout(800);r=await p.evaluate(()=>document.getElementById('aant')?.textContent);chk(r==='⚖️ Sfida di Antero','pulsante Sfida col nome di default');
+await p.evaluate(()=>go('altro'));await p.waitForTimeout(800);r=await p.evaluate(()=>document.getElementById('aant')?.textContent);chk(/^\s*Sfida di Antero$/.test(r),'pulsante Sfida col nome di default');
 // rinominati + spenti
 const ROWS={moduli:{coppa:{attivo:true,nome:'Trofeo Prova',desc:'x'},sfida:{attivo:false,nome:'Sfida Prova'},libri:{attivo:false}}};
 p=await mk('staff',ROWS);await p.evaluate(()=>MOD.load(true));await p.evaluate(()=>go('altro'));await p.waitForTimeout(800);
@@ -25,7 +25,7 @@ p=await mk('staff',{moduli:{coppa:{attivo:false,nome:'Trofeo Prova'},sfida:{atti
 r=await p.evaluate(async()=>{CP.camp='m1';const c=await badgeCtx();return{camp:cpCamp('m1'),lv:lv('m1'),list:(()=>{try{return Badges.list('m:m1',c).map(b=>b.id)}catch(e){return 'ERR '+e.message}})()}});
 chk(!r.camp&&!/👑/.test(r.lv),'Coppa spenta: niente corona');chk(Array.isArray(r.list)&&!r.list.some(id=>/^c(part|pod|camp|imb|gig|rim|vet)$/.test(id))&&r.list.length>5,'Coppa spenta: badge della Coppa nascosti '+String(r.list).slice(0,60));
 await p.evaluate(()=>{window._cpId='x';go('coppa')});await p.waitForTimeout(800);chk(await p.evaluate(()=>window._cur!=='coppa'||!/Trofeo/.test(V.innerHTML)),'Coppa spenta: vista non raggiungibile');
-await p.evaluate(()=>go('altro'));await p.waitForTimeout(600);chk(await p.evaluate(()=>document.getElementById('aant')?.textContent==='⚖️ Sfida Prova'),'Sfida rinominata');
+await p.evaluate(()=>go('altro'));await p.waitForTimeout(600);chk(await p.evaluate(()=>/^\s*Sfida Prova$/.test(document.getElementById('aant')?.textContent||'')),'Sfida rinominata');
 // XSS / valori non validi
 r=await p.evaluate(()=>MOD.norm({coppa:{attivo:true,nome:'<img src=x onerror=window.XSS=1>'},sfida:{attivo:'si'}}));chk(r.coppa.nome==='Coppa Antero'&&r.sfida.attivo===true,'norm scarta nomi con < > e tipi errati');
 // Configurazione

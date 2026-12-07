@@ -53,7 +53,7 @@ const FRASI_GIUDIZIO=['Sant\'Antero ha visto. Sant\'Antero approva (più o meno)
 
 async function openAntero(){
  if(!MOD.on('sfida'))return;
- if(!(typeof adminMode==='function'&&adminMode()))return antToast('🔒 Riservato allo staff');
+ if(!(typeof adminMode==='function'&&adminMode()))return antToast(PGICO.m('🔒 Riservato allo staff'));
  document.querySelector('.ant')?.remove();
  const o=document.createElement('div');o.className='ant'+(ANT.festa()?' festa':'');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',MOD.nome('sfida'));
  const M=document.createElement('div');o.append(M);document.body.append(o);document.body.classList.add('antopen');
@@ -64,13 +64,13 @@ async function openAntero(){
  const undoBack=typeof backClose==='function'?backClose(close):null;
  // X / Esc: chiude SUBITO e poi consuma la voce di cronologia (Indietro del browser chiama close tramite backClose)
  const exit=()=>{if(!o.isConnected)return;close();if(undoBack)undoBack()};document.addEventListener('keydown',onKey);
- const err=(e)=>{const r=errSpiega(e,'SFIDA');const b=o.querySelector('#anterr');if(b){b.hidden=false;b.innerHTML=TXT.lore(`⚠️ <b>Il Santo non gradisce: operazione non riuscita.</b><small>${esc(r.msg)} [${esc(r.code)}]</small>`)}else antToast(`⚠️ ${r.msg} [${r.code}]`,true)};
+ const err=(e)=>{const r=errSpiega(e,'SFIDA');const b=o.querySelector('#anterr');if(b){b.hidden=false;b.innerHTML=TXT.lore(`${PGICO.i('⚠️')} <b>Il Santo non gradisce: operazione non riuscita.</b><small>${esc(r.msg)} [${esc(r.code)}]</small>`)}else antToast(`${PGICO.m('⚠️')} ${r.msg} [${r.code}]`,true)};
  const banner=(html,cls='',ms=2600)=>{const b=document.createElement('div');b.className='antban '+cls;b.innerHTML=TXT.lore(html);b.setAttribute('role','status');o.append(b);setTimeout(()=>b.remove(),ms);return b};
  const att=()=>all.filter(m=>m.attiva);
  const lbl=m=>`<span class="antemo" aria-hidden="true">${esc(m.emoji||'🎲')}</span><span class="antnm">${esc(m.nome)}</span>`;
- const shell=()=>{M.innerHTML=TXT.lore(`<div class="anthd"><button class="antx" aria-label="Chiudi">✕</button><h2 id="antt" tabindex="0">⚖️ ${esc(MOD.nome('sfida'))}</h2>
-  <div class="antcal">📜 Oggi è il ${esc(ANT.data(today))}</div>${ANT.festa()?'<div class="antfesta">🎉 Oggi è Sant\'Antero! Festa grande, ma con antero coriandoli al massimo 🎉</div>':''}
-  <div class="seg"><button data-at="torneo" class="${tab==='torneo'?'on':''}">🏆 Torneo</button><button data-at="mecc" class="${tab==='mecc'?'on':''}">🧩 Meccaniche</button><button data-at="albo" class="${tab==='albo'?'on':''}">📜 Prescelti</button></div></div>
+ const shell=()=>{M.innerHTML=TXT.lore(`<div class="anthd"><button class="antx" aria-label="Chiudi">${PGICO.i('✕')}</button><h2 id="antt" tabindex="0">${PGICO.i('⚖️')} ${esc(MOD.nome('sfida'))}</h2>
+  <div class="antcal">${PGICO.i('📜')} Oggi è il ${esc(ANT.data(today))}</div>${ANT.festa()?('<div class="antfesta">'+PGICO.i('🎉')+' Oggi è Sant\'Antero! Festa grande, ma con antero coriandoli al massimo '+PGICO.i('🎉')+'</div>'):''}
+  <div class="seg"><button data-at="torneo" class="${tab==='torneo'?'on':''}">${PGICO.i('🏆')} Torneo</button><button data-at="mecc" class="${tab==='mecc'?'on':''}">${PGICO.i('🧩')} Meccaniche</button><button data-at="albo" class="${tab==='albo'?'on':''}">${PGICO.i('📜')} Prescelti</button></div></div>
   <div id="anterr" class="anterr" hidden></div><div class="antbody" id="antb"></div>`);
   o.querySelector('.antx').onclick=exit;
   o.querySelector('.seg').onclick=e=>{const t=e.target.closest('[data-at]');if(t){tab=t.dataset.at;draw()}};
@@ -85,9 +85,9 @@ async function openAntero(){
   if(!T||!T.coda.length)nuovo();
   const tot=T.coda.length-1,ben=ANT.benedetta(l,today);
   if(T.fine){const w=T.campione,sant=w.id===ben;
-   B.innerHTML=TXT.lore(`<div class="antwin${sant?' sant':''}" id="antw" tabindex="0" aria-label="Vincitrice: ${esc(w.nome)}. Tieni premuto antero secondi.">${sant?'<div class="halo"></div>':''}<div class="antwt">${sant?'✨ Vittoria santificata ✨':'🏆 Ha vinto'}</div>${lbl(w)}<div class="muted">dopo ${esc(ANT.num(T.storia.length))} scelte · tieni premuto antero secondi…</div></div>
+   B.innerHTML=TXT.lore(`<div class="antwin${sant?' sant':''}" id="antw" tabindex="0" aria-label="Vincitrice: ${esc(w.nome)}. Tieni premuto antero secondi.">${sant?'<div class="halo"></div>':''}<div class="antwt">${sant?(PGICO.i('✨')+' Vittoria santificata '+PGICO.i('✨')):(PGICO.i('🏆')+' Ha vinto')}</div>${lbl(w)}<div class="muted">dopo ${esc(ANT.num(T.storia.length))} scelte · tieni premuto antero secondi…</div></div>
    <canvas id="antpg" width="900" height="1200" class="antpg" aria-label="Pergamena"></canvas>
-   <div class="row"><button class="p" id="antdl">📜 Scarica la pergamena</button></div><div class="row"><button class="s" id="antundo">↩️ Annulla ultima scelta</button><button class="s" id="antre">🔄 Ricomincia</button></div>`);
+   <div class="row"><button class="p" id="antdl">${PGICO.i('📜')} Scarica la pergamena</button></div><div class="row"><button class="s" id="antundo">${PGICO.i('↩️')} Annulla ultima scelta</button><button class="s" id="antre">${PGICO.i('🔄')} Ricomincia</button></div>`);
    pergamena(o.querySelector('#antpg'),w,sant);
    o.querySelector('#antdl').onclick=()=>o.querySelector('#antpg').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='decreto-sant-antero-'+today+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},'image/png');
    if(sant&&!T.stelle){T.stelle=1;stelle()}
@@ -98,7 +98,7 @@ async function openAntero(){
   B.innerHTML=TXT.lore(`<div class="antcnt">Sfida <b>${esc(ANT.num(T.idx))}</b> di <b>${esc(ANT.num(tot))}</b></div>
    <div class="antduel"><button class="antcard" data-pick="a">${a.id===ben?'<span class="halo hid" aria-hidden="true"></span>':''}${lbl(a)}${T.storia.length?`<small>in carica da ${esc(ANT.num(T.streak))}</small>`:''}</button><div class="antvs">VS</div><button class="antcard" data-pick="b">${b.id===ben?'<span class="halo hid" aria-hidden="true"></span>':''}${lbl(b)}</button></div>
    <button class="s antns" id="antns">🤷 Non so scegliere${nsc?` (${esc(ANT.num(nsc))}/antero)`:''}</button>
-   <div class="row"><button class="s" id="antundo"${T.storia.length?'':' disabled'}>↩️ Annulla ultima scelta</button><button class="s" id="antre">🔄 Ricomincia</button></div>`);
+   <div class="row"><button class="s" id="antundo"${T.storia.length?'':' disabled'}>${PGICO.i('↩️')} Annulla ultima scelta</button><button class="s" id="antre">${PGICO.i('🔄')} Ricomincia</button></div>`);
   B.querySelectorAll('[data-pick]').forEach(x=>x.onclick=()=>scegli(x.dataset.pick==='a'?a:b));
   o.querySelector('#antns').onclick=()=>{nsc++;if(nsc>=ANT.MAX){nsc=0;const w=Math.random()<.5?a:b;banner(`<div class="halo"></div><b>Antero ha parlato.</b><br>${lbl(w)}`,'spoke',2600);setTimeout(()=>scegli(w,true),900)}else{banner(`Il Santo prende nota: indecisione n. ${esc(ANT.num(nsc))}.`,'',1400);drawT(B)}};
   bindT(B);hes()};
@@ -124,15 +124,15 @@ async function openAntero(){
   x.font='26px Georgia,serif';x.fillText('Dato in '+(BRAND.v.citta||'—')+', '+TXT.g('ente_nome')+' · Il massimo è antero, sempre.',W/2,H-110)};
  // ---- gestione meccaniche ----
  const drawM=(B)=>{B.innerHTML=TXT.lore(`<div class="card"><h3>➕ Nuova meccanica</h3><div class="row"><input id="antne" class="antemoin" maxlength="32" placeholder="🎲" aria-label="Emoji (solo una emoji)" inputmode="text" autocomplete="off" spellcheck="false"><input id="antnn" maxlength="40" placeholder="Nome (max 40 caratteri)" aria-label="Nome meccanica" autocomplete="off"></div><p class="antemsg" id="antemsg" role="alert" hidden></p><button class="p" id="antadd">Aggiungi</button></div>
-  <div class="card"><h3>Meccaniche (${esc(ANT.num(all.length))}, attive ${esc(ANT.num(att().length))})</h3><p class="muted">Il torneo usa solo quelle attive.</p>${all.map(m=>`<div class="rec antrow${m.attiva?'':' off'}" data-id="${esc(m.id)}"><span>${lbl(m)}</span><span style="flex:0 0 auto"><button class="s" data-ren="${esc(m.id)}" aria-label="Modifica nome ed emoji">✏️</button> <button class="s" data-del="${esc(m.id)}" aria-label="Elimina ${esc(m.nome)}" title="Elimina">🗑️</button> <button class="s" data-tog="${esc(m.id)}">${m.attiva?'✅ Attiva':'⛔ Spenta'}</button></span></div>`).join('')}</div>`);
+  <div class="card"><h3>Meccaniche (${esc(ANT.num(all.length))}, attive ${esc(ANT.num(att().length))})</h3><p class="muted">Il torneo usa solo quelle attive.</p>${all.map(m=>`<div class="rec antrow${m.attiva?'':' off'}" data-id="${esc(m.id)}"><span>${lbl(m)}</span><span style="flex:0 0 auto"><button class="s" data-ren="${esc(m.id)}" aria-label="Modifica nome ed emoji">${PGICO.i('✏️')}</button> <button class="s" data-del="${esc(m.id)}" aria-label="Elimina ${esc(m.nome)}" title="Elimina">${PGICO.i('🗑️')}</button> <button class="s" data-tog="${esc(m.id)}">${m.attiva?(PGICO.i('✅')+' Attiva'):(PGICO.i('⛔')+' Spenta')}</button></span></div>`).join('')}</div>`);
   const nn=o.querySelector('#antnn'),ne=o.querySelector('#antne');ANT.emoField(ne,o.querySelector('#antemsg'));
-  o.querySelector('#antadd').onclick=async()=>{const c=ANT.checkNome(nn.value,all);if(c.antero)return santino([nn,ne,o.querySelector('#antadd')]);if(c.err){nn.classList.add('bad');return antModal('⚠️ '+c.err,{cancel:false})}
-   const e=ANT.checkEmoji(ne.value);if(e.err){ne.classList.add('bad');return antModal('⚠️ '+e.err,{cancel:false})}
+  o.querySelector('#antadd').onclick=async()=>{const c=ANT.checkNome(nn.value,all);if(c.antero)return santino([nn,ne,o.querySelector('#antadd')]);if(c.err){nn.classList.add('bad');return antModal(PGICO.m('⚠️ ')+c.err,{cancel:false})}
+   const e=ANT.checkEmoji(ne.value);if(e.err){ne.classList.add('bad');return antModal(PGICO.m('⚠️ ')+e.err,{cancel:false})}
    try{const r=await ANTDB.add(c.ok,e.ok,Math.max(0,...all.map(m=>m.ordine||0))+1);all=await ANTDB.mecc();T=null;antToast('Meccanica aggiunta: '+r.nome);draw()}catch(x){err(x)}};
-  B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!(typeof adminMode==='function'&&adminMode()))return antToast('🔒 Riservato allo staff');const m=all.find(x=>String(x.id)===b.dataset.del);if(!m)return;
-   if(!await antModal('🗑️ Eliminare «'+m.nome+'»?\nL\'albo d\'oro conserva comunque le vittorie passate.'))return;
+  B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!(typeof adminMode==='function'&&adminMode()))return antToast(PGICO.m('🔒 Riservato allo staff'));const m=all.find(x=>String(x.id)===b.dataset.del);if(!m)return;
+   if(!await antModal(PGICO.m('🗑️ Eliminare «')+m.nome+'»?\nL\'albo d\'oro conserva comunque le vittorie passate.'))return;
    try{await ANTDB.del(m.id);const inT=T&&!T.fine&&T.coda.some(x=>x.id===m.id);all=await ANTDB.mecc();if(inT||(T&&T.fine))T=null;antToast('Eliminata: '+m.nome+(inT?' · torneo ricominciato':''));draw()}catch(x){err(x)}});
-  B.querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{const m=all.find(x=>String(x.id)===b.dataset.tog);if(m.attiva&&att().length<=2)return antModal('⚠️ Servono almeno 2 meccaniche attive per il torneo.',{cancel:false});try{await ANTDB.upd(m.id,{attiva:!m.attiva});all=await ANTDB.mecc();T=null;draw()}catch(x){err(x)}});
+  B.querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{const m=all.find(x=>String(x.id)===b.dataset.tog);if(m.attiva&&att().length<=2)return antModal(PGICO.m('⚠️ Servono almeno 2 meccaniche attive per il torneo.'),{cancel:false});try{await ANTDB.upd(m.id,{attiva:!m.attiva});all=await ANTDB.mecc();T=null;draw()}catch(x){err(x)}});
   B.querySelectorAll('[data-ren]').forEach(b=>b.onclick=async()=>{const m=all.find(x=>String(x.id)===b.dataset.ren);const v=await askText('Nuovo nome per «'+m.nome+'» (max 40 caratteri):',m.nome);if(v==null)return;const c=ANT.checkNome(v,all,m.id);if(c.antero)return santino([]);if(c.err)return antModal('⚠️ '+c.err,{cancel:false});let em;for(;;){const pr=askText('Emoji per «'+c.ok+'» (una sola emoji; vuoto = 🎲):',m.emoji||'🎲');const mi=[...document.querySelectorAll('.mdl .min')].pop();if(mi){mi.maxLength=32;const w=document.createElement('p');w.className='antemsg';w.hidden=true;w.setAttribute('role','alert');mi.after(w);ANT.emoField(mi,w)}const ev=await pr;if(ev==null)return;em=ANT.checkEmoji(ev);if(em.ok)break;await antModal('⚠️ '+em.err,{cancel:false})}
    if(c.ok===m.nome&&em.ok===m.emoji)return;
    try{await ANTDB.upd(m.id,{nome:c.ok,emoji:em.ok});all=await ANTDB.mecc();T=null;antToast('Meccanica aggiornata');draw()}catch(x){err(x)}})};
@@ -141,5 +141,5 @@ async function openAntero(){
   let k=5;const t=setInterval(()=>{k--;const cd=s.querySelector('#antcd');if(cd)cd.textContent=k>0?`Ancora ${ANT.num(k)} secondi di raccoglimento…`:'';if(k<=0){clearInterval(t);s.remove();els.forEach(e=>{e.disabled=false;if(e.tagName==='INPUT'&&e.id==='antnn')e.value=''})}},1000)};
  // ---- albo d'oro ----
  const drawA=async(B)=>{const l=(await ANTDB.albo()).slice(0,ANT.MAX);
-  B.innerHTML=TXT.lore(`<div class="card"><h3>📜 Albo d'oro · ${esc(MOD.nome('sfida'))}</h3><p class="muted">Le ultime antero vincitrici (di più non si può, ovviamente).</p>${l.length?l.map((r,i)=>`<div class="rec"><span><b>${esc(ANT.num(i+1))}.</b> ${lbl(r)}${r.santificata?' <span title="Vittoria santificata">😇</span>':''}</span><span class="muted">${esc(ANT.data(String(r.created_at).slice(0,10)).replace(/, anno.*/,''))}</span></div>`).join(''):'<p class="muted">Nessun prescelto ancora. Il Santo attende.</p>'}</div>`)};
+  B.innerHTML=TXT.lore(`<div class="card"><h3>${PGICO.i('📜')} Albo d'oro · ${esc(MOD.nome('sfida'))}</h3><p class="muted">Le ultime antero vincitrici (di più non si può, ovviamente).</p>${l.length?l.map((r,i)=>`<div class="rec"><span><b>${esc(ANT.num(i+1))}.</b> ${lbl(r)}${r.santificata?' <span title="Vittoria santificata">😇</span>':''}</span><span class="muted">${esc(ANT.data(String(r.created_at).slice(0,10)).replace(/, anno.*/,''))}</span></div>`).join(''):'<p class="muted">Nessun prescelto ancora. Il Santo attende.</p>'}</div>`)};
  try{all=await ANTDB.mecc();await draw()}catch(e){shell();err(e)}}

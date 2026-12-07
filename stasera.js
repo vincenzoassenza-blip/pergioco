@@ -4,7 +4,7 @@
 (()=>{
 const T={tit:'Stasera',tav1:'tavolo aperto',tavN:'tavoli aperti',lib1:'posto libero',libN:'posti liberi',pieni:'tutti i tavoli sono pieni',nessuno:'Nessun tavolo ancora: aprilo tu!',
  sit:'Siediti',sitGia:'Sei già seduto',open:'Apri un tavolo',ci:'Ci sono',ciOn:'Ci sei stasera',ciH:'Fai sapere che passi in sede: non ti siedi a nessun tavolo.',
- ci0:'Nessuno ha ancora detto «Ci sono».',ciNum:'Ci sono',ev:'📣 Evento di stasera',scegli:'Scegli il tavolo',chiudi:'Chiudi',
+ ci0:'Nessuno ha ancora detto «Ci sono».',ciNum:'Ci sono',ev:PGICO.m('📣 Evento di stasera'),scegli:'Scegli il tavolo',chiudi:'Chiudi',
  ok:'Ti sei seduto al tavolo',err:'Non è stato possibile sederti'};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const oggiD=()=>romeEveningDate();
@@ -39,7 +39,7 @@ async function hero(i){if(document.getElementById('stx'))return;const gs=await D
  if(i.ev){const e=el('a','stev');e.href='#eventi/'+encodeURIComponent(i.ev.id);e.dataset.evid=String(i.ev.id);e.append(el('span','stevl',T.ev));e.append(el('b',null,String(i.ev.titolo||'Evento').slice(0,120)));const o=ora(i.ev);if(o)e.append(el('span','muted',' · '+o));box.append(e)}
  const acts=el('div','stacts');
  const sit=el('button','p stbig');sit.type='button';sit.id='stsit';if(seduto&&typeof PGICO!=='undefined')sit.append(PGICO.el('i-check','ico-ok'));sit.append(document.createTextNode(seduto?T.sitGia:T.sit));sit.disabled=blocked||!meM||seduto||!liberi.length;
- const join=async t=>{try{await DB.seat(t.id,'join',meM.id);toast(T.ok)}catch(e){toast('⚠️ '+(e&&e.message||T.err))}go('stasera')};
+ const join=async t=>{try{await DB.seat(t.id,'join',meM.id);toast(T.ok)}catch(e){toast(PGICO.m('⚠️ ')+(e&&e.message||T.err))}go('stasera')};
  sit.onclick=()=>{if(liberi.length===1)return join(liberi[0]);sheet(liberi,gs,join)};acts.append(sit);
  if(!blocked&&typeof tFabGo==='function'){const op=el('button','s stopen');op.type='button';op.id='stopen';if(typeof PGICO!=='undefined')op.append(PGICO.el('i-piu','ico-piu'));op.append(document.createTextNode(T.open));op.onclick=()=>tFabGo();acts.append(op)}
  box.append(acts);
@@ -50,7 +50,7 @@ async function hero(i){if(document.getElementById('stx'))return;const gs=await D
    const n=ids.length,max=5,nomi=ns.slice(0,max).join(', ')+(ns.length>max?' +'+(ns.length-max):'');
    cn.textContent=n?(T.ciNum+' '+n):'';cn.hidden=!n;ct.textContent=n?nomi:T.ci0;cw.setAttribute('aria-label',n?T.ciNum+' '+n+(nomi?': '+nomi:''):T.ci0)};
   lista().then(paint);
-  cb.onclick=async()=>{cb.disabled=true;try{await setCi(cb.getAttribute('aria-pressed')!=='true');paint(await lista())}catch(e){toast('⚠️ '+(e&&e.message||'Riprova'))}cb.disabled=false}}
+  cb.onclick=async()=>{cb.disabled=true;try{await setCi(cb.getAttribute('aria-pressed')!=='true');paint(await lista())}catch(e){toast(PGICO.m('⚠️ ')+(e&&e.message||'Riprova'))}cb.disabled=false}}
  V.insertBefore(box,V.firstChild)}
 views.stasera=async function(){const i=await info();window._ser={date:i.oggi};window._eve=i.oggi;await views.serata();if(window._cur!=='stasera')return;await hero(i)};
 window.STASERA={T,info,start,hero,lista};

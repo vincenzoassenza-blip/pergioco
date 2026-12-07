@@ -110,11 +110,11 @@ const WR={st:null,
  apri(S,titolo,pub){document.getElementById('wr')?.remove();let i=0;const el=document.createElement('div');el.id='wr';el.setAttribute('role','dialog');el.setAttribute('aria-label',titolo);document.body.append(el);
   const draw=()=>{const s=S[i],c=PAL[i%PAL.length];el.style.background=`linear-gradient(160deg,${c[0]},${c[1]})`;
    el.innerHTML=`<div class="wrbar">${S.map((_,k)=>`<i class="${k<i?'on':k===i?'cur':''}"></i>`).join('')}</div>
-   <div class="wrtop"><img src="icons/icon-192.png" alt=""><b>${esc(BRAND.v.nome)} Wrapped</b><button class="wrx" data-wr="x" aria-label="Chiudi">✕</button></div>
+   <div class="wrtop"><img src="icons/icon-192.png" alt=""><b>${esc(BRAND.v.nome)} Wrapped</b><button class="wrx" data-wr="x" aria-label="Chiudi">${PGICO.i('✕')}</button></div>
    <div class="wrs"><div class="wre">${esc(s.emoji)}</div><div class="wrk">${esc(s.k)}</div><div class="wrb">${esc(s.big)}</div>${s.sub?`<div class="wrsub">${esc(s.sub)}</div>`:''}
    ${s.list&&s.list.length?`<div class="wrl">${s.list.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`:''}${s.note?`<div class="wrn">${esc(s.note)}</div>`:''}
-   ${s.priv&&!pub?'<div class="wrp">🔒 Solo per te: non compare nelle immagini condivise</div>':''}</div>
-   <div class="wrbot"><button data-wr="sh">📤 Salva / condividi</button>${s.fin?'<button data-wr="x">Fine</button>':''}</div>${s.fin&&BRAND.v.instagram?'<div class="wrig">📸 Condividi e taggaci @'+esc(BRAND.v.instagram)+'</div>':''}`};
+   ${s.priv&&!pub?('<div class="wrp">'+PGICO.i('🔒')+' Solo per te: non compare nelle immagini condivise</div>'):''}</div>
+   <div class="wrbot"><button data-wr="sh">${PGICO.i('📤')} Salva / condividi</button>${s.fin?'<button data-wr="x">Fine</button>':''}</div>${s.fin&&BRAND.v.instagram?('<div class="wrig">'+PGICO.i('📸')+' Condividi e taggaci @')+esc(BRAND.v.instagram)+'</div>':''}`};
   const mv=d=>{i=Math.max(0,Math.min(S.length-1,i+d));draw()};
   let x0=null;el.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
   el.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){e.preventDefault();mv(dx<0?1:-1)}});
@@ -151,9 +151,9 @@ const WR={st:null,
  anni(st){const now=new Date().getFullYear(),max=st.staff?now:+st.anno,out=[];for(let y=max;y>=Math.max(2020,max-5);y--)out.push(y);return out},
  async card(own,mid){const st=await this.stato();if(!st.staff&&!(st.attivo&&own))return null;const m=(await DB.members()).find(x=>x.id===mid);
   const box=document.createElement('div');box.className='card wrcard';box.id='wrcard';
-  box.innerHTML=`<b>🎁 ${esc(BRAND.v.nome)} Wrapped</b> ${st.attivo?'':'<span class="muted">(anteprima staff: spento per i soci)</span>'}
+  box.innerHTML=`<b>${PGICO.i('🎁')} ${esc(BRAND.v.nome)} Wrapped</b> ${st.attivo?'':'<span class="muted">(anteprima staff: spento per i soci)</span>'}
    <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><select id="wranno" aria-label="Anno">${this.anni(st).map(y=>`<option ${y===+st.anno?'selected':''}>${y}</option>`).join('')}</select>
-   ${mid?`<button class="p" id="wrmio">${own?'Il mio Wrapped':'Wrapped di '+esc(nm(m))}</button>`:''}<button id="wrass">🏛️ Associazione</button></div>
+   ${mid?`<button class="p" id="wrmio">${own?'Il mio Wrapped':'Wrapped di '+esc(nm(m))}</button>`:''}<button id="wrass">${PGICO.i('🏛️')} Associazione</button></div>
 `;
   box.addEventListener('click',async e=>{const id=e.target.id,anno=+box.querySelector('#wranno').value;
    try{if(id==='wrmio'){const st=await this.stato();if(!this.puo(st,anno))return toast('Wrapped non ancora disponibile');const pub=!!(m&&m.statsPub);this.apri(this.storieSocio(await this.socio(mid,anno,pub)),'Wrapped '+anno,pub)}
@@ -161,7 +161,7 @@ const WR={st:null,
 }catch(err){toastErr(err,'WRAP')}});
   return box},
  async gestione(){if(typeof adminMode!=='function'||!adminMode())return null;const st=await this.stato(true);if(!st.staff)return null;const box=document.createElement('div');box.className='card wrcard';box.id='wrgest';
-  const draw=st=>{const on=!!st.attivo;box.innerHTML=`<b>🎁 ${esc(BRAND.v.nome)} Wrapped</b>
+  const draw=st=>{const on=!!st.attivo;box.innerHTML=`<b>${PGICO.i('🎁')} ${esc(BRAND.v.nome)} Wrapped</b>
    <div class="wrst ${on?'on':'off'}" id="wrstato">${on?'🟢 Wrapped ATTIVO per i soci (anno '+esc(st.anno)+')':'⚪ Wrapped SPENTO per i soci'}</div>
    <label class="row" style="gap:8px;margin:6px 0">Anno <select id="wrsa">${this.anni({staff:true}).map(y=>`<option ${y===+st.anno?'selected':''}>${y}</option>`).join('')}</select></label>
    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="${on?'':'p'}" id="wrtog">${on?'Spegni per i soci':'Attiva per i soci'}</button>${on?'<button id="wranno2">Cambia anno</button>':''}</div>
@@ -170,7 +170,7 @@ const WR={st:null,
    box.querySelector('#wrtog').onclick=()=>save(!on);const a2=box.querySelector('#wranno2');if(a2)a2.onclick=()=>save(true)};
   draw(st);return box},
  async banner(){const st=await this.stato();if(!st.attivo||!st.me)return null;const b=document.createElement('div');b.className='card wrban';b.id='wrban';
-  b.innerHTML=`<span>🎁</span><div><b>Il tuo ${esc(BRAND.v.nome)} Wrapped ${esc(st.anno)} è pronto!</b><div class="muted">Partite, record, nemesi e il tuo titolo dell'anno.</div></div><button class="p">Apri</button>`;
+  b.innerHTML=`<span>${PGICO.i('🎁')}</span><div><b>Il tuo ${esc(BRAND.v.nome)} Wrapped ${esc(st.anno)} è pronto!</b><div class="muted">Partite, record, nemesi e il tuo titolo dell'anno.</div></div><button class="p">Apri</button>`;
   b.querySelector('button').onclick=async()=>{const m=(await DB.members()).find(x=>x.id===st.me);const pub=!!(m&&m.statsPub);this.apri(this.storieSocio(await this.socio(st.me,st.anno,pub)),'Wrapped '+st.anno,pub)};return b}};
 window.WR=WR;
 

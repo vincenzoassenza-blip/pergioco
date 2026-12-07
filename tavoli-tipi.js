@@ -62,7 +62,7 @@ const TT={
   thumbUrl(id){if(!id)return'';const u=this._thumbs[String(id)];return(typeof safeUrl==='function'?safeUrl(u,true):(/^https:\/\/cf\.geekdo-images\.com\//.test(u)?u:''))||''},
   cov(t,gs){
     const typ=this.byId((t&&(t.typeId||t.playKind))||'board');
-    if(t&&t.gameId){const g=(gs||[]).find(x=>x.id===t.gameId);if(g&&typeof gCov==='function')return gCov(g);if(g)return'<div class="gcov" aria-hidden="true">🎲</div>'}
+    if(t&&t.gameId){const g=(gs||[]).find(x=>x.id===t.gameId);if(g&&typeof gCov==='function')return gCov(g);if(g)return('<div class="gcov" aria-hidden="true">'+PGICO.i('🎲')+'</div>')}
     const rpg=t&&(t.bggRpgId||(t.gdr&&t.gdr.bggRpgId));
     if(typ.kind==='gdr'||rpg){
       const u=this.thumbUrl(rpg);
@@ -89,9 +89,9 @@ const escTxt=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/[<>]/g,'').trim();
 
 // --- Gestione → Tavoli (staff) ---
 async function gestTavoli(){
-  if(typeof adminMode!=='function'||!adminMode()){V.replaceChildren();V.append(Object.assign(document.createElement('div'),{className:'card',textContent:'🔒 Solo lo staff può configurare i tavoli.'}));return}
+  if(typeof adminMode!=='function'||!adminMode()){V.replaceChildren();V.append(Object.assign(document.createElement('div'),{className:'card',textContent:PGICO.m('🔒 Solo lo staff può configurare i tavoli.')}));return}
   await TT.load();
-  const top=()=>{const h=document.createElement('div');h.className='hrow';const t=document.createElement('h2');t.textContent='🪑 '+(TT.t('gest')||'Tipi di tavolo');const b=document.createElement('button');b.className='s';b.type='button';b.textContent='← Gestione';b.onclick=()=>go('altro');h.append(t,b);return h};
+  const top=()=>{const h=document.createElement('div');h.className='hrow';const t=document.createElement('h2');t.textContent=PGICO.m('🪑 ')+(TT.t('gest')||'Tipi di tavolo');const b=document.createElement('button');b.className='s';b.type='button';b.textContent='← Gestione';b.onclick=()=>go('altro');h.append(t,b);return h};
   const draw=async()=>{
     V.replaceChildren();V.append(top());
     V.append(Object.assign(document.createElement('p'),{className:'muted sm',textContent:'ⓘ Tipi di tavolo, capienza per serata e messaggio quando un tipo è pieno. Valori di default = testi di oggi.'}));
@@ -109,12 +109,12 @@ async function gestTavoli(){
       if(!/^[0-2]\d:[0-5]\d$/.test(ora))return toast('Orario non valido');
       if(msg.length<10)return toast('Messaggio troppo corto');
       if(wa&&!/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//.test(wa))return toast('Link WhatsApp non valido');
-      const c=DB.remote&&DB.remote.client;if(!c)return toast('⚠️ Server non disponibile');
+      const c=DB.remote&&DB.remote.client;if(!c)return toast(PGICO.m('⚠️ Server non disponibile'));
       const value={ora_default:ora,pieno_msg:msg,whatsapp_url:wa};
-      const{error}=await c.from('app_settings').upsert({key:'tavoli_cfg',value});if(error)return toast('⚠️ '+error.message);
+      const{error}=await c.from('app_settings').upsert({key:'tavoli_cfg',value});if(error)return toast(PGICO.m('⚠️ ')+error.message);
       // mirror into TXT if keys exist
       try{if(typeof TXT!=='undefined'&&TXT.v){TXT.v.tt_ora=ora;TXT.v.tt_pieno=msg;TXT.v.tt_wa=wa;await TXT.save(TXT.v)}}catch(e){}
-      TT.cfg=value;toast('✅ Impostazioni salvate');
+      TT.cfg=value;toast(PGICO.m('✅ Impostazioni salvate'));
     };
     cfg.append(lbOra,inOra,lbMsg,taMsg,lbWa,inWa,saveCfg);V.append(cfg);
 
@@ -154,14 +154,14 @@ async function gestTavoli(){
     dIn.onchange=fillCaps;await fillCaps();
     const saveCap=document.createElement('button');saveCap.className='p';saveCap.type='button';saveCap.textContent='Salva capienze per la data';
     saveCap.onclick=async()=>{
-      const c=DB.remote&&DB.remote.client;if(!c)return toast('⚠️ Server non disponibile');
+      const c=DB.remote&&DB.remote.client;if(!c)return toast(PGICO.m('⚠️ Server non disponibile'));
       const date=dIn.value;if(!date)return;
       for(const inp of rows.querySelectorAll('input[data-tid]')){
         const capacity=Math.max(0,Math.min(100,+inp.value||0));
         const{error}=await c.from('table_type_caps').upsert({date,type_id:inp.dataset.tid,capacity});
-        if(error)return toast('⚠️ '+error.message);
+        if(error)return toast(PGICO.m('⚠️ ')+error.message);
       }
-      toast('✅ Capienze salvate');fillCaps();
+      toast(PGICO.m('✅ Capienze salvate'));fillCaps();
     };
     capC.append(dLab,dIn,rows,saveCap);V.append(capC);
   };
@@ -198,10 +198,10 @@ async function gestTavoli(){
       const capacity_default=Math.max(0,Math.min(100,+inputs.capacity_default.value||0));
       const kind=Sk.value;const attivo=ck.checked;
       if(id.length<2||nome.length<2)return toast('Id e nome obbligatori');
-      const c=DB.remote&&DB.remote.client;if(!c)return toast('⚠️ Server non disponibile');
+      const c=DB.remote&&DB.remote.client;if(!c)return toast(PGICO.m('⚠️ Server non disponibile'));
       const row={id,nome,icona,capacity_default,kind,attivo,sort:t.sort||99};
-      const{error}=await c.from('table_types').upsert(row);if(error)return toast('⚠️ '+error.message);
-      toast('✅ Tipo salvato');await TT.load();draw();
+      const{error}=await c.from('table_types').upsert(row);if(error)return toast(PGICO.m('⚠️ ')+error.message);
+      toast(PGICO.m('✅ Tipo salvato'));await TT.load();draw();
     };
     const back=document.createElement('button');back.className='s';back.type='button';back.textContent='Annulla';back.onclick=draw;
     box.append(save,back);V.append(box);
@@ -224,7 +224,7 @@ window.agSheet=async function(opts){
   const sheet=document.createElement('div');sheet.className='agsheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
   const hd=document.createElement('div');hd.className='aghd';
   const h3=document.createElement('h3');h3.id='agst';h3.textContent='Apri un tavolo';
-  const xc=document.createElement('button');xc.type='button';xc.className='agclose';xc.setAttribute('aria-label','Chiudi');xc.textContent='✕';
+  const xc=document.createElement('button');xc.type='button';xc.className='agclose';xc.setAttribute('aria-label','Chiudi');xc.textContent=PGICO.m('✕');
   hd.append(h3,xc);sheet.append(hd);
 
   // type picker
@@ -242,7 +242,7 @@ window.agSheet=async function(opts){
     });
     hostBlock.append(lh,sh);
   }else{
-    const d=document.createElement('div');d.className='agme';d.textContent='🏠 Ospiti tu, '+memberName(meM)+': il tuo posto è già incluso.';
+    const d=document.createElement('div');d.className='agme';d.textContent=PGICO.m('🏠 Ospiti tu, ')+memberName(meM)+': il tuo posto è già incluso.';
     const hi=document.createElement('input');hi.type='hidden';hi.id='th';hi.value=meM.id;hostBlock.append(d,hi);
   }
   sheet.append(hostBlock);
@@ -262,7 +262,7 @@ window.agSheet=async function(opts){
   const rel=backClose(()=>o.remove());const close=()=>{rel();o.remove()};
   o.onclick=e=>{if(e.target===o||e.target.closest('.agclose'))close()};
 
-  const sd=()=>{dayBtn.textContent='📅 '+(D===oggi?'Oggi, ':'')+agLbl(D)};sd();
+  const sd=()=>{dayBtn.textContent=PGICO.m('📅 ')+(D===oggi?'Oggi, ':'')+agLbl(D)};sd();
   dayBtn.onclick=()=>{try{dayIn.showPicker()}catch(e){dayIn.click()}};
   dayIn.onchange=e=>{const v=e.target.value;if(isoOk(v)&&v>=oggi){D=v;sd();paintNow()}else{toast('Data non valida');e.target.value=D}};
 
@@ -383,7 +383,7 @@ window.agSheet=async function(opts){
     const altri=pfIds.filter(id=>!meM||id!==meM.id);
     if(!pfBox){pfBox=document.createElement('div');pfBox.className='sfb';pfBox.id='agpf';fields.after(pfBox)}
     const nomi=altri.map(id=>memberName(ms.find(m=>m.id===id))).join(', ');
-    pfBox.textContent='';const b=document.createElement('b');b.textContent='⚖️ Dalla sfida equilibrata';pfBox.append(b);
+    pfBox.textContent='';const b=document.createElement('b');b.textContent=PGICO.m('⚖️ Dalla sfida equilibrata');pfBox.append(b);
     const p=document.createElement('p');p.style.margin='4px 0 0';
     p.textContent=staff?('Al tavolo: tu'+(nomi?' + '+nomi:'')+'. Come staff li siedi subito.'):('Ti siedi tu. '+(nomi?nomi+' si siederanno dall’Agenda: condividi il tavolo dopo averlo aperto.':''));
     pfBox.append(p);
@@ -429,7 +429,7 @@ window.agSheet=async function(opts){
     }catch(e){
       const msg=String(e.message||e);
       if(/pieno|Tipo pieno/i.test(msg))toast(TT.pienoMsg(typeId));
-      else toast('⚠️ '+(msg||'Non è stato possibile aprire il tavolo'));
+      else toast(PGICO.m('⚠️ ')+(msg||'Non è stato possibile aprire il tavolo'));
     }
   };
   setTimeout(()=>{const f=o.querySelector('.agclose');if(f)f.focus({preventScroll:true})},50);return o;
@@ -472,7 +472,7 @@ window.agSheet=async function(opts){
       const host=V.querySelector('[data-alb]')&&V.querySelector('[data-alb]').parentElement;
       if(host&&!host.querySelector('[data-alb="tavoli"]')){
         const r=document.createElement('div');r.className='alr albtn';r.dataset.alb='tavoli';
-        const ic=document.createElement('span');ic.className='ic';ic.textContent='🪑';
+        const ic=document.createElement('span');ic.className='ic';ic.textContent=PGICO.m('🪑');
         const t=document.createElement('span');t.className='t';
         const b=document.createElement('b');b.textContent=TT.t('gest')||'Tipi di tavolo';
         const sub=document.createElement('span');sub.className='sub';sub.textContent='GDR, Warhammer, capienze e messaggio';
@@ -522,7 +522,7 @@ async function registraAltro(t,typ,ed){
   res.append(r1,r0);coopBox.append(lbSc,inSc,lbRes,res);
   const lbPl=el('label',null,'Giocatori e punteggi');
   const pl=el('div');pl.id='pl';
-  const pk=el('button','s','👥 Aggiungi giocatori');pk.type='button';pk.id='pk';pk.style.width='100%';
+  const pk=el('button','s',PGICO.m('👥 Aggiungi giocatori'));pk.type='button';pk.id='pk';pk.style.width='100%';
   const lbO=el('label',null,'Ospite (non socio)');
   const rowO=el('div','row');
   const gn=el('input');gn.id='gn';gn.maxLength=40;gn.placeholder='Nome ospite';
@@ -559,7 +559,7 @@ async function registraAltro(t,typ,ed){
         teams.forEach(tm0=>{const bt=el('button',s.teamId===tm0.id?'on':'',(tm0.id||'').toUpperCase());bt.type='button';bt.dataset.tid=tm0.id;bt.onclick=ev=>{ev.preventDefault();s.teamId=tm0.id;drawSel()};g.append(bt)});
         d.append(a,b,g)}
       else d.append(a,b);
-      const rm=el('button','s','✕');rm.type='button';rm.onclick=()=>{sel.splice(i,1);drawSel()};
+      const rm=el('button','s',PGICO.m('✕'));rm.type='button';rm.onclick=()=>{sel.splice(i,1);drawSel()};
       d.append(rm);pl.append(d)});
   };
   const drawTeams=()=>{const list=card.querySelector('#tmlist'),add=card.querySelector('#tmadd');if(!list)return;if(!teamsOn||coop){list.innerHTML='';list.hidden=true;if(add)add.hidden=true;return}
@@ -568,7 +568,7 @@ async function registraAltro(t,typ,ed){
     list.innerHTML=teams.map(tm0=>{const n=esc(tm0.name||'');const canRm=teams.length>2;
       const na=typeof nA==='function'?nA('sdec',-99999,99999,'Punti di '+(tm0.name||'squadra')):'';const score='<input class="ps tmsc"'+na+' data-ti="'+esc(tm0.id)+'" placeholder="Punti" value="'+(tm0.score==null?'':esc(String(tm0.score)))+'"'+(wl?' hidden':'')+'>';
       const wbtn=wl?('<div class="seg tmres" role="group" aria-label="Esito di '+n+'"><button type="button" data-ti="'+esc(tm0.id)+'" data-w="1"'+(tm0.winner?' class="on"':'')+'>Vittoria</button><button type="button" data-ti="'+esc(tm0.id)+'" data-w="0"'+(tm0.winner?'':' class="on"')+'>Sconfitta</button></div>'):'';
-      return '<div class="tmrow" data-ti="'+esc(tm0.id)+'"><span class="tmid" aria-hidden="true">'+esc((tm0.id||'').toUpperCase())+'</span><input class="tmnm" maxlength="30" data-ti="'+esc(tm0.id)+'" aria-label="Nome squadra" value="'+n+'">'+score+wbtn+(canRm?'<button type="button" class="s tmrm" data-ti="'+esc(tm0.id)+'" aria-label="Togli squadra">✕</button>':'')+'</div>'}).join('');
+      return '<div class="tmrow" data-ti="'+esc(tm0.id)+'"><span class="tmid" aria-hidden="true">'+esc((tm0.id||'').toUpperCase())+'</span><input class="tmnm" maxlength="30" data-ti="'+esc(tm0.id)+'" aria-label="Nome squadra" value="'+n+'">'+score+wbtn+(canRm?'<button type="button" class="s tmrm" data-ti="'+esc(tm0.id)+('" aria-label="Togli squadra">'+PGICO.i('✕')+'</button>'):'')+'</div>'}).join('');
     list.querySelectorAll('.tmnm').forEach(inp=>inp.oninput=()=>{const x=teams.find(y=>y.id===inp.dataset.ti);if(x)x.name=inp.value.slice(0,typeof TEAM_NAME_MAX==='number'?TEAM_NAME_MAX:30)});
     list.querySelectorAll('.tmsc').forEach(inp=>inp.oninput=()=>{const x=teams.find(y=>y.id===inp.dataset.ti);if(x)x.score=inp.value});
     list.querySelectorAll('.tmres [data-w]').forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();const x=teams.find(y=>y.id===b.dataset.ti);if(!x)return;x.winner=b.dataset.w==='1';drawTeams();drawSel()});
@@ -588,7 +588,7 @@ async function registraAltro(t,typ,ed){
     for(let i=sel.length-1;i>=0;i--)if(sel[i].memberId&&!ids.includes(sel[i].memberId))sel.splice(i,1);
     ids.forEach(id=>sel.some(x=>x.memberId===id)||sel.push({memberId:id,score:'',teamId:teamsOn&&teams[0]?teams[0].id:undefined}));drawSel()};
   ga.onclick=()=>{const n=escTxt(gn.value).slice(0,40);if(!n)return toast('Scrivi il nome dell\'ospite');sel.push({guest:true,name:n,score:'',teamId:teamsOn&&teams[0]?teams[0].id:undefined});gn.value='';drawSel()};
-  const dd=()=>{dday.textContent=(typeof dayLbl==='function'&&dayLbl(inD.value))?'📅 '+dayLbl(inD.value):''};inD.oninput=dd;inD.onchange=dd;dd();
+  const dd=()=>{dday.textContent=(typeof dayLbl==='function'&&dayLbl(inD.value))?PGICO.m('📅 ')+dayLbl(inD.value):''};inD.oninput=dd;inD.onchange=dd;dd();
   if(src){inSc.value=src.scenario||'';nt.value=src.note||'';du.value=src.duration??'';setMode(!!src.coop);if(src.coop)setRes(!!src.groupWin);else{setScoring(src.scoring==='winloss'?'winloss':'points');if(Array.isArray(src.teams)&&src.teams.length>=2){teams=src.teams.map(tm0=>({id:tm0.id,name:tm0.name||'',score:tm0.score==null?'':tm0.score,winner:!!tm0.winner}));setTeamsOn(true)}else setTeamsOn(false)}}
   else setMode(false);
   drawSel();
@@ -614,9 +614,9 @@ async function registraAltro(t,typ,ed){
       if(src&&src.id){p.id=src.id;await DB.updatePlay(p);toast('Partita aggiornata');return go('altro')}
       const r=await DB.addPlay(p);if(t&&t.id)await DB.saveTable({id:t.id,status:'closed',playId:r.id});
       if(typeof XP!=='undefined'&&XP.refresh)XP.refresh();
-      toast(coop?(win?'Vittoria del gruppo! 🎉':'Sconfitta… alla prossima!'):(typeof isTeamPlay==='function'&&isTeamPlay(r)?('Vince '+((r.teams||[]).filter(x=>x.winner).map(x=>x.name).join(' e ')||'—')+' 🏆'):'Partita salvata'));
+      toast(coop?(win?PGICO.m('Vittoria del gruppo! 🎉'):'Sconfitta… alla prossima!'):(typeof isTeamPlay==='function'&&isTeamPlay(r)?('Vince '+((r.teams||[]).filter(x=>x.winner).map(x=>x.name).join(' e ')||'—')+PGICO.m(' 🏆')):'Partita salvata'));
       go('record');
-    }catch(e){if(typeof toastErr==='function')toastErr(e,'PARTITA','Non è stato possibile salvare');else toast('⚠️ '+(e.message||'Non è stato possibile salvare'))}
+    }catch(e){if(typeof toastErr==='function')toastErr(e,'PARTITA','Non è stato possibile salvare');else toast(PGICO.m('⚠️ ')+(e.message||'Non è stato possibile salvare'))}
   };
 }
 
@@ -688,7 +688,7 @@ async function registraGdr(t,ed){
   const du=el('input');du.maxLength=4;du.placeholder='es. 180';du.value=(src&&src.duration)||'';
   const lbP=el('label',null,'Giocatori');
   const pl=el('div');pl.id='pl';
-  const pk=el('button','s','👥 Aggiungi giocatori');pk.type='button';pk.style.width='100%';
+  const pk=el('button','s',PGICO.m('👥 Aggiungi giocatori'));pk.type='button';pk.style.width='100%';
   const lbO=el('label',null,'Ospite (non socio)');
   const rowO=el('div','row');
   const gn=el('input');gn.maxLength=40;gn.placeholder='Nome ospite';
@@ -702,7 +702,7 @@ async function registraGdr(t,ed){
       const name=s.memberId?memberName(all.find(m=>m.id===s.memberId)):((s.name||'')+(s.guest?' (ospite)':''));
       const a=el('input');a.disabled=true;a.value=name;
       const ch=el('input');ch.placeholder=TT.t('pg')||'Personaggio';ch.maxLength=40;ch.value=s.character||'';ch.oninput=e=>s.character=escTxt(e.target.value).slice(0,40);
-      const rm=el('button','s','✕');rm.type='button';rm.onclick=()=>{sel.splice(i,1);drawSel()};
+      const rm=el('button','s',PGICO.m('✕'));rm.type='button';rm.onclick=()=>{sel.splice(i,1);drawSel()};
       d.append(a,ch,rm);pl.append(d);
     });
   };
@@ -749,7 +749,7 @@ async function registraGdr(t,ed){
       if(typeof XP!=='undefined'&&XP.refresh)XP.refresh();
       toast('Sessione GDR registrata');
       go('record');
-    }catch(e){if(typeof toastErr==='function')toastErr(e,'PARTITA','Non è stato possibile salvare');else toast('⚠️ '+(e.message||'Non è stato possibile salvare'))}
+    }catch(e){if(typeof toastErr==='function')toastErr(e,'PARTITA','Non è stato possibile salvare');else toast(PGICO.m('⚠️ ')+(e.message||'Non è stato possibile salvare'))}
   };
 }
 

@@ -47,16 +47,16 @@ function html(m,s,full,per,ms,own){
  o+=`<div class="stg">${box(s.n,'partite')}${box(`${s.w} · ${pc(s.w,s.n)}`,'vittorie')}${box(s.games.length,'giochi diversi')}${box(s.dates,'serate')}${box(s.h,'h-index')}${box(est,'ore <i>stima</i>')}</div>
  <p class="muted sm">Dal ${df(s.first)} al ${df(s.last)}. Ore stimate dalla durata media del gioco (BGG), non misurate${s.minN<s.n?` · ${s.n-s.minN} partite senza durata nota`:''}. Le cooperative contano come vittoria se il gruppo vince.</p>`;
  const mx=s.games[0]?s.games[0].n:1;
- o+=`<details class="std" open><summary>🎲 Giochi (${s.games.length})</summary><div class="stl">${s.games.map((g,i)=>{const sc=g.sc,av=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null,f=v=>String(Math.round(v*10)/10).replace('.',',');
+ o+=`<details class="std" open><summary>${PGICO.i('🎲')} Giochi (${s.games.length})</summary><div class="stl">${s.games.map((g,i)=>{const sc=g.sc,av=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null,f=v=>String(Math.round(v*10)/10).replace('.',',');
   return `<div class="str"${i>=8?' hidden data-more':''}><div class="strh"><button type="button" class="stlink" data-g="${esc(g.id)}"><b>${esc(g.name)}</b> ▸</button><span>${g.n}×</span></div>${bar(g.n,mx)}<div class="muted sm">Vinte ${g.w} · ${pct(g.w,g.n)} · prima ${g.first?linkEvening(g.first,df(g.first)):df(g.first)} · ultima ${g.last?linkEvening(g.last,df(g.last)):df(g.last)}${sc.length?` · punti: max ${f(Math.max(...sc))}, media ${f(av)}, min ${f(Math.min(...sc))}`:''}</div></div>`}).join('')}</div>${s.games.length>8?`<button type="button" class="s sm" data-all>Mostra tutti (${s.games.length})</button>`:''}
  ${s.dusty.length?`<p class="sm"><b>🧹 Da rispolverare</b> (non giocati da oltre 60 giorni): ${s.dusty.slice(0,8).map(d=>`${d.id?gLink(d.id,d.name):esc(d.name)} <span class="muted">(${d.ago} gg)</span>`).join(', ')}</p>`:''}</details>`;
  if(full){const so=[...s.opp].sort((a,b)=>b.n-a.n),nm=id=>{const x=ms.find(y=>y.id===id);return x?mLink(x.id,esc(memberName(x))):'Ospite'},omx=so[0]?so[0].n:1;
-  o+=`<details class="std"><summary>⚔️ Avversari</summary>
-  <div class="stg2"><div class="stn"><b>${s.nem?nm(s.nem.id):'—'}</b><span>😈 nemesi${s.nem?` · ti ha battuto ${s.nem.beatMe}×`:''}</span></div><div class="stn"><b>${s.vit?nm(s.vit.id):'—'}</b><span>🎯 vittima${s.vit?` · battuto ${s.vit.beat}×`:''}</span></div></div>
+  o+=`<details class="std"><summary>${PGICO.i('⚔️')} Avversari</summary>
+  <div class="stg2"><div class="stn"><b>${s.nem?nm(s.nem.id):'—'}</b><span>😈 nemesi${s.nem?` · ti ha battuto ${s.nem.beatMe}×`:''}</span></div><div class="stn"><b>${s.vit?nm(s.vit.id):'—'}</b><span>${PGICO.i('🎯')} vittima${s.vit?` · battuto ${s.vit.beat}×`:''}</span></div></div>
   <div class="stl">${so.slice(0,15).map(x=>`<div class="str"><div class="strh"><b>${nm(x.id)}</b><span>${x.n} insieme</span></div>${bar(x.n,omx)}<div class="muted sm">${x.comp?`Competitive: ${x.beat} vinte / ${x.beatMe} perse contro (${x.comp})`:''}${x.comp&&x.coop?' · ':''}${x.coop?`Coop insieme: ${x.coop}, vinte ${pct(x.coopW,x.coop)}`:''}</div></div>`).join('')}</div>
   ${s.guest?`<p class="muted sm">+ ${s.guest} partecipazioni di Ospite.</p>`:''}</details>`}
  const wmx=Math.max(1,...s.wd),ks=months12(),mmx=Math.max(1,...ks.map(k=>s.mo.get(k)||0));
- o+=`<details class="std"><summary>📅 Abitudini</summary>
+ o+=`<details class="std"><summary>${PGICO.i('📅')} Abitudini</summary>
  <div class="sthm" aria-label="Partite per giorno della settimana">${s.wd.map((v,i)=>`<div class="sth" style="--a:${(v/wmx).toFixed(2)};color:${v/wmx>.45?'#fff':'var(--b)'}" title="${DN[i]}: ${v}"><b>${v}</b><span>${DN[i]}</span></div>`).join('')}</div>
  <div class="sthm sthm12" aria-label="Partite per mese">${ks.map(k=>{const v=s.mo.get(k)||0;return `<div class="sth" style="--a:${(v/mmx).toFixed(2)};color:${v/mmx>.45?'#fff':'var(--b)'}" title="${k}: ${v}"><b>${v}</b><span>${MN[+k.slice(5)-1]}</span></div>`}).join('')}</div>
  ${spark(s.mo)}
@@ -83,19 +83,19 @@ function gameMine(g,m,plays,gs,ms,full,open){
  const top=op.sort((a,b)=>b.n-a.n)[0],nem=[...op].filter(o=>o.bm).sort((a,b)=>b.bm-a.bm)[0],vit=[...op].filter(o=>o.b).sort((a,b)=>b.b-a.b)[0];
  const box=(v,l)=>`<div class="stn"><b>${v}</b><span>${l}</span></div>`,last=[...L].reverse().slice(0,5);
  const own=m._own;
- return `<details class="card st stg1" id="stg-mine"${open?' open':''}><summary><b>📊 ${own?'Le mie statistiche su questo gioco':'Statistiche di '+esc(memberName(m))+' su questo gioco'}</b></summary>
+ return `<details class="card st stg1" id="stg-mine"${open?' open':''}><summary><b>${PGICO.i('📊')} ${own?'Le mie statistiche su questo gioco':'Statistiche di '+esc(memberName(m))+' su questo gioco'}</b></summary>
  <div class="stg">${box(L.length,'partite')}${box(`${w} · ${pc(w,L.length)}`,`vittorie <span class="muted">(${L.length})</span>`)}${box(bw,'serie vittorie max')}
  ${box(best?f1(best.s):'—','punteggio max'+(best?`<br>${df(best.d)}`:''))}${box(sc.length?f1(sc.reduce((a,b)=>a+b.s,0)/sc.length):'—','punteggio medio')}${box(worst?f1(worst.s):'—','punteggio min'+(worst?`<br>${df(worst.d)}`:''))}
  ${box(pos.length?f1(pos.reduce((a,b)=>a+b,0)/pos.length)+'°':'—','posizione media'+(pos.length?` (${pos.length})`:''))}${box(min?`~${min/60<10?f1(min/60):Math.round(min/60)} h`:'—','ore <i>stima</i>')}${box(bn?bn.n+' giocatori':'—','dove vinci di più'+(bn?`<br>${pc(bn.w,bn.t)} (${bn.t})`:''))}</div>
  <p class="muted sm">Prima partita ${df(L[0].date)} · ultima ${df(L[L.length-1].date)}. Posizione ricavata dal punteggio, quando c'è.</p>
  ${sc.length>1?`<p class="sm"><b>Andamento punteggi</b></p>${sline(sc.map(x=>x.s),'Andamento dei punteggi')}`:''}
- ${full?`<div class="stg2">${box(top?nm(top.id):'—','🤝 con chi giochi di più'+(top?` (${top.n})`:''))}${box(nem?nm(nem.id):'—','😈 nemesi'+(nem?` · ${nem.bm}×`:''))}${box(vit?nm(vit.id):'—','🎯 vittima'+(vit?` · ${vit.b}×`:''))}</div><p class="muted sm">🔒 Avversari visibili solo a te e allo staff${guest?` · + ${guest} partecipazioni di Ospite`:''}.</p>`:''}
- <p class="sm"><b>Ultime partite</b></p>${last.map((p,i)=>`<div class="stlp"><button type="button" class="s stlb" data-lp="${i}" aria-expanded="false">${df(p.date)} · ${p.coop?(p.groupWin?'✅ vinta (coop)':'❌ persa (coop)'):(me(p).winner?'🏆 vinta':'perso')}${num(me(p).score)!==null?' · '+f1(num(me(p).score))+' pt':''}</button><div class="muted sm" hidden>${p.players.map(x=>`${x.memberId?nm(x.memberId):'Ospite'}${x.winner?' 🏆':''}${num(x.score)!==null?' '+f1(num(x.score)):''}`).join(' · ')}${p.scenario?'<br>Scenario: '+esc(p.scenario):''}</div></div>`).join('')}
+ ${full?`<div class="stg2">${box(top?nm(top.id):'—',PGICO.m('🤝 con chi giochi di più')+(top?` (${top.n})`:''))}${box(nem?nm(nem.id):'—','😈 nemesi'+(nem?` · ${nem.bm}×`:''))}${box(vit?nm(vit.id):'—',PGICO.m('🎯 vittima')+(vit?` · ${vit.b}×`:''))}</div><p class="muted sm">${PGICO.i('🔒')} Avversari visibili solo a te e allo staff${guest?` · + ${guest} partecipazioni di Ospite`:''}.</p>`:''}
+ <p class="sm"><b>Ultime partite</b></p>${last.map((p,i)=>`<div class="stlp"><button type="button" class="s stlb" data-lp="${i}" aria-expanded="false">${df(p.date)} · ${p.coop?(p.groupWin?(PGICO.i('✅')+' vinta (coop)'):(PGICO.i('❌')+' persa (coop)')):(me(p).winner?(PGICO.i('🏆')+' vinta'):'perso')}${num(me(p).score)!==null?' · '+f1(num(me(p).score))+' pt':''}</button><div class="muted sm" hidden>${p.players.map(x=>`${x.memberId?nm(x.memberId):'Ospite'}${x.winner?PGICO.m(' 🏆'):''}${num(x.score)!==null?' '+f1(num(x.score)):''}`).join(' · ')}${p.scenario?'<br>Scenario: '+esc(p.scenario):''}</div></div>`).join('')}
  </details>`}
 function gameAssoc(g,plays,rate){
  const L=plays.filter(p=>p.gameId===g.id&&/^\d{4}-\d{2}-\d{2}$/.test(p.date||'')).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
  const box=(v,l)=>`<div class="stn"><b>${v}</b><span>${l}</span></div>`;
- let o=`<details class="card st stg1" id="stg-assoc"><summary><b>🏛️ Statistiche ${esc(BRAND.v.nome)}</b> <span class="muted sm">dati aggregati, senza nomi</span></summary>`;
+ let o=`<details class="card st stg1" id="stg-assoc"><summary><b>${PGICO.i('🏛️')} Statistiche ${esc(BRAND.v.nome)}</b> <span class="muted sm">dati aggregati, senza nomi</span></summary>`;
  if(!L.length)return o+`<p class="muted">Non ancora giocato in associazione.</p></details>`;
  const dates=new Set(L.map(p=>p.date)),who=new Set(),win=new Set(),cnt=new Map(),mo=new Map();let tot=0;
  for(const p of L){for(const x of p.players)who.add(Stats.key(x));tot+=p.players.length;cnt.set(p.players.length,(cnt.get(p.players.length)||0)+1);mo.set(p.date.slice(0,7),(mo.get(p.date.slice(0,7))||0)+1);if(!p.coop)for(const x of p.players)if(x.winner)win.add(Stats.key(x))}

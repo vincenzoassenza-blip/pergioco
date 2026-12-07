@@ -41,7 +41,7 @@ await p.evaluate(()=>{T[1].players=[{memberId:'m1'},{memberId:'m2'},{memberId:'m
 await p.evaluate(()=>{T[1].players=[{memberId:'m1'},{memberId:'m2'},{memberId:'m4'},{memberId:'m5'}]});
 await p.click('#tfab');await p.waitForTimeout(500);
 r=await p.evaluate(()=>({sh:!!document.querySelector('.agov .agsheet'),th:document.querySelector('#th')?.value,thType:document.querySelector('#th')?.type,db:document.querySelector('#agdb')?.textContent,tn:document.querySelector('#tn')?.maxLength}));
-chk(r.sh&&r.th==='m0'&&r.thType==='hidden','foglio dal basso, chi apre è l’host');chk(/^📅 Oggi, /.test(r.db),'data in italiano: '+r.db);chk(r.tn===120,'nota max 120');
+chk(r.sh&&r.th==='m0'&&r.thType==='hidden','foglio dal basso, chi apre è l’host');chk(/^\s*Oggi, /.test(r.db),'data in italiano: '+r.db);chk(r.tn===120,'nota max 120');
 if(SH)await p.screenshot({path:OUT+'agenda-a-foglio.png'});
 await p.click('#tsv');await p.waitForTimeout(500);r=await p.evaluate(()=>SAVED[0]);chk(r&&r.hostId==='m0'&&r.players.length===1&&r.players[0].memberId==='m0','nuovo tavolo: il creatore è seduto');
 chk(!(await p.evaluate(()=>!!document.querySelector('.agov'))),'foglio chiuso dopo il salvataggio');

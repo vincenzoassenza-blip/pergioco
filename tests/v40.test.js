@@ -6,7 +6,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
 
 
 {const A=sw.match(/const A=\[([^\]]+)\]/)[1].split(',');chk(new Set(A).size===A.length,'nessun file doppio nella cache SW')}
-chk(!/IG\.link[^\n]*igev'\):''\}<\/div>`\};/.test(ev)&&/IG\.link\('📸 Foto e aggiornamenti su Instagram','igev'\)/.test(ev),'Instagram solo nella scheda evento');
+chk(!/IG\.link[^\n]*igev'\):''\}<\/div>`\};/.test(ev)&&/IG\.link\(PGICO\.m\('📸 Foto e aggiornamenti su Instagram'\),'igev'\)/.test(ev),'Instagram solo nella scheda evento');
 chk(/Giocatori: Tutto/.test(app)&&/Durata: Tutto/.test(app)&&/Tutto \(\$\{ps\.length\}\)/.test(app),'menu a tendina con «Tutto»');
 chk(/loading="lazy"[^>]*decoding="async"/.test(app),'copertina scheda gioco lazy');
 chk(/pergioco-cache-uid/.test(sb)&&/removeItem\('pergioco-cache-uid'\)/.test(sb),'cache locale legata all\'account e cancellata al logout');

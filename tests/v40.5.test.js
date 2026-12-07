@@ -18,14 +18,14 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
    title:hd&&hd.querySelector('h3').textContent,sortInHd:!!(hd&&hd.querySelector('#so')),hdBeforeGl:hd&&hd.nextElementSibling===gl,
    oldCta:!!document.querySelector('.cwz-cta'),k:!!k,kPos:k&&k.previousElementSibling===its[3],kTxt:k&&k.textContent,kRole:k&&k.getAttribute('role'),
    igAfter:ig&&!!(gl.compareDocumentPosition(ig)&4),aboveSearch:[...document.getElementById('view').children].indexOf(document.querySelector('.gflt')),
-   covs:its.map(it=>{const c=it.querySelector('.gcov'),im=c&&c.querySelector('img');return im?{src:im.getAttribute('src'),lazy:im.loading,alt:im.alt}:c&&c.textContent}),
+   covs:its.map(it=>{const c=it.querySelector('.gcov'),im=c&&c.querySelector('img');return im?{src:im.getAttribute('src'),lazy:im.loading,alt:im.alt}:c&&(c.querySelector('svg')?'🎲':c.textContent)}),
    xss:window.__x,rawImg:gl.querySelectorAll('img:not(.gcov img)').length,name7:its[7]&&its[7].querySelector('b').textContent}});
- chk(r.top&&r.closed,'ricerca + Filtri in cima, pannello chiuso');chk(/⚙️ Filtri/.test(r.fb),'pulsante Filtri');chk(/Altro/i.test(r.sub||''),'sezione ALTRO');chk(r.clrHidden,'Azzera nascosto senza filtri');
- chk(/📚 La nostra collezione · 8 giochi/.test(r.title),'titolo con conteggio: '+r.title);chk(r.sortInHd&&r.hdBeforeGl,'Ordina sulla riga titolo');
+ chk(r.top&&r.closed,'ricerca + Filtri in cima, pannello chiuso');chk(/Filtri/.test(r.fb),'pulsante Filtri');chk(/Altro/i.test(r.sub||''),'sezione ALTRO');chk(r.clrHidden,'Azzera nascosto senza filtri');
+ chk(/La nostra collezione · 8 giochi/.test(r.title),'titolo con conteggio: '+r.title);chk(r.sortInHd&&r.hdBeforeGl,'Ordina sulla riga titolo');
  chk(!r.oldCta&&r.k&&r.kPos&&r.kRole==='button'&&/Non sai cosa scegliere\?/.test(r.kTxt)&&/Consigliami ›/.test(r.kTxt),'card consigliere dopo 4 giochi');
  chk(r.igAfter,'Instagram dopo la lista');chk(r.aboveSearch>=0&&r.aboveSearch<=2,'niente blocchi sopra la ricerca ('+r.aboveSearch+')');
  chk(r.covs[0]&&r.covs[0].src==='https://img.test/0.svg'&&r.covs[0].lazy==='lazy'&&r.covs[0].alt==='','copertina lazy');chk(r.covs[1]==='🎲','fallback 🎲 senza copertina');chk(r.covs[3]==='🎲','url non https scartato');
- await p.waitForTimeout(600);chk(await p.evaluate(()=>document.querySelectorAll('.gitem')[2].querySelector('.gcov').textContent)==='🎲','fallback 🎲 se immagine non carica');
+ await p.waitForTimeout(600);chk(await p.evaluate(()=>(()=>{const c=document.querySelectorAll('.gitem')[2].querySelector('.gcov');return c.querySelector('svg')?'🎲':c.textContent})())==='🎲','fallback 🎲 se immagine non carica');
  chk(r.xss===0&&r.rawImg===0&&r.name7==='<img src=x onerror="window.__x=1">','nome gioco escapato');
  // badge conta tutti i filtri, Azzera compare
  await p.click('#uxfb');chk(await p.evaluate(()=>document.getElementById('uxfil').open),'Filtri si apre');

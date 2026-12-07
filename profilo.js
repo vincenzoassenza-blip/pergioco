@@ -3,10 +3,10 @@
 // 4 badge ottenuti + più vicini · 5 compagni di gioco · 6 storico (ultime 3) · 7 Avversari/Abitudini come righe ▸/▾
 // Tutto il testo che viene dai dati passa da textContent (mai innerHTML con dati).
 (function(){
-const T={giochi:'🎲 I miei giochi',giochiAltri:'🎲 Giochi',tuttiGiochi:'Tutti i giochi',badge:'🏅 Badge',tuttiBadge:'Tutti i badge',compagni:'👥 Compagni di gioco',tuttiCompagni:'Tutti i compagni',
- storico:'🕑 Storico partite',tutteP:'Tutte le partite',meno:'Mostra meno',vis:'Statistiche visibili agli altri soci',
+const T={giochi:PGICO.m('🎲 I miei giochi'),giochiAltri:PGICO.m('🎲 Giochi'),tuttiGiochi:'Tutti i giochi',badge:PGICO.m('🏅 Badge'),tuttiBadge:'Tutti i badge',compagni:PGICO.m('👥 Compagni di gioco'),tuttiCompagni:'Tutti i compagni',
+ storico:PGICO.m('🕑 Storico partite'),tutteP:'Tutte le partite',meno:'Mostra meno',vis:'Statistiche visibili agli altri soci',
  visH:'Gli altri vedono solo i numeri, mai avversari o bilanci con le persone.',info:'Informazioni sulle statistiche',
- tiles:[['partite',0],['vittorie',1],['giochi',2],['serate',3]],tavoli:'tavoli',org:'organizzati',vinta:'🏆 vinta'};
+ tiles:[['partite',0],['vittorie',1],['giochi',2],['serate',3]],tavoli:'tavoli',org:'organizzati',vinta:PGICO.m('🏆 vinta')};
 const PRE=4,PREB=3,PREC=3,PREP=3,Y=String(new Date().getFullYear());
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const chip=(txt,k)=>el('span','pfc'+(k?' '+k:''),txt);
@@ -27,17 +27,18 @@ function moreGo(card,label,n,goFn){if(n<=0)return;const b=el('button','more');b.
  b.setAttribute('aria-label',`${label} (${n})`);
  b.onclick=e=>{e.preventDefault();e.stopPropagation();goFn()};
  card.append(b)}
-const cardOf=(V,emo)=>[...V.querySelectorAll(':scope>.card')].find(c=>{const b=c.querySelector(':scope>b');return b&&b.textContent.trim().startsWith(emo)});
+const cardOf=(V,emo)=>{const k=String(emo).replace(/[\uE000\uE001]/g,''),h=(PGICO.i(k).match(/href="(#[^"]+)"/)||[])[1];return[...V.querySelectorAll(':scope>.card')].find(c=>{const b=c.querySelector(':scope>b');return b&&((h&&b.querySelector('use[href="'+h+'"]'))||b.textContent.trim().startsWith(k)||b.textContent.trim().startsWith(emo))})};
 function head(card,txt){const h=el('div','pfsec',txt);card.prepend(h);return h}
 
 function hero(V){const h=V.querySelector('.card.prof');if(!h||h.dataset.p413)return;h.dataset.p413='1';
- const mu=[...h.querySelectorAll('.muted')].find(x=>/❤️|✅/.test(x.textContent));
- if(mu){const cs=el('div','pfcs');mu.textContent.split(' · ').map(s=>s.trim()).filter(Boolean).forEach(s=>{const g=s.startsWith('✅');const c=chip(g?s.replace(/^✅\s*/,''):s,g?'g':'');if(g&&typeof PGICO!=='undefined')c.prepend(PGICO.el('i-check','ico-ok'));cs.append(c)});mu.replaceWith(cs)}
+ const mu=[...h.querySelectorAll('.muted')].find(x=>x.querySelector('use[href="#i-cuore-f"],use[href="#i-check-f"]')||/❤️|✅/.test(x.textContent));
+ if(mu){const cs=el('div','pfcs');const ch=[[]];[...mu.childNodes].forEach(n=>{if(n.nodeType===3){n.nodeValue.split(' · ').forEach((p,j)=>{if(j>0)ch.push([]);if(p)ch[ch.length-1].push(document.createTextNode(p))})}else ch[ch.length-1].push(n.cloneNode(true))});
+  ch.forEach(g0=>{const g=g0.some(n=>n.nodeType===1&&n.querySelector&&n.querySelector('use[href="#i-check-f"]'))||g0.some(n=>n.nodeType===3&&n.nodeValue.trim().startsWith('✅'));const c=el('span','pfc'+(g?' g':''));g0.forEach(n=>{if(n.nodeType===3)n.nodeValue=n.nodeValue.replace(/^\s*✅\s*/,'').replace(/^\s+/,c.firstChild?'':'');c.append(n)});if(c.textContent.trim()||c.querySelector('svg'))cs.append(c)});mu.replaceWith(cs)}
  const ed=V.querySelector('#ed');if(ed){ed.classList.remove('card');ed.classList.add('pfed');h.append(ed)}}
 
 function privacy(V){const lb=V.querySelector('label.stpub');const ed=V.querySelector('#ed');if(!lb)return;
  const cb=lb.querySelector('#stpub');if(!cb)return;const old=V.querySelector('.pftg');
- const w=el('div','pftg');const l=el('label','tg');l.append(el('span','ic','👁'),el('b',null,T.vis),cb);cb.classList.add('sw');cb.setAttribute('role','switch');
+ const w=el('div','pftg');const l=el('label','tg');l.append(el('span','ic',PGICO.m('👁')),el('b',null,T.vis),cb);cb.classList.add('sw');cb.setAttribute('role','switch');
  w.append(l,el('div','hl','ⓘ '+T.visH));if(old)old.replaceWith(w);else if(ed&&ed.querySelector('#esv'))ed.querySelector('#esv').before(w);else lb.after(w);lb.remove()}
 
 // tavoli / organizzati nel periodo scelto (stesse regole di Profile.stats e degli intervalli di stats.js)
@@ -55,12 +56,12 @@ function stats(V,ctx){const st=V.querySelector('#st33');if(!st||st.dataset.p413)
   // h-index e ore stimate restano, spostati in «Abitudini»
   const rest=bx.slice(4);const ag=ab&&ab.querySelector('.stg');if(rest.length&&ag)ag.prepend(...rest);g.replaceWith(ng);if(ctx.exp!=null||ctx.expd!=null){const ex=el('div','stg pfexpl');if(ctx.exp!=null)ex.append(tile(ctx.exp,'spiegazioni'));if(ctx.expd!=null)ex.append(tile(ctx.expd,'giochi spiegati'));ng.after(ex)}}
  // 3 · I miei giochi
- const gd=[...st.querySelectorAll('details.std')].find(d=>/^🎲/.test(d.querySelector('summary').textContent.trim()));
+ const gd=[...st.querySelectorAll('details.std')].find(d=>(d.querySelector('summary use[href="#i-dado-f"]')||/^🎲/.test(d.querySelector('summary').textContent.trim())));
  const host=V.querySelector('#st33h')||st;let card=V.querySelector('#pfgames');const nc=el('div','card pfl');nc.id='pfgames';head(nc,h3&&/Le mie/.test(h3.textContent)?T.giochi:T.giochiAltri);
  if(gd){const rs=[...gd.querySelectorAll('.str')];const lst=[];rs.forEach(r=>{const btn=r.querySelector('[data-g]');if(!btn)return;const nm=btn.querySelector('b').textContent,n=(r.querySelector('.strh>span')||{}).textContent||'';
    const tx=(r.querySelector('.muted.sm')||{}).textContent||'',w=(tx.match(/Vinte (\d+)/)||[])[1],mx=(tx.match(/max ([^,]+),/)||[])[1],la=(tx.match(/ultima ([^·]+)/)||[])[1];
-   const cs=[];if(w!=null)cs.push(chip(`🏆 ${w}/${parseInt(n)||0}`,'g'));if(mx)cs.push(chip(`⭐ max ${mx.trim()}`,'y'));if(la)cs.push(chip('🕑 '+short(la)));
-   const x=row('🎲',nm,cs,null,()=>btn.click());x.dataset.g=btn.dataset.g;nc.append(x);lst.push(x)});
+   const cs=[];if(w!=null)cs.push(chip(`${PGICO.m('🏆')} ${w}/${parseInt(n)||0}`,'g'));if(mx)cs.push(chip(`${PGICO.m('⭐')} max ${mx.trim()}`,'y'));if(la)cs.push(chip(PGICO.m('🕑 ')+short(la)));
+   const x=row(PGICO.m('🎲'),nm,cs,null,()=>btn.click());x.dataset.g=btn.dataset.g;nc.append(x);lst.push(x)});
   more(nc,T.tuttiGiochi,lst.length,lst.slice(PRE));
   const du=gd.querySelector(':scope>p.sm');if(du){du.classList.add('pfdusty');nc.append(du);if(lst.length>PRE)du.hidden=true;const b=nc.querySelector('.more');if(b){nc.append(b);b.addEventListener('click',()=>du.hidden=b.getAttribute('aria-expanded')!=='true')}}
   gd.remove()}else{const p=st.querySelector(':scope>p.muted:not(.sm)');if(p)nc.append(p.cloneNode(true))}
@@ -71,27 +72,27 @@ function stats(V,ctx){const st=V.querySelector('#st33');if(!st||st.dataset.p413)
   if(mo)mo.replaceWith(m2);else{const anc=V.querySelector('#pfhist')||V.querySelector('#pfmates')||nc;anc.after(m2)}}else if(mo)mo.remove();
  privacy(V)}
 
-function badges(V){const c=cardOf(V,'🏅');if(!c||c.dataset.p413)return;c.dataset.p413='1';c.classList.add('pfl','pfbd');const b=c.querySelector(':scope>b');head(c,b.textContent);b.remove();
+function badges(V){const c=cardOf(V,PGICO.m('🏅'));if(!c||c.dataset.p413)return;c.dataset.p413='1';c.classList.add('pfl','pfbd');const b=c.querySelector(':scope>b');head(c,'').append(...[...b.childNodes].map(n=>n.cloneNode(true)));b.remove();
  const box=c.querySelector('.badges');if(!box)return;const all=[...box.querySelectorAll('.badge')];const prog=x=>{const i=x.querySelector('.pg i');return i?parseFloat(i.style.width)||0:-1};
  const on=all.filter(x=>!x.classList.contains('off')),off=all.filter(x=>x.classList.contains('off')).sort((a,b)=>prog(b)-prog(a));
  const near=off.filter(x=>prog(x)>0).slice(0,PREB);const rest=off.filter(x=>!near.includes(x));box.replaceChildren(...on,...near,...rest);
  all.forEach(x=>{const n=x.querySelector('.bdn');if(n&&!x.dataset.p413k){x.dataset.p413k='1';x.addEventListener('click',e=>{if(!e.target.closest('.bdn'))n.click()})}});
  more(c,T.tuttiBadge,all.length,rest)}
 
-function mates(V){const c=cardOf(V,'👥');if(!c||c.dataset.p413)return;c.dataset.p413='1';c.id='pfmates';c.classList.add('pfl');c.querySelector(':scope>b').remove();head(c,T.compagni);
+function mates(V){const c=cardOf(V,PGICO.m('👥'));if(!c||c.dataset.p413)return;c.dataset.p413='1';c.id='pfmates';c.classList.add('pfl');c.querySelector(':scope>b').remove();head(c,T.compagni);
  const rs=[...c.querySelectorAll(':scope>.rec')],lst=[];rs.forEach(r=>{const a=r.querySelector('[data-pv]'),nm=(r.querySelector('span')||r).textContent.trim(),n=(r.querySelector(':scope>b')||{}).textContent||'';
-  const x=row('👤',nm,null,n,null,a?{pv:a.dataset.pv}:null);if(!a)x.classList.add('nolink');r.replaceWith(x);lst.push(x)});more(c,T.tuttiCompagni,lst.length,lst.slice(PREC))}
+  const x=row(PGICO.m('👤'),nm,null,n,null,a?{pv:a.dataset.pv}:null);if(!a)x.classList.add('nolink');r.replaceWith(x);lst.push(x)});more(c,T.tuttiCompagni,lst.length,lst.slice(PREC))}
 
-function hist(V,own){const c=cardOf(V,'🕑');if(!c||c.dataset.p413)return;c.dataset.p413='1';c.id='pfhist';c.classList.add('pfl');c.querySelector(':scope>b').remove();head(c,T.storico);
+function hist(V,own){const c=cardOf(V,PGICO.m('🕑'));if(!c||c.dataset.p413)return;c.dataset.p413='1';c.id='pfhist';c.classList.add('pfl');c.querySelector(':scope>b').remove();head(c,T.storico);
  const rs=[...c.querySelectorAll(':scope>.rec')],lst=[];rs.forEach(r=>{const a=r.querySelector('[data-gid]'),nm=(a||r.querySelector('span')).textContent.trim(),pr=(r.querySelector('.prd')||{}).textContent||'';
   const [d,day,pt]=pr.split(' · ').map(s=>s.trim()),win=(r.querySelector('.win')||{}).textContent.trim();
-  const cs=[chip(`📅 ${day?day.slice(0,3).toLowerCase()+' ':''}${short(d)}`)];if(pt)cs.push(chip(pt,'y'));if(/🏆/.test(win))cs.push(chip(T.vinta,'g'));else if(win)cs.push(chip(win.toLowerCase()));
-  const pid=r.dataset.pid;const x=row('🎲',nm,cs,null,pid&&typeof openPlay==='function'?()=>openPlay(pid):null,pid?{pid}: (a?{gid:a.dataset.gid}:null));r.replaceWith(x);lst.push(x)});
+  const cs=[chip(`${PGICO.m('📅')} ${day?day.slice(0,3).toLowerCase()+' ':''}${short(d)}`)];if(pt)cs.push(chip(pt,'y'));if(/🏆/.test(win))cs.push(chip(T.vinta,'g'));else if(win)cs.push(chip(win.toLowerCase()));
+  const pid=r.dataset.pid;const x=row(PGICO.m('🎲'),nm,cs,null,pid&&typeof openPlay==='function'?()=>openPlay(pid):null,pid?{pid}: (a?{gid:a.dataset.gid}:null));r.replaceWith(x);lst.push(x)});
  const n=lst.length;if(own){lst.slice(PREP).forEach(x=>x.remove());if(n>=1)moreGo(c,T.tutteP,n,()=>typeof go==='function'&&go('miepartite'))}else more(c,T.tutteP,n,lst.slice(PREP))}
 
 function apply(V,ctx){if(!V.querySelector('.card.prof'))return;V.classList.add('pf');hero(V);badges(V);mates(V);hist(V,!!(ctx&&ctx.own));stats(V,ctx);
  // «Giochi più giocati» è un doppione di «I miei giochi» quando ci sono le statistiche complete
- const gg=cardOf(V,'🎲');if(gg&&V.querySelector('#pfgames')&&gg.id!=='pfgames')gg.remove();
+ const gg=cardOf(V,PGICO.m('🎲'));if(gg&&V.querySelector('#pfgames')&&gg.id!=='pfgames')gg.remove();
  const gm=V.querySelector('#pfgames'),bd=V.querySelector('.pfbd');if(gm&&bd&&gm.nextElementSibling!==bd)gm.after(bd);
  const mo=V.querySelector('#pfmore'),hi=V.querySelector('#pfhist');if(mo&&hi&&hi.nextElementSibling!==mo)hi.after(mo)}
 
