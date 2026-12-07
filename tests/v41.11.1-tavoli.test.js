@@ -122,13 +122,13 @@ const seed=async(p,opt={})=>{
     await W(1200);
     const cards=await p.evaluate(()=>[...document.querySelectorAll('.card.agt')].map(el=>({
       t:el.dataset.t,title:(el.querySelector('.agtit')||{}).textContent||'',
-      img:!!el.querySelector('.gcov img'),emoji:(el.querySelector('.gcov')||{}).textContent||'',
+      img:!!el.querySelector('.gcov img'),emoji:(el.querySelector('.gcov')||{}).textContent||'',ico:(el.querySelector('.gcov use')||{}).getAttribute?.('href')||'',
       tipo:el.dataset.tipo
     })));
     const gdr=cards.filter(x=>x.tipo==='gdr');
     chk(gdr.length>=2&&gdr.every(x=>!/^Gioco$/.test(x.title)),'card GDR: titolo = nome gioco, non «Gioco»');
     chk(gdr.some(x=>/Last Sabbath/.test(x.title))&&gdr.some(x=>/Dungeons/.test(x.title)),'card GDR mostrano Last Sabbath e D&D');
-    chk(gdr.every(x=>x.img||x.emoji.includes('🐉')),'card GDR: copertina o fallback 🐉');
+    chk(gdr.every(x=>x.img||(x.ico||'').includes('i-d20')||(x.emoji||'').includes('🐉')),'card GDR: copertina o icona GDR (d20)');
     chk(await p.evaluate(()=>!!document.querySelector('#agtf [data-tf=""]')&&/Tutto/.test(document.querySelector('#agtf')?.textContent||'')),'filtro Agenda con Tutto');
     await p.screenshot({path:path.join(OUT,'02-card-gdr-nome-copertina.png'),fullPage:true});
     await p.click('#agtf [data-tf="gdr"]');await W(800);

@@ -1,7 +1,7 @@
 // v41.12 — Record e badge GDR (calcolati dai dati, configurabili, senza impatto su member_xp).
 const GDRB_REC=['sessioni','ore','sistemi','master','campagne','mese','oneshot'];
 const GDRB_REC_DEF=Object.freeze({
-  sessioni:{icona:'🐉',nome:'Sessioni giocate'},
+  sessioni:{icona:'🗺️',nome:'Sessioni giocate'},
   ore:{icona:'⏳',nome:'Ore di gioco'},
   sistemi:{icona:'📜',nome:'Sistemi diversi'},
   master:{icona:'🎭',nome:'Master più attivo'},
