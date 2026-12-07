@@ -59,6 +59,7 @@ const DB={adapter:LocalAdapter,
   d.plays.push(p);await this.adapter.replaceAll(d);return p},
  // --- Tavoli della modalita' serata ---
  async allTables(){return (await this.adapter.getAll()).tables||[]},
+ async tableFresh(id){if(typeof SupabaseAdapter!=='undefined'&&this.adapter===SupabaseAdapter&&this.adapter.client){const t=await this.adapter.freshTable(id);if(t)return t}return (await this.allTables()).find(x=>x.id===id)||null},
  async saveTable(t){if(typeof ACC!=='undefined'&&!ACC.guardAzioni())throw new Error(ACC.msgSospeso);const d=await this.adapter.getAll();d.tables=d.tables||[];if(t.id){const i=d.tables.findIndex(x=>x.id===t.id);d.tables[i]={...d.tables[i],...t}}else{t.id=uid();t.status='open';t.createdAt=new Date().toISOString();d.tables.push(t)}await this.adapter.replaceAll(d);return t},
  // v40.6 — Siediti/Lascia il posto: online via RPC (solo se stessi), in locale sul file
  async seat(id,action,me){if(typeof ACC!=='undefined'&&!ACC.guardAzioni())throw new Error(ACC.msgSospeso);if(typeof SupabaseAdapter!=='undefined'&&this.adapter===SupabaseAdapter&&this.adapter.client){const {data,error}=await this.adapter.client.rpc('table_seat',{p_table:id,p_action:action});if(error)throw error;const c=await this.adapter.cache.getAll();const t=(c.tables||[]).find(x=>x.id===id);if(t&&Array.isArray(data)){t.players=data;await this.adapter.cache.replaceAll(c)}return data}

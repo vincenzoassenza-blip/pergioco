@@ -431,10 +431,10 @@ async serata(){const gs=gamesVis(await DB.games()),all=await DB.members(),ms=all
   try{await DB.seat(t.id,'join',meM.id);toast('Ti sei seduto al tavolo')}catch(e){toast(PGICO.m('⚠️ ')+(e.message||'Non è stato possibile sederti'))}goSer()});
  V.querySelectorAll('[data-lv]').forEach(b=>b.onclick=async()=>{const t=await T(b.dataset.lv);if(!t||!meM)return;if(t.hostId===meM.id&&!adminMode()){toast('Non puoi lasciare il tavolo che hai aperto: annullalo');return}
   try{await DB.seat(t.id,'leave',meM.id);toast('Hai lasciato il posto')}catch(e){toast(PGICO.m('⚠️ ')+(e.message||'Non è stato possibile lasciare il posto'))}goSer()});
- V.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{if(!adminMode())return;const t=await T(b.dataset.j);if(!t)return;const guests=(t.players||[]).filter(p=>!p.memberId);const ids=await pickMembers(ms,t.players.filter(p=>p.memberId).map(p=>p.memberId),'Giocatori al tavolo',t.seats-guests.length);if(!ids)return;
+ V.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{if(!adminMode())return;const t=await DB.tableFresh(b.dataset.j);if(!t)return;const guests=(t.players||[]).filter(p=>!p.memberId);const ids=await pickMembers(ms,t.players.filter(p=>p.memberId).map(p=>p.memberId),'Giocatori al tavolo',t.seats-guests.length);if(!ids)return;
   if(!ids.includes(t.hostId)&&!await ask('Il padrone di casa lascia il tavolo?'))return;await DB.saveTable({id:t.id,players:[...ids.map(memberId=>({memberId})),...guests]});goSer()});
- V.querySelectorAll('[data-o]').forEach(b=>b.onclick=async()=>{const t=await T(b.dataset.o);if(!t)return;if(!(adminMode()||meM&&meM.id===t.hostId))return;if(t.players.length>=t.seats)return toast('Tavolo pieno');const n=(await askText('Nome dell\'ospite')||'').trim().slice(0,40);if(!n)return;await DB.saveTable({id:t.id,players:[...t.players,{guest:true,name:n}]});goSer()});
- V.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const t=await T(b.dataset.c);if(!t)return;if(!(adminMode()||meM&&meM.id===t.hostId))return;
+ V.querySelectorAll('[data-o]').forEach(b=>b.onclick=async()=>{const t=await DB.tableFresh(b.dataset.o);if(!t)return;if(!(adminMode()||meM&&meM.id===t.hostId))return;if(t.players.length>=t.seats)return toast('Tavolo pieno');const n=(await askText('Nome dell\'ospite')||'').trim().slice(0,40);if(!n)return;await DB.saveTable({id:t.id,players:[...t.players,{guest:true,name:n}]});goSer()});
+ V.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const t=await DB.tableFresh(b.dataset.c);if(!t)return;if(!(adminMode()||meM&&meM.id===t.hostId))return;
   views.nuova({fromTable:t.id,gameId:t.gameId,date:t.date,players:t.players.map(p=>p.memberId?{memberId:p.memberId}:{guest:true,name:p.name})})});
  V.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=async()=>{const t=await T(b.dataset.cancel);if(!t||!meM||meM.id!==t.hostId||adminMode())return;if(t.status!=='open')return toast('Il tavolo è già chiuso');if(!await ask('Vuoi annullare questo tavolo? I posti prenotati verranno liberati e il tavolo sparirà dall\'Agenda.'))return;
   try{await DB.cancelTable(t.id);toast('Tavolo annullato')}catch(e){toast(PGICO.m('⚠️ ')+(e.message||'Non è stato possibile annullare il tavolo'))}goSer()});
@@ -765,7 +765,7 @@ addEventListener('hashchange',()=>{if(document.body.classList.contains('gate'))r
 const viewEmpty=()=>!V||!V.children.length||!V.textContent.trim();
 function revive(force){if(document.body.classList.contains('gate')||!window._cur)return;const stuck=window._rtAt&&Date.now()-window._rtAt>6000;if(force||viewEmpty()||stuck){if(stuck)XP.p=null;window._rtRetry=0;go(window._cur)}}
 addEventListener('pageshow',e=>{if(e.persisted)revive(false)});
-let _hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else{revive(false)}});
+let _hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else{revive(false);if(_hidAt&&Date.now()-_hidAt>30e3&&DB.remote&&DB.remote.client&&DB.status==='online'){_hidAt=0;DB.remote.refresh().then(()=>document.dispatchEvent(new Event('pergioco-refreshed'))).catch(()=>{})}}});
 addEventListener('focus',()=>revive(false));
 const cfg=!!((window.PERGIOCO_CONFIG||{}).supabaseUrl&&(window.PERGIOCO_CONFIG||{}).supabaseAnonKey);
 DB.onStatus=()=>{const el=$('#status');if(!el)return;const q=DB.remote?DB.remote.queue().length:0;let t='';
