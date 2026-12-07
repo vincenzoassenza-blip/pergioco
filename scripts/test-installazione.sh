@@ -63,7 +63,7 @@ echo "== 5) nessun dato personale / di PerGioco"
 sql -c "delete from privacy_consents; delete from members; delete from member_codes; delete from auth.users" >/dev/null 2>&1
 T=$(sql -c "select string_agg(relname||'='||n, ' ') from (select c.relname, (xpath('/row/c/text()', query_to_xml('select count(*) as c from public.'||quote_ident(c.relname), false, true, '')))[1]::text::int n from pg_class c where relnamespace='public'::regnamespace and relkind='r') x where n>0")
 echo "   tabelle con righe: $T"
-[ "$T" = "admins=1 app_settings=6 table_types=3" ]; chk "dopo l'installazione solo admins, app_settings, table_types hanno righe" $?
+[ "$T" = "admins=1 app_settings=7 table_types=3" ]; chk "dopo l'installazione solo admins, app_settings, table_types hanno righe" $?
 ! grep -qiE "egmrtcezrjyoynlhknpz|oosqsjbtlixufqscdwou|assenza|vincenzo|pergiocoaps|@pergioco|SSNVCN" supabase/install/schema.sql supabase/install/seed.sql supabase/install/privacy-modello.txt; chk "nessun riferimento a PerGioco/Vincenzo/progetti nei file di installazione" $?
 O=$(sql -c "select value::text from app_settings"); ! echo "$O" | grep -qi "pergioco\|vincenzo\|ragusa"; chk "nessun riferimento a PerGioco nelle impostazioni installate" $?
 O=$(sql -c "select value->>'text' from app_settings where key='privacy'"); ! echo "$O" | grep -q '{{'; chk "informativa senza segnaposto {{…}} irrisolti" $?
