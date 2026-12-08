@@ -1,20 +1,43 @@
+// v41.26.4 — «Prossimo evento»: da 7 giorni prima l'app si apre anche su Stasera finché il socio non ha aperto la pagina dell'evento (stato «visto» solo in locale,
+// per id evento, lista limitata); pallino sull'icona Agenda per ogni evento futuro non ancora visto. Solo codice: nessuna modifica al database.
 // v41.23 — BP-16 «Stasera»: nei giorni con tavoli aperti o un evento, l'app si apre qui.
 // Non è una pagina parallela: sotto c'è l'Agenda di oggi (views.serata, stessi dati della striscia «Oggi»); sopra un riquadro con
 // «Siediti» (grande), «Apri un tavolo», l'evento del giorno e «Ci sono» a un tocco. Solo textContent: niente HTML con dati.
 (()=>{
 const T={tit:'Stasera',tav1:'tavolo aperto',tavN:'tavoli aperti',lib1:'posto libero',libN:'posti liberi',pieni:'tutti i tavoli sono pieni',nessuno:'Nessun tavolo ancora: aprilo tu!',
  sit:'Siediti',sitGia:'Sei già seduto',open:'Apri un tavolo',ci:'Ci sono',ciOn:'Ci sei stasera',ciH:'Fai sapere che passi in sede: non ti siedi a nessun tavolo.',
- ci0:'Nessuno ha ancora detto «Ci sono».',ciNum:'Ci sono',ev:PGICO.m('📣 Evento di stasera'),scegli:'Scegli il tavolo',chiudi:'Chiudi',
+ ci0:'Nessuno ha ancora detto «Ci sono».',ciNum:'Ci sono',ev:PGICO.m('📣 Evento di stasera'),pro:PGICO.m('📣 Prossimo evento'),agN:'Agenda, nuovo evento',agO:'Agenda',scegli:'Scegli il tavolo',chiudi:'Chiudi',
  ok:'Ti sei seduto al tavolo',err:'Non è stato possibile sederti'};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const oggiD=()=>romeEveningDate();
 const evDate=e=>{try{return romeEveningDate(new Date(e.inizio))}catch(x){return''}};
 const ora=e=>{try{return new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'}).format(new Date(e.inizio))}catch(x){return''}};
 const online=()=>!!(DB.remote&&DB.status==='online'&&DB.remote.client);
-async function info(){const oggi=oggiD();let ts=[],ev=null;
+const GIORNI=7,SK='pg-ev-seen',MAXV=60;
+const gg=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?Date.UTC(+m[1],+m[2]-1,+m[3])/864e5:NaN};
+const quando=e=>{try{const p=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(e.inizio));const g=t=>(p.find(x=>x.type===t)||{}).value||'';return g('weekday').replace('.','')+' '+g('day')+' '+g('month').replace('.','')+', '+g('hour')+':'+g('minute')}catch(x){return''}};
+// «visto» = il socio ha aperto la pagina dell'evento. Solo localStorage: [[id, inizio in ms], …], senza eventi passati e al massimo MAXV voci.
+const seenGet=()=>{try{const a=JSON.parse(localStorage.getItem(SK)||'[]');return Array.isArray(a)?a.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&x[0]&&x[0].length<=80):[]}catch(x){return[]}};
+function seen(e){if(!e||e.id==null)return;const id=String(e.id).slice(0,80),t=Date.parse(e.inizio)||0;
+ const a=seenGet().filter(x=>x[0]!==id&&(+x[1]||0)>Date.now()-3*864e5);if(t>Date.now()-3*864e5)a.push([id,t]);
+ try{localStorage.setItem(SK,JSON.stringify(a.slice(-MAXV)))}catch(x){}
+ paint(false)}
+let _evc=null;
+async function evs(fresh){if(!online()||typeof EV==='undefined')return[];if(!fresh&&_evc&&Date.now()-_evc.t<15e3)return _evc.l;
+ try{const l=await EV.list();_evc={t:Date.now(),l:Array.isArray(l)?l:[]};return _evc.l}catch(e){return[]}}
+// eventi non annullati da oggi in poi (data serale di Roma), dal più vicino; d = giorni da oggi, v = già visto
+function futuri(l,oggi){const base=gg(oggi),sv=new Set(seenGet().map(x=>x[0]));
+ return(l||[]).filter(e=>e&&!e.annullato&&e.inizio).map(e=>({e,d:gg(evDate(e))-base,v:sv.has(String(e.id))})).filter(x=>x.d>=0)
+  .sort((a,b)=>String(a.e.inizio).localeCompare(String(b.e.inizio)))}
+// pallino sull'icona Agenda: c'è almeno un evento futuro non ancora visto (qualsiasi data)
+function dot(on){const b=document.querySelector('#tabs button[data-v="serata"]');if(!b)return;let d=b.querySelector('.navdot');
+ if(on){if(!d){d=document.createElement('i');d.className='navdot';d.setAttribute('aria-hidden','true');b.append(d)}b.setAttribute('aria-label',T.agN)}
+ else{if(d)d.remove();b.setAttribute('aria-label',T.agO)}}
+async function paint(fresh){try{const l=await evs(fresh);dot(futuri(l,oggiD()).some(x=>!x.v))}catch(e){}}
+async function info(){const oggi=oggiD();let ts=[],ev=null,prox=null,nuovo=false;
  try{ts=(await DB.allTables()).filter(t=>t&&t.date===oggi&&t.status==='open')}catch(e){}
- try{if(online()&&typeof EV!=='undefined'){const l=await EV.list();ev=(l||[]).filter(e=>e&&!e.annullato&&e.inizio&&evDate(e)===oggi).sort((a,b)=>String(a.inizio).localeCompare(String(b.inizio)))[0]||null}}catch(e){}
- return{oggi,ts,ev,has:ts.length>0||!!ev}}
+ try{const f=futuri(await evs(true),oggi);ev=(f.find(x=>x.d===0)||{}).e||null;const p=f.filter(x=>x.d>=1&&x.d<=GIORNI);prox=p.length?p[0].e:null;nuovo=p.some(x=>!x.v);dot(f.some(x=>!x.v))}catch(e){}
+ return{oggi,ts,ev,prox,nuovo,has:ts.length>0||!!ev||nuovo}}
 async function lista(){if(!online())return null;try{const{data,error}=await DB.remote.client.rpc('serata_ci_sono_lista');if(error)throw error;return data&&Array.isArray(data.ids)?data.ids.filter(x=>typeof x==='string'):[]}catch(e){return null}}
 async function setCi(on){const{data,error}=await DB.remote.client.rpc('serata_ci_sono',{p_on:!!on});if(error)throw error;return data}
 // all'avvio senza indirizzo: «Stasera» se oggi c'è qualcosa, altrimenti Giochi come sempre
@@ -36,7 +59,7 @@ async function hero(i){if(document.getElementById('stx'))return;const gs=await D
  const box=el('section','card stx');box.id='stx';box.setAttribute('aria-labelledby','stxt');
  const h=el('h2','stxt');h.id='stxt';if(typeof PGICO!=='undefined')h.append(PGICO.el('i-luna','ico-stasera'));h.append(document.createTextNode(T.tit));box.append(h);
  box.append(el('p','muted stsub',i.ts.length?(i.ts.length+' '+(i.ts.length===1?T.tav1:T.tavN)+' · '+(lib?lib+' '+(lib===1?T.lib1:T.libN):T.pieni)):T.nessuno));
- if(i.ev){const e=el('a','stev');e.href='#eventi/'+encodeURIComponent(i.ev.id);e.dataset.evid=String(i.ev.id);e.append(el('span','stevl',T.ev));e.append(el('b',null,String(i.ev.titolo||'Evento').slice(0,120)));const o=ora(i.ev);if(o)e.append(el('span','muted',' · '+o));box.append(e)}
+ {const ee=i.ev||i.prox;if(ee){const e=el('a','stev');e.href='#eventi/'+encodeURIComponent(ee.id);e.dataset.evid=String(ee.id);e.append(el('span','stevl',i.ev?T.ev:T.pro));e.append(el('b',null,String(ee.titolo||'Evento').slice(0,120)));const o=i.ev?ora(ee):quando(ee);if(o)e.append(el('span','muted',' · '+o));box.append(e)}}
  const acts=el('div','stacts');
  const sit=el('button','p stbig');sit.type='button';sit.id='stsit';if(seduto&&typeof PGICO!=='undefined')sit.append(PGICO.el('i-check','ico-ok'));sit.append(document.createTextNode(seduto?T.sitGia:T.sit));sit.disabled=blocked||!meM||seduto||!liberi.length;
  const join=async t=>{try{await DB.seat(t.id,'join',meM.id);toast(T.ok)}catch(e){toast(PGICO.m('⚠️ ')+(e&&e.message||T.err))}go('stasera')};
@@ -53,5 +76,5 @@ async function hero(i){if(document.getElementById('stx'))return;const gs=await D
   cb.onclick=async()=>{cb.disabled=true;try{await setCi(cb.getAttribute('aria-pressed')!=='true');paint(await lista())}catch(e){toast(PGICO.m('⚠️ ')+(e&&e.message||'Riprova'))}cb.disabled=false}}
  V.insertBefore(box,V.firstChild)}
 views.stasera=async function(){const i=await info();window._ser={date:i.oggi};window._eve=i.oggi;await views.serata();if(window._cur!=='stasera')return;await hero(i)};
-window.STASERA={T,info,start,hero,lista};
+window.STASERA={T,info,start,hero,lista,seen,dot:paint,futuri,quando,GIORNI};
 })();

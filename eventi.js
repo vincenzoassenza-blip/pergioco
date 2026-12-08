@@ -56,7 +56,7 @@ async function eventi(){navSerata();
  if($('#evnew'))$('#evnew').onclick=()=>evForm({});
  V.querySelectorAll('[data-ev]').forEach(c=>c.onclick=()=>openEvent(c.dataset.ev));
  if(window._evid){const ex=es.find(e=>e.id===window._evid);if(ex)evDetail(ex,myP(ex.id),info[ex.id])}}
-async function evDetail(e,p,i){if(e&&e.id){window._evid=e.id;const hk='eventi/'+encodeURIComponent(e.id);window._cur=window._cur||'eventi';window._curKey=hk;if(location.hash.slice(1)!==hk)location.hash=hk}const staff=adminMode(),ms=await DB.members(),mn=id=>{const m=ms.find(m=>m.id===id);return m?memberName(m):'Socio'};
+async function evDetail(e,p,i){if(e&&e.id){if(typeof STASERA!=='undefined'&&STASERA.seen)STASERA.seen(e);window._evid=e.id;const hk='eventi/'+encodeURIComponent(e.id);window._cur=window._cur||'eventi';window._curKey=hk;if(location.hash.slice(1)!==hk)location.hash=hk}const staff=adminMode(),ms=await DB.members(),mn=id=>{const m=ms.find(m=>m.id===id);return m?memberName(m):'Socio'};
  i=i||await EV.info(e.id).catch(()=>null);const aperto=!e.annullato&&new Date(e.chiusura)>new Date(),attiva=p&&ATTIVE.includes(p.stato);
  const nomi=(i&&i.nomi||[]).map(n=>(n.member_id?mLink(n.member_id,esc(mn(n.member_id))+lv(n.member_id)):esc(mn(n.member_id)))+(n.ospite?' <span class="muted">+1 ospite</span>':''));
  const o=openPanel(`${safeUrl(e.immagine)?`<img class="evimg big" src="${esc(safeUrl(e.immagine))}" alt="" referrerpolicy="no-referrer">`:''}<h3>${esc(e.titolo)}</h3>
