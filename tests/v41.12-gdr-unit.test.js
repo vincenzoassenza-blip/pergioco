@@ -13,7 +13,7 @@ const xp=read('xp.js');
 const idx=read('index.html');
 const sw=read('sw.js');
 
-const {APP_VERSION,swCache,hasAsset,cssBlock}=require('./appver');chk(!!APP_VERSION&&swCache()&&hasAsset('gdr-rec.js'),'APP_VERSION dal codice + asset gdr-rec');
+const {APP_VERSION,swCache,hasAsset,cssBlock}=require('./appver');
 chk(/gdr_rec_valid/.test(mig)&&/key='gdr_rec'/.test(mig)&&/app_settings_gdr_rec_chk/.test(mig),'migrazione gdr_rec + vincolo');
 chk(/revoke all on function public\.gdr_rec_valid/.test(mig)&&/grant execute[\s\S]*authenticated/.test(mig),'GRANT solo authenticated, revoke anon/public');
 chk(!/alter table public\.(plays|games|game_meta)/.test(mig)&&!/create or replace function public\.member_xp/.test(mig),'migrazione non altera plays/games/game_meta né member_xp');

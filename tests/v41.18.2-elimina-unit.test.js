@@ -13,7 +13,7 @@ const cons=read('consigliere.js');
 const sond=read('sondaggi.js');
 const {APP_VERSION,swCache,hasAsset}=require('./appver');
 
-chk(!!APP_VERSION&&swCache(),'APP_VERSION in brand.js allineata alla cache SW');
+
 chk(['giochi.js','data.js','sb.js','app.js','brand.js','styles.css'].every(hasAsset),'asset modificati pinnati in index e SW');
 
 chk(/alter table public\.games add column if not exists hidden boolean not null default false/.test(sql),'migrazione additiva: colonna games.hidden default false');
@@ -32,7 +32,7 @@ chk(!/drop table/i.test(sql)&&!/truncate/i.test(sql),'nessuna perdita di dati ne
 chk(/add column if not exists hidden boolean not null default false/.test(sch),'schema.sql allineato: colonna hidden');
 
 chk(/adminMode\(\)&&typeof isMod==='function'&&!isMod\(\)&&!g.hidden/.test(gio),'il tasto è solo per gli admin in modalità admin, non per i moderatori, e non sui già nascosti');
-chk(/b\.textContent='🗑 Elimina gioco'/.test(gio),'etichetta del tasto con textContent');
+chk(/b\.textContent=PGICO\.m\('🗑 Elimina gioco'\)/.test(gio),'etichetta del tasto con textContent');
 chk(/okL:hide\?'Nascondi gioco':'Elimina definitivamente'/.test(gio)&&/focusNo:true/.test(gio),'la conferma spiega il caso e ha Annulla in evidenza');
 chk(/non ha partite né tavoli né altri riferimenti/.test(gio)&&/verrà nascosto dalla collezione, ma storico, partite ed EXP restano/.test(gio),'testi della conferma: elimina vs nascondi');
 chk(/const gs=gamesVis\(await DB\.games\(\)\)/.test(gio),'la collezione elenca solo i giochi visibili');

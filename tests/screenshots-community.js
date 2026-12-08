@@ -1,8 +1,9 @@
 // node tests/screenshots-community.js [prefisso] — Community mobile: socio/staff (dati finti, RPC des_* simulate)
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core');const pre=process.argv[2]||'v41.4-community';const OUT=process.env.OUT||'/workspace/pergioco-mockups/ux/';
 const setup=async(b,role,h,opt)=>{const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:430,height:h||1150},deviceScaleFactor:2,locale:'it-IT',timezoneId:'Europe/Rome'})).newPage();
  p.on('pageerror',e=>console.log('ERR',e.message));
- await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:8799/');await p.waitForTimeout(1200);
+ await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:'+P(8799)+'/');await p.waitForTimeout(1200);
  await p.evaluate(([role,opt])=>{document.body.classList.remove('gate');localStorage.clear();admin=role==='staff';localStorage.setItem('pergioco-mode',role==='staff'?'admin':'socio');
   const ms=[{id:'m1',nome:'Vincenzo',cognome:'Assenza',active:true,userId:'u1'},{id:'m2',nome:'Giulia',cognome:'Rossi',active:true},{id:'m3',nome:'Sara',cognome:'<b>Neri</b>',active:true},{id:'m4',nome:'Giorgio',cognome:'Marino',active:true,soprannome:'Gio'}];
   DB.games=async()=>[];DB.members=async()=>ms;DB.plays=async()=>[];DB.allTables=async()=>[];DB.legacyNames=async()=>[];DB.status='online';const R=DB.remote||{};R.user=async()=>({id:'u1'});R.isAdmin=async()=>role==='staff';R.searchMembers=async q=>ms.filter(m=>(m.nome+' '+m.cognome).toLowerCase().includes(q.toLowerCase())).map(m=>m.id);DB.remote=R;

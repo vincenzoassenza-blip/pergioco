@@ -1,0 +1,69 @@
+INFORMATIVA SUL TRATTAMENTO DEI DATI PERSONALI
+Bozza modello — da far rivedere e approvare dall'organo direttivo (e, se serve, da un consulente) prima dell'uso. Completare ogni punto indicato tra [PARENTESI QUADRE].
+
+ai sensi del Regolamento (UE) 2016/679 (GDPR) e del d.lgs. 196/2003 come modificato dal d.lgs. 101/2018
+
+1. Titolare del trattamento
+Il titolare del trattamento è:
+{{TITOLARE}}
+
+Contatto per esercitare i diritti: {{EMAIL_CONTATTO}}
+
+2. Che cosa è questa app
+Questa app è lo strumento digitale usato dall'associazione per la vita associativa: elenco soci, giochi della collezione, tavoli e partite, eventi, classifiche e funzioni di community.
+
+Il software è fornito da {{FORNITORE_SW}}. Il suo ruolo giuridico rispetto al trattamento (titolare, responsabile del trattamento ai sensi dell'art. 28 GDPR, o altra figura) va definito dall'associazione con un parere qualificato e riportato in questa informativa. [DA COMPLETARE]
+
+3. Quali dati vengono raccolti
+A seconda delle funzioni che usi, l'app può trattare in particolare:
+- dati di account: indirizzo email, password (custodita in forma protetta dal fornitore di autenticazione, non in chiaro), data di registrazione e di ultimo accesso;
+- dati associativi e di profilo: nome, cognome, soprannome, numero di tessera, foto o avatar, colore e gioco preferito, stato del socio (attivo, sospeso, disattivato), eventuale collegamento con il libro soci;
+- dati di attività nell'app: tavoli aperti o a cui ti sei unito, partite registrate (gioco, data, punteggi, eventuali vittorie), eventi prenotati, voti e commenti sui giochi, proposte e voti della lista desideri, partecipazione a sondaggi, esperienza e livelli, badge, ricompense;
+- dati inseriti dallo staff: annotazioni sui libri sociali, quote, presenze, ruoli (socio, moderatore, admin), eventuali dati di residenza visibili solo allo staff quando previsti;
+- dati tecnici di funzionamento: identificativi di sessione, data e ora delle operazioni, versione dell'informativa accettata e data di accettazione, registri tecnici dei fornitori nei limiti delle loro impostazioni.
+
+I dati dei giochi (titoli, schede, immagini) provengono da BoardGameGeek e RPGGeek e riguardano i giochi, non le persone.
+
+4. Perché trattiamo i dati e su quale base
+Le finalità tipiche, da confermare con un parere qualificato, sono:
+- consentire la registrazione e l'accesso all'app, e collegare l'account alla scheda socio;
+- organizzare tavoli, partite, eventi e le altre attività associative;
+- gestire lo stato associativo (tessera, quote, libri sociali) da parte dello staff autorizzato;
+- mostrare classifiche, record, badge e contenuti di community nei limiti delle impostazioni di visibilità;
+- garantire sicurezza, prevenzione degli abusi e rispetto di questa informativa (compresa la registrazione dell'accettazione);
+- adempiere a obblighi di legge applicabili all'associazione.
+
+Le basi giuridiche di ciascuna finalità (art. 6 GDPR) saranno indicate in modo definitivo dopo il parere qualificato e l'approvazione dell'organo direttivo. L'accettazione di questa informativa dimostra che ti è stata messa a disposizione e che ne hai preso visione prima di usare l'app.
+
+5. A chi comunichiamo i dati e dove stanno
+I dati sono visibili, in misura diversa:
+- a te, per ciò che riguarda il tuo account e il tuo profilo;
+- agli altri soci, solo per i dati che l'app mostra in modo ordinario (ad esempio nome in un tavolo, classifiche, profilo pubblico se previsto), evitando di esporre più del necessario;
+- allo staff autorizzato dell'associazione, per i compiti di gestione, compresi i registri di accettazione di questa informativa.
+
+Per far funzionare l'app ci si avvale di fornitori tecnici:
+- Supabase, per database, autenticazione e archiviazione tecnica;
+- {{HOSTING_WEB}}, per la pubblicazione dell'applicazione web;
+- BoardGameGeek e RPGGeek, per i cataloghi dei giochi (non è un archivio dei dati dei soci; le ricerche tecniche passano dal server dell'app).
+
+Sede dei dati, eventuali trasferimenti e contratti con i fornitori saranno verificati e, se necessario, aggiornati in questa informativa. I dati non vengono venduti e non vengono usati per profilazione commerciale o pubblicità di terzi.
+
+6. Per quanto tempo li conserviamo
+I tempi di conservazione saranno definiti dal titolare (ad esempio: durata del rapporto associativo e il periodo successivo necessario per obblighi di legge o di tutela) e indicati in questa informativa prima dell'adozione definitiva. L'accettazione (versione e data) viene conservata per il tempo necessario a dimostrare l'avvenuta informativa.
+
+7. Come accetti l'informativa e cosa succede se cambia
+Alla registrazione devi dichiarare di aver letto e di accettare l'informativa, tramite una casella obbligatoria e il testo disponibile nell'app.
+
+Se sei già registrato e non hai ancora accettato la versione in vigore, oppure se il testo viene aggiornato, l'app te lo chiederà al primo accesso e non potrai continuare a usare le funzioni finché non accetti la versione corrente.
+
+L'accettazione viene registrata sul server (utente autenticato, versione in vigore, data e ora del server). Non puoi modificarla o cancellarla da solo. Puoi chiedere al titolare copia o chiarimenti sui tuoi diritti, come indicato al punto 8.
+
+8. I tuoi diritti
+Nei limiti e con le modalità previsti dal GDPR, puoi chiedere al titolare: accesso, rettifica, cancellazione, limitazione, opposizione, portabilità dei dati e, ove il trattamento si basi sul consenso, la revoca del consenso senza pregiudicare la liceità del trattamento precedente.
+
+Puoi inoltre proporre reclamo al Garante per la protezione dei dati personali (https://www.garanteprivacy.it).
+
+Per esercitare i diritti usa i recapiti del titolare. Alcune richieste possono richiedere una verifica della tua identità.
+
+9. Aggiornamenti
+Il testo può essere aggiornato. La versione in vigore è visibile in questa schermata. In caso di modifica sostanziale ti verrà chiesto di accettare la nuova versione prima di continuare.

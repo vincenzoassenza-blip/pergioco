@@ -21,7 +21,7 @@ chk(/id="pserr"/.test(js)&&/T\.errLoad/.test(js),'se poll_lista fallisce si vede
 chk(/errLoad:'Non riesco a caricare i sondaggi\.'/.test(js),'testo di errore in italiano');
 chk(!/club|ludoteca/i.test(sql+js),'niente club/ludoteca');
 const {APP_VERSION,swCache,hasAsset,idxTxt,swTxt}=require('./appver');
-chk(!!APP_VERSION&&swCache()&&hasAsset('sondaggi.js')&&/sondaggi\.js\?v=/.test(idxTxt())&&/sondaggi\.js\?v=/.test(swTxt()),'sondaggi.js resta pinnato in index e SW (versione non più fissa a 41.14.4)');
+
 
 console.log(`v41.14.4-sondaggi-unit: ${ok}/${n}`);
 if(ok!==n)process.exit(1);

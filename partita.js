@@ -32,7 +32,7 @@ function ptApply(ed){const card=V.querySelector('.card');if(!card||!$('#save')||
    let v=inp.value,suf='';const lk=v.endsWith(' · Tu 🔒'),os=v.endsWith(' (ospite)');if(lk){v=v.slice(0,-8);suf='(tu)'}else if(os){v=v.slice(0,-9);suf='(ospite)'}
    const n=document.createElement('span');n.className='ptn';n.innerHTML=`<span class="ptnm">${esc(v)}${suf?` <small>${suf}</small>`:''}</span><span class="ptgo" aria-hidden="true">▸</span>`;
    const tr=document.createElement('span');tr.className='pttr';tr.setAttribute('aria-hidden','true');inp.replaceWith(tr,n);
-   const b=d.querySelector('button');if(b&&b.disabled){b.textContent='🔒';b.classList.add('ptlk');b.setAttribute('aria-label','Sei sempre tra i giocatori')}else if(b){b.setAttribute('aria-label','Togli '+v)}
+   const b=d.querySelector('button');if(b&&b.disabled){b.textContent=PGICO.m('🔒');b.classList.add('ptlk');b.setAttribute('aria-label','Sei sempre tra i giocatori')}else if(b){b.setAttribute('aria-label','Togli '+v)}
    const p=d.querySelector('.ps');if(p){p.addEventListener('input',upd)}
    d.addEventListener('click',e=>{if(e.target.closest('input,button'))return;const p=d.querySelector('.ps');if(p&&!p.hidden){p.focus();p.select&&p.select()}})});
   upd()};
@@ -43,18 +43,18 @@ function ptApply(ed){const card=V.querySelector('.card');if(!card||!$('#save')||
   if(tmOn()){const win=new Set();
   document.querySelectorAll('#tmlist .tmres [data-w="1"].on').forEach(b=>{if(b.dataset.ti)win.add(b.dataset.ti)});
   if(!document.querySelector('#tmlist .tmres')){const sc=[...document.querySelectorAll('#tmlist .tmsc')].map(i=>({id:i.dataset.ti,n:i.value.trim()===''||isNaN(+String(i.value).replace(',','.'))?null:+String(i.value).replace(',','.')}));const nums=sc.filter(x=>x.n!=null);const mx=Math.max(...nums.map(x=>x.n));if(nums.length)sc.filter(x=>x.n===mx).forEach(x=>win.add(x.id))}
-  pl.querySelectorAll('.prow').forEach(d=>{const t=d.querySelector('.pttr');const on=d.querySelector('.tmassign [data-tid].on');const tid=on&&on.dataset.tid;if(t)t.textContent=tid&&win.has(tid)?'🏆':'';const p=d.querySelector('.ps');if(p)p.classList.remove('ptv')});pl.classList.remove('ptcoop');const w=$('#ptw');if(w)w.hidden=true;return}
-  if(wl){pl.querySelectorAll('.prow').forEach(d=>{const t=d.querySelector('.pttr');if(t)t.textContent=d.querySelector('.ptres [data-w="1"].on')?'🏆':'';const p=d.querySelector('.ps');if(p)p.classList.remove('ptv')});pl.classList.remove('ptcoop');const w=$('#ptw');if(w)w.hidden=true;return}
+  pl.querySelectorAll('.prow').forEach(d=>{const t=d.querySelector('.pttr');const on=d.querySelector('.tmassign [data-tid].on');const tid=on&&on.dataset.tid;if(t)t.textContent=tid&&win.has(tid)?PGICO.m('🏆'):'';const p=d.querySelector('.ps');if(p)p.classList.remove('ptv')});pl.classList.remove('ptcoop');const w=$('#ptw');if(w)w.hidden=true;return}
+  if(wl){pl.querySelectorAll('.prow').forEach(d=>{const t=d.querySelector('.pttr');if(t)t.textContent=d.querySelector('.ptres [data-w="1"].on')?PGICO.m('🏆'):'';const p=d.querySelector('.ps');if(p)p.classList.remove('ptv')});pl.classList.remove('ptcoop');const w=$('#ptw');if(w)w.hidden=true;return}
   const ps=[...pl.querySelectorAll('.ps')];const nums=ps.map(p=>p.value.trim()===''||isNaN(+p.value.replace(',','.'))?null:+p.value.replace(',','.'));
-  const mx=Math.max(...nums.filter(x=>x!=null));ps.forEach((p,i)=>{p.classList.toggle('ptv',nums[i]!=null);const t=p.closest('.prow').querySelector('.pttr');if(t)t.textContent=comp&&nums.filter(x=>x!=null).length>1&&nums[i]===mx?'🏆':''});
+  const mx=Math.max(...nums.filter(x=>x!=null));ps.forEach((p,i)=>{p.classList.toggle('ptv',nums[i]!=null);const t=p.closest('.prow').querySelector('.pttr');if(t)t.textContent=comp&&nums.filter(x=>x!=null).length>1&&nums[i]===mx?PGICO.m('🏆'):''});
   pl.classList.toggle('ptcoop',!comp);const miss=nums.filter(x=>x==null).length,w=$('#ptw');
-  if(w){const on=comp&&ps.length>1&&miss>0&&miss<ps.length;w.hidden=!on;if(on)w.textContent=`⚠️ Punti mancanti per ${miss} giocator${miss==1?'e':'i'}: puoi salvare lo stesso`}};
+  if(w){const on=comp&&ps.length>1&&miss>0&&miss<ps.length;w.hidden=!on;if(on)w.textContent=`${PGICO.m('⚠️')} Punti mancanti per ${miss} giocator${miss==1?'e':'i'}: puoi salvare lo stesso`}};
  new MutationObserver(rows).observe(pl,{childList:true});if(mode)mode.addEventListener('click',()=>setTimeout(upd,0));
  const scmode=$('#scmode');if(scmode)scmode.addEventListener('click',()=>setTimeout(upd,0));const tmmode=$('#tmmode');if(tmmode)tmmode.addEventListener('click',()=>setTimeout(upd,0));const tmlist=$('#tmlist');if(tmlist)tmlist.addEventListener('click',()=>setTimeout(upd,0));rows();
  // 7 — Altro, data, avviso
  const al=$('#uxaltro'),sv=$('#save');if(al){const sm=al.querySelector('summary');const lbl=()=>{sm.textContent='Altro (durata, nota)'};lbl();
   const dt=document.createElement('button');dt.type='button';dt.id='ptdate';dt.className='ptdate';al.after(dt);
-  const dl=()=>{const v=$('#d')&&$('#d').value;dt.textContent='📅 '+(isoOk(v)?(v===romeEveningDate()?'Oggi, ':'')+new Date(v+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}):'Data non valida')+' ▸';lbl()};dl();
+  const dl=()=>{const v=$('#d')&&$('#d').value;dt.textContent=PGICO.m('📅 ')+(isoOk(v)?(v===romeEveningDate()?'Oggi, ':'')+new Date(v+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}):'Data non valida')+' ▸';lbl()};dl();
   // v41.8.1 — la data si mostra una volta sola: il campo nativo vive dentro la pillola (nascosto), etichetta e riepilogo in Altro spariscono
   const di=$('#d');if(di){const lb=di.previousElementSibling;if(lb&&lb.tagName==='LABEL')lb.remove();const dd=$('#dday');if(dd)dd.hidden=true;
    const wr=document.createElement('span');wr.className='ptdw';dt.before(wr);wr.append(dt,di);di.classList.add('agdi','ptdi');di.tabIndex=-1;di.setAttribute('aria-hidden','true');dt.setAttribute('aria-label','Data della partita: cambia');

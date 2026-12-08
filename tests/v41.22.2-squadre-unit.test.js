@@ -8,7 +8,7 @@ const {APP_VERSION, swCache, hasAsset} = require('./appver');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-assert.ok(/^41\.22/.test(APP_VERSION), 'APP_VERSION 41.22+');
+assert.ok(/^41\.(2[2-9]|[3-9]\d)/.test(APP_VERSION), 'APP_VERSION 41.22+');
 assert.ok(swCache(), 'cache SW allineata');
 ['app.js','data.js','partita.js','sb.js','styles.css','brand.js','mie-partite.js','tavoli-tipi.js'].forEach(a => {
   assert.ok(hasAsset(a), 'asset in cache: '+a);

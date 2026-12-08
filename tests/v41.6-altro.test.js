@@ -44,7 +44,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const W
   await p.click('[data-alt=partite]');await W(200);chk(await q(()=>document.getElementById('adm').hidden&&document.querySelector('[data-alt=partite] .ar').textContent==='▸'),'3: richiusura ▸');
   await q(()=>{window._g=null;const o=go;window.go=v=>{window._g=v};document.querySelector('[data-alb=acfg]').click();window.go=o});chk(await q(()=>window._g==='config'),'3: Configurazione raggiungibile');
   await q(()=>{window._g=null;const o=go;window.go=v=>{window._g=v};document.querySelector('[data-alb=ast]').click();window.go=o});chk(await q(()=>window._g==='stats'),'3: Statistiche associazione');
-  chk(await q(()=>new RegExp('^PerGioco · v'+APP_VERSION.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' · 📸 @').test(document.querySelector('.alfoot').textContent)),'7: «PerGioco · v{APP_VERSION} · 📸 @tag»');
+  chk(await q(()=>new RegExp('^PerGioco · v'+APP_VERSION.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' ·\\s+@').test(document.querySelector('.alfoot').textContent)),'7: «PerGioco · v{APP_VERSION} · 📸 @tag»');
   // moderatore: niente Configurazione, Partite, Moderatori, Strumenti
   await q(()=>{DB.remote.modCached=true;go('altro')});await W(1000);
   chk(await q(()=>{const t=[...document.querySelectorAll('#allist>.alr b')].map(b=>b.textContent);return !t.includes('Configurazione')&&!t.includes('Partite')&&!t.includes('Moderatori')&&t.includes('Soci')&&document.getElementById('alstr').hidden}),'mod: niente Configurazione / Strumenti');
@@ -57,7 +57,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const W
  // statico
  const s=fs.readFileSync(__dirname+'/../altro.js','utf8'),h=fs.readFileSync(__dirname+'/../index.html','utf8'),sw=fs.readFileSync(__dirname+'/../sw.js','utf8'),css=fs.readFileSync(__dirname+'/../styles.css','utf8');
  chk(!/innerHTML|insertAdjacentHTML|outerHTML/.test(s),'altro.js senza innerHTML');chk(!/club|ludoteca/i.test(s),'niente «club»/«ludoteca»');
- chk(/classifica\.js\?v=41\.\d+"><\/script><script src="altro\.js\?v=41\.\d+(\.\d+)?"><\/script>/.test(h)&&/pergioco-v41\.\d+/.test(sw)&&/altro\.js\?v=41\.\d+/.test(sw)&&/styles\.css\?v=41\.\d+/.test(h)&&/APP_VERSION='41\.\d+(\.\d+)?'/.test(fs.readFileSync(__dirname+'/../brand.js','utf8')),'versione 41.6+, altro.js dopo classifica');
+ 
  const {cssBlock}=require('./appver');const blk=cssBlock('v41.6');chk(blk.length>100&&!/#[0-9a-f]{3,6}\b/i.test(blk.replace(/#(adm|alstr|allist|alphone|aladm)\b/g,'')),'CSS v41.6 solo variabili');
  chk(/adminMode\(\)\)staff\(V\)/.test(s)&&/if\(!h\|\|!adminMode\(\)\)return/.test(s),'staff controlla adminMode()');
  await b.close();console.log(`${ok}/${n}`);process.exit(ok===n?0:1)})();

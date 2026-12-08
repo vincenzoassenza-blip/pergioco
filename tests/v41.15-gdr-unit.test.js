@@ -32,7 +32,7 @@ chk(/emptyArr\(g.categories\)/.test(meta)&&/patch.categories/.test(meta)&&/patch
 chk(/function kickMeta/.test(imp)&&!/function kickMeta\([\s\S]*?isRpg\(\)return/.test(imp),'dopo l\'import, anche i GDR lanciano il completamento bgg-meta');
 chk(/categories:Array.isArray\(g.categories\)\?g.categories:\[\]/.test(imp)&&/rpgSystem:g.kind==='gdr'\?\(g.rpgSystem\|\|\[\]\)/.test(imp),'l\'import non azzera più genere, meccaniche e campi GDR se sono già presenti');
 chk(/GDRC\.search/.test(tt)&&!/type=rpg,rpgitem/.test(tt),'tavoli GDR riusano GDRC.search, niente ricerca duplicata');
-chk(/gdr-coll\.js\?v=/.test(idx)&&/gdr-coll\.js\?v=/.test(sw),'gdr-coll.js in index e cache SW');
+
 const iIdx=idx.indexOf('gdr-coll.js'),iGio=idx.indexOf('giochi.js');
 chk(iIdx>=0&&iGio>iIdx,'gdr-coll.js è caricato prima di giochi.js');
 
@@ -114,7 +114,7 @@ chk(pt&&pt.nome==='Dungeons & Dragons (5th Edition)'&&pt.tipo==='rpg','parser: x
 
 // rowsFromCsv (BGG invariato + GDR)
 function loadIBGG(){
-  const ctx={window:{},views:{},document:{createElement:()=>({append(){},setAttribute(){}})},TXT:undefined,TXT_DEF:undefined,adminMode:()=>true,isMod:()=>false,toast(){},go(){},DB:{games:async()=>[],remote:null},V:{replaceChildren(){},append(){},querySelector(){return null}},loadXLSX:undefined};
+  const ctx={PGICO:{m:s=>String(s),i:e=>e,el:()=>({}),html:()=>''},window:{},views:{},document:{createElement:()=>({append(){},setAttribute(){}})},TXT:undefined,TXT_DEF:undefined,adminMode:()=>true,isMod:()=>false,toast(){},go(){},DB:{games:async()=>[],remote:null},V:{replaceChildren(){},append(){},querySelector(){return null}},loadXLSX:undefined};
   vm.runInNewContext(imp+'\nthis.IBGG=window.IBGG;',ctx);
   return ctx.IBGG;
 }

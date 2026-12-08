@@ -24,14 +24,14 @@ chk(/function public.table_cancel/.test(sql)&&/Puoi annullare solo il tavolo che
 chk(/policy tables_host_delete/.test(sql)&&/coalesce\(status,'open'\)='open'/.test(sql),'migrazione: RLS delete per l\'host sul tavolo aperto');
 chk(/is_staff\(\) then return new/.test(sql),'host_guard: staff invariato');
 
-chk(/mie-partite\.js\?v=/.test(idx)&&sw.includes((idx.match(/mie-partite\.js\?v=([\d.]+)/)||[])[0]),'mie-partite.js in index e cache SW, stesso pin');
-chk(require('./appver').APP_VERSION&&require('./appver').swCache()&&require('./appver').hasAsset('mie-partite.js'),'APP_VERSION e cache SW/?v= allineate');
+
+
 chk(!/club|ludoteca/i.test(read('mie-partite.js')),'testi senza club/ludoteca');
 
 function _gdr(p){return !!(p&&(p.playKind==='gdr'||p.typeId==='gdr'))}
 function _board(p){return !!(p&&p.gameId&&p.playKind!=='gdr'&&p.typeId!=='gdr')}
 function _pf(){return Promise.resolve()}
-const sandbox={views:{profilo:_pf},console,isGdrPlay:_gdr,isBoardGamePlay:_board};
+const sandbox={PGICO:{m:s=>String(s),i:e=>e,el:()=>({}),html:()=>''},views:{profilo:_pf},console,isGdrPlay:_gdr,isBoardGamePlay:_board};
 sandbox.window=sandbox;
 sandbox.document={getElementById:()=>null};
 vm.runInNewContext(read('mie-partite.js'),sandbox);

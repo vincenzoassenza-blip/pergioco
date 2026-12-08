@@ -1,10 +1,11 @@
 // node tests/v40.6.test.js — Agenda «elenco per giorno» (anteprima): giorni, gruppi, Siediti, foglio +, extra host/staff, eventi
 // SHOTS=1 salva anche gli screenshot in /workspace/pergioco-mockups/ux/ (dati di esempio)
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core');let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
 const SH=process.env.SHOTS,OUT='/workspace/pergioco-mockups/ux/';
 (async()=>{const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});
 const mk=async role=>{const errs=[];const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:460,height:1000},locale:'it-IT'})).newPage();p.on('pageerror',e=>errs.push(e.message));
- await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:8799/');await p.waitForTimeout(2000);
+ await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:'+P(8799)+'/');await p.waitForTimeout(2000);
  await p.evaluate(([role,SHN])=>{document.body.classList.remove('gate');localStorage.clear();if(role==='staff')admin=true;window._ser=null;
   const G=[['g1','Catan',3,4],['g2','Azul',2,4],['g3','Wingspan',1,5],['g4','7 Wonders',2,7],['g5',SHN||'<img src=x onerror=window.XSS=1>',2,4]].map(([id,name,min,max])=>({id,name,min,max}));
   const M=['Vincenzo Assenza','Giulia Rossi','Marco Bianchi','Sara Neri','Luca Greco','Anna Russo','Paolo Gallo'].map((x,i)=>({id:'m'+i,nome:x.split(' ')[0],cognome:x.split(' ')[1],active:true,userId:i?'x'+i:'u1'}));
@@ -22,13 +23,13 @@ const mk=async role=>{const errs=[];const p=await (await b.newContext({serviceWo
  await p.evaluate(()=>go('serata'));await p.waitForTimeout(1200);return{p,errs}};
 // socio
 let {p,errs}=await mk('socio');
-let r=await p.evaluate(()=>({h2:V.querySelector('h2').textContent,on:document.querySelector('.agdays .on')?.textContent,first:document.querySelector('.agdays .chip')?.textContent,
+let r=await p.evaluate(()=>({h2:V.querySelector('h2').textContent.trim(),ico:!!V.querySelector('h2 use[href="#i-agenda-s"]'),on:document.querySelector('.agdays .on')?.textContent,first:document.querySelector('.agdays .chip')?.textContent,
  dday:!!V.querySelector('.dday'),sdVis:!!document.querySelector('#sd')&&document.querySelector('#sd').getBoundingClientRect().width>2,heads:[...V.querySelectorAll('.agday')].map(h=>h.textContent),
- lv:V.querySelectorAll('#tl .lv').length,nm:/\d\/\d/.test(document.getElementById('tl').innerText),hostOnce:[...V.querySelectorAll('[data-t="t1"] a.pv')].filter(a=>a.textContent==='Giulia Rossi').length,
+ lv:V.querySelectorAll('#tl .lv').length,nm:/\d\/\d/.test(document.getElementById('tl').innerText),hostOnce:[...V.querySelectorAll('[data-t="t1"] a.pv')].filter(a=>a.textContent==='Giulia R.').length,
  sd:!!V.querySelector('[data-sd="t1"]'),full:!!V.querySelector('[data-sd="t2"]'),j:V.querySelectorAll('[data-j]').length,o1:!!V.querySelector('[data-o="t1"],[data-c="t1"]'),o3:!!V.querySelector('[data-o="t3"]')&&!!V.querySelector('[data-c="t3"]'),
  lvBtn:!!V.querySelector('[data-lv="t3"]'),cancel:!!V.querySelector('[data-cancel="t3"]'),nt:!!document.getElementById('nt'),fab:!!document.getElementById('tfab'),seg:!!V.querySelector('.evseg'),cov:V.querySelectorAll('#tl .gcov').length,xss:window.XSS,
  noteEsc:/&lt;b&gt;x/.test(V.querySelector('[data-t="t3"]').innerHTML)}));
-chk(r.h2==='📅 Agenda','titolo «📅 Agenda»');chk(/^Oggi/.test(r.first)&&/^Oggi/.test(r.on),'si apre su Oggi, primo giorno');chk(!r.dday&&!r.sdVis,'niente campo data né data ripetuta');
+chk(r.h2==='Agenda'&&r.ico,'titolo Agenda con icona duotone');chk(/^Oggi/.test(r.first)&&/^Oggi/.test(r.on),'si apre su Oggi, primo giorno');chk(!r.dday&&!r.sdVis,'niente campo data né data ripetuta');
 chk(r.heads.length===3&&/^Oggi, \S+ \d+ \S+ · 1 tavolo/.test(r.heads[0])&&/ospiti/.test(r.heads[1]),'gruppi per giorno con intestazione italiana: '+r.heads.join(' | '));
 chk(r.lv===0&&!r.nm,'niente livelli né N/M');chk(r.hostOnce===1,'host una sola volta');chk(r.sd&&!r.full,'Siediti solo se c’è posto');chk(r.j===0,'socio: nessun picker di tutti i soci');
 chk(!r.o1&&r.o3,'+ Ospite / Chiudi e registra solo all’host');chk(!r.lvBtn&&r.cancel,'il creatore non lascia il posto, può annullare il tavolo');chk(!r.nt&&r.fab,'il + è l’unico modo');chk(r.seg,'tab Tavoli/Eventi');chk(r.cov===5,'copertine');chk(!r.xss&&(SH||r.noteEsc),'XSS escape');
@@ -40,7 +41,7 @@ await p.evaluate(()=>{T[1].players=[{memberId:'m1'},{memberId:'m2'},{memberId:'m
 await p.evaluate(()=>{T[1].players=[{memberId:'m1'},{memberId:'m2'},{memberId:'m4'},{memberId:'m5'}]});
 await p.click('#tfab');await p.waitForTimeout(500);
 r=await p.evaluate(()=>({sh:!!document.querySelector('.agov .agsheet'),th:document.querySelector('#th')?.value,thType:document.querySelector('#th')?.type,db:document.querySelector('#agdb')?.textContent,tn:document.querySelector('#tn')?.maxLength}));
-chk(r.sh&&r.th==='m0'&&r.thType==='hidden','foglio dal basso, chi apre è l’host');chk(/^📅 Oggi, /.test(r.db),'data in italiano: '+r.db);chk(r.tn===120,'nota max 120');
+chk(r.sh&&r.th==='m0'&&r.thType==='hidden','foglio dal basso, chi apre è l’host');chk(/^\s*Oggi, /.test(r.db),'data in italiano: '+r.db);chk(r.tn===120,'nota max 120');
 if(SH)await p.screenshot({path:OUT+'agenda-a-foglio.png'});
 await p.click('#tsv');await p.waitForTimeout(500);r=await p.evaluate(()=>SAVED[0]);chk(r&&r.hostId==='m0'&&r.players.length===1&&r.players[0].memberId==='m0','nuovo tavolo: il creatore è seduto');
 chk(!(await p.evaluate(()=>!!document.querySelector('.agov'))),'foglio chiuso dopo il salvataggio');

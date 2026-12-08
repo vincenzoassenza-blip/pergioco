@@ -17,6 +17,15 @@ const LocalAdapter={
 };
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const memberName=m=>m?(`${m.nome} ${m.cognome||''}`.trim()+(m.soprannome?` (${m.soprannome})`:'')):'?';
+// v41.24 (B) — G15 «Nome C.»: nome + iniziale del cognome (come in Classifica). Se nell'elenco dei soci c'è un altro
+// con lo stesso nome e la stessa iniziale, si aggiungono lettere del cognome finché i due si distinguono (es. «Giuseppe Ru.»).
+// Solo visualizzazione: lo staff (adminMode) continua a vedere il cognome intero tramite nomeVis().
+const nomeC=(m,list)=>{if(!m)return '?';const n=String(m.nome||'').trim(),c=String(m.cognome||'').trim();if(!c)return n||'Socio';
+ if(/\.$/.test(c))return (n+' '+c).trim(); /* già accorciato dal server (members_directory) */
+ const lo=x=>String(x||'').trim().toLocaleLowerCase('it'),others=(list||[]).filter(o=>o&&o.id!==m.id&&lo(o.nome)===lo(n)&&String(o.cognome||'').trim());
+ let k=1;while(k<c.length&&others.some(o=>lo(String(o.cognome).trim().slice(0,k))===lo(c.slice(0,k))))k++;
+ return k>=c.length?(n+' '+c).trim():(n+' '+c.slice(0,k)+'.').trim()};
+const nomeVis=(m,list,full)=>full?memberName(m):nomeC(m,list);
 const socioAttivo=m=>!!(m&&m.active!==false&&!m.sospeso);
 function isGdrPlay(p){if(!p)return false;const k=p.playKind||p.play_kind;if(k==='gdr')return true;const typ=p.typeId||p.type_id;return typ==='gdr'}
 function isBoardGamePlay(p){return !!(p&&p.gameId)&&!isGdrPlay(p)}
@@ -50,6 +59,7 @@ const DB={adapter:LocalAdapter,
   d.plays.push(p);await this.adapter.replaceAll(d);return p},
  // --- Tavoli della modalita' serata ---
  async allTables(){return (await this.adapter.getAll()).tables||[]},
+ async tableFresh(id){if(typeof SupabaseAdapter!=='undefined'&&this.adapter===SupabaseAdapter&&this.adapter.client){const t=await this.adapter.freshTable(id);if(t)return t}return (await this.allTables()).find(x=>x.id===id)||null},
  async saveTable(t){if(typeof ACC!=='undefined'&&!ACC.guardAzioni())throw new Error(ACC.msgSospeso);const d=await this.adapter.getAll();d.tables=d.tables||[];if(t.id){const i=d.tables.findIndex(x=>x.id===t.id);d.tables[i]={...d.tables[i],...t}}else{t.id=uid();t.status='open';t.createdAt=new Date().toISOString();d.tables.push(t)}await this.adapter.replaceAll(d);return t},
  // v40.6 — Siediti/Lascia il posto: online via RPC (solo se stessi), in locale sul file
  async seat(id,action,me){if(typeof ACC!=='undefined'&&!ACC.guardAzioni())throw new Error(ACC.msgSospeso);if(typeof SupabaseAdapter!=='undefined'&&this.adapter===SupabaseAdapter&&this.adapter.client){const {data,error}=await this.adapter.client.rpc('table_seat',{p_table:id,p_action:action});if(error)throw error;const c=await this.adapter.cache.getAll();const t=(c.tables||[]).find(x=>x.id===id);if(t&&Array.isArray(data)){t.players=data;await this.adapter.cache.replaceAll(c)}return data}
@@ -59,7 +69,7 @@ const DB={adapter:LocalAdapter,
  async deletePlay(id){const d=await this.adapter.getAll();d.plays=d.plays.filter(p=>p.id!==id);await this.adapter.replaceAll(d)},
  // --- Soci (modificabili solo dal pannello admin) ---
  async members(){return (await this.adapter.getAll()).members.slice().sort((a,b)=>memberName(a).localeCompare(memberName(b)))},
- async saveMember(m){const d=await this.adapter.getAll();if(m.id){const i=d.members.findIndex(x=>x.id===m.id);d.members[i]={...d.members[i],...m}}else{m.id=uid();m.active=m.active!==false;d.members.push(m)}await this.adapter.replaceAll(d);return m},
+ async saveMember(m){const d=await this.adapter.getAll();if(m.id){const i=d.members.findIndex(x=>x.id===m.id);d.members[i]={...d.members[i],...m}}else{m.id=uid();m.active=m.active!==false;d.members.push(m)}await this.adapter.replaceAll(d);/* v41.23 BP-13: socio disattivato -> l'admin cancella le foto non più in uso */if(m.active===false&&this.remote&&this.remote.photoCleanup&&typeof admin!=='undefined'&&admin)this.remote.photoCleanup();return m},
  // nomi liberi delle partite v1 non ancora collegati a un socio
  async legacyNames(){const c={};(await this.adapter.getAll()).plays.forEach(p=>p.players.forEach(x=>{if(!x.memberId&&!x.guest&&x.name)c[x.name]=(c[x.name]||0)+1}));return Object.entries(c)},
  async linkName(name,target){const d=await this.adapter.getAll();d.plays.forEach(p=>p.players.forEach(x=>{if(!x.memberId&&!x.guest&&x.name===name){if(target==='guest')x.guest=true;else{x.memberId=target;delete x.name}}}));await this.adapter.replaceAll(d)},

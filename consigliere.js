@@ -12,21 +12,21 @@ const Meta={key:'pergioco-meta-v25',map:null,
 
 // Domande. Ogni risposta è un valore di un elenco chiuso: qualsiasi altro valore viene scartato.
 const CQ={
- n:{t:'👥 Quanti siete?',o:[1,2,3,4,5,6,7,8].map(i=>[String(i),i===8?'8 o più':String(i)])},
- t:{t:'🕒 Quanto tempo avete?',o:[['30','Meno di 30 minuti'],['60','Fino a un\'ora'],['120','1–2 ore'],['999','Una serata intera']]},
- k:{t:'🤝 Come volete giocare?',o:[['co','Insieme contro il gioco'],['cp','Uno contro l\'altro'],['','Indifferente']]},
+ n:{t:PGICO.m('👥 Quanti siete?'),o:[1,2,3,4,5,6,7,8].map(i=>[String(i),i===8?'8 o più':String(i)])},
+ t:{t:PGICO.m('🕒 Quanto tempo avete?'),o:[['30','Meno di 30 minuti'],['60','Fino a un\'ora'],['120','1–2 ore'],['999','Una serata intera']]},
+ k:{t:PGICO.m('🤝 Come volete giocare?'),o:[['co','Insieme contro il gioco'],['cp','Uno contro l\'altro'],['','Indifferente']]},
  a:{t:'🎭 Che atmosfera cercate?',o:[['party','Risate e party'],['strat','Strategia'],['bluff','Bluff e deduzione'],['adv','Avventura'],['','Sorprendimi']]},
- e:{t:'🎲 Quanto giocate di solito?',o:[['1','Ogni tanto, meglio regole semplici'],['2','Abbastanza, regole medie vanno bene'],['3','Spesso, anche giochi impegnativi']]},
- nm:{t:'🎯 Numero di giocatori',o:[['best','Solo dove rende al meglio (voti BGG)'],['rec','Consigliato dalla community'],['sup','Basta che sia supportato']]},
- w:{t:'⚖️ Quanto impegnativo?',o:[['1.3','Leggero'],['2','Medio-leggero'],['2.7','Medio'],['3.4','Medio-pesante'],['4.1','Pesante'],['','Indifferente']]},
- m:{t:'⚙️ Meccaniche preferite',multi:3,o:[['wp','Piazzamento lavoratori'],['deck','Costruzione del mazzo'],['area','Controllo di aree'],['draft','Draft (scelta di carte)'],['tile','Piazzamento tessere'],['set','Collezionare set'],['auct','Aste e offerte'],['dice','Dadi'],['push','Rischia o fermati'],['net','Rotte e collegamenti'],['pow','Poteri diversi per ognuno'],['hid','Ruoli nascosti e bluff'],['neg','Trattative e scambi'],['team','A squadre']]},
- i:{t:'⚔️ Interazione tra giocatori',o:[['2','Diretta: attacchi e dispetti'],['1','Indiretta: ognuno per sé, si ruba qualcosa'],['0','Nessuna: collaboriamo'],['','Indifferente']]},
+ e:{t:PGICO.m('🎲 Quanto giocate di solito?'),o:[['1','Ogni tanto, meglio regole semplici'],['2','Abbastanza, regole medie vanno bene'],['3','Spesso, anche giochi impegnativi']]},
+ nm:{t:PGICO.m('🎯 Numero di giocatori'),o:[['best','Solo dove rende al meglio (voti BGG)'],['rec','Consigliato dalla community'],['sup','Basta che sia supportato']]},
+ w:{t:PGICO.m('⚖️ Quanto impegnativo?'),o:[['1.3','Leggero'],['2','Medio-leggero'],['2.7','Medio'],['3.4','Medio-pesante'],['4.1','Pesante'],['','Indifferente']]},
+ m:{t:PGICO.m('⚙️ Meccaniche preferite'),multi:3,o:[['wp','Piazzamento lavoratori'],['deck','Costruzione del mazzo'],['area','Controllo di aree'],['draft','Draft (scelta di carte)'],['tile','Piazzamento tessere'],['set','Collezionare set'],['auct','Aste e offerte'],['dice','Dadi'],['push','Rischia o fermati'],['net','Rotte e collegamenti'],['pow','Poteri diversi per ognuno'],['hid','Ruoli nascosti e bluff'],['neg','Trattative e scambi'],['team','A squadre']]},
+ i:{t:PGICO.m('⚔️ Interazione tra giocatori'),o:[['2','Diretta: attacchi e dispetti'],['1','Indiretta: ognuno per sé, si ruba qualcosa'],['0','Nessuna: collaboriamo'],['','Indifferente']]},
  l:{t:'🍀 Fortuna o controllo?',o:[['0','Controllo, poca fortuna'],['1','Un po\' di fortuna'],['2','Tanta fortuna, divertimento'],['','Indifferente']]},
- th:{t:'🗺 Tema',o:[['fan','Fantasy'],['sf','Fantascienza e spazio'],['hist','Storia'],['eco','Economia e costruzione'],['nat','Animali e natura'],['hor','Horror'],['war','Guerra e combattimento'],['abs','Astratto'],['','Indifferente']]},
+ th:{t:PGICO.m('🗺 Tema'),o:[['fan','Fantasy'],['sf','Fantascienza e spazio'],['hist','Storia'],['eco','Economia e costruzione'],['nat','Animali e natura'],['hor','Horror'],['war','Guerra e combattimento'],['abs','Astratto'],['','Indifferente']]},
  lg:{t:'🔤 Testo sui componenti',o:[['0','Nessun testo (ok per tutti)'],['2','Un po\' di testo va bene'],['4','Indifferente']]},
- ag:{t:'🎂 Età del più giovane',o:[['6','6 anni'],['8','8 anni'],['10','10 anni'],['12','12 anni'],['14','14+'],['99','Tutti adulti']]},
- x:{t:'🔁 Giochi già giocati',o:[['','Vanno bene anche quelli'],['me','Escludi quelli già giocati da me'],['all','Escludi quelli già giocati al circolo']]},
- v:{t:'⭐ Voti dei soci',o:[['1','Tienine conto'],['','Non considerarli']]}};
+ ag:{t:PGICO.m('🎂 Età del più giovane'),o:[['6','6 anni'],['8','8 anni'],['10','10 anni'],['12','12 anni'],['14','14+'],['99','Tutti adulti']]},
+ x:{t:PGICO.m('🔁 Giochi già giocati'),o:[['','Vanno bene anche quelli'],['me','Escludi quelli già giocati da me'],['all','Escludi quelli già giocati al circolo']]},
+ v:{t:PGICO.m('⭐ Voti dei soci'),o:[['1','Tienine conto'],['','Non considerarli']]}};
 const CFLOW={s:['n','t','k','a','e'],x:['n','nm','t','k','w','m','i','l','th','lg','ag','x','v']};
 const CMECH={wp:['Worker Placement','Worker Placement with Dice Workers','Worker Placement, Different Worker Types'],deck:['Deck, Bag, and Pool Building','Deck Construction'],area:['Area Majority / Influence','Area Movement'],draft:['Open Drafting','Closed Drafting','Action Drafting'],tile:['Tile Placement','Pattern Building','Grid Coverage'],set:['Set Collection'],auct:['Auction / Bidding','Auction: Dutch','Auction: Turn Order Until Pass','Auction: Sealed Bid','Auction: Once Around','Closed Economy Auction','Constrained Bidding'],dice:['Dice Rolling','Die Icon Resolution','Worker Placement with Dice Workers'],push:['Push Your Luck'],net:['Network and Route Building','Connections'],pow:['Variable Player Powers'],hid:['Hidden Roles','Betting and Bluffing','Traitor Game','Deduction'],neg:['Negotiation','Trading','Bribery'],team:['Team-Based Game']};
 const CTHEME={fan:['Fantasy','Mythology'],sf:['Science Fiction','Space Exploration'],hist:['Ancient','Medieval','Renaissance','Civilization','Age of Reason','American West','Napoleonic'],eco:['Economic','City Building','Industry / Manufacturing','Farming','Territory Building','Trains','Transportation'],nat:['Animals','Environmental'],hor:['Horror','Zombies'],war:['Wargame','Fighting'],abs:['Abstract Strategy','Puzzle']};
@@ -119,7 +119,7 @@ const CT={
  th:[(d,G)=>`Tema ${CTHN[d.t]}, come avete chiesto.`,(d,G)=>`Vi porta in un mondo ${CTHN[d.t]}.`,(d,G)=>`L'ambientazione ${CTHN[d.t]} è curata.`,(d,G)=>`Per gli amanti del ${CTHN[d.t]}.`.replace('del fantascienza','della fantascienza').replace('del natura','della natura').replace('del battaglie','delle battaglie')],
  lang:[(d,G)=>d.v===0?'Non c\'è testo da leggere: va bene per chiunque.':'Il testo sui componenti è poco.',(d,G)=>d.v===0?'Niente da leggere, nessuno resta fuori.':'Serve poca lettura.'],
  age:[(d,G)=>`Dai ${d.age} anni in su: va bene anche per i più giovani.`,(d,G)=>`Adatto dai ${d.age} anni, quindi tutti possono giocare.`],
- vote:[(d,G)=>`Ai soci piace tanto: ${d.a.toFixed(1).replace('.',',')}⭐.`,(d,G)=>`Al circolo ha ottimi voti: ${d.a.toFixed(1).replace('.',',')} su 5.`,(d,G)=>`Uno dei preferiti dei soci (${d.a.toFixed(1).replace('.',',')}⭐).`],
+ vote:[(d,G)=>`Ai soci piace tanto: ${d.a.toFixed(1).replace('.',',')}${PGICO.m('⭐')}.`,(d,G)=>`Al circolo ha ottimi voti: ${d.a.toFixed(1).replace('.',',')} su 5.`,(d,G)=>`Uno dei preferiti dei soci (${d.a.toFixed(1).replace('.',',')}${PGICO.m('⭐')}).`],
  new:[(d,G)=>'Al circolo non l\'ha ancora giocato nessuno: tocca a voi inaugurarlo.',(d,G)=>'Ancora intonso al circolo, è il momento giusto.',(d,G)=>'Una novità per tutti: nessuna partita registrata finora.']};
 const CC={
  pl:[d=>d.n===1?'ottimo in solitario':d.lv==='best'?`ideale in ${d.n}`:`ottimo in ${d.n}`,d=>d.lv==='best'?`perfetto per ${d.n}`:`adatto a ${d.n}`,d=>d.n===1?'anche da soli':`pensato per tavoli da ${d.n}`],
@@ -133,7 +133,7 @@ const CC={
  luck:[d=>['quasi senza fortuna','con un po\' di fortuna','con tanta fortuna'][d.v],d=>['dove conta la testa','con un pizzico di caso','dove il caso domina'][d.v]],
  th:[d=>`ambientato in un mondo ${CTHN[d.t]}`,d=>`con tema ${CTHN[d.t]}`],
  lang:[d=>d.v===0?'senza testo da leggere':'con poco testo'],age:[d=>`dai ${d.age} anni`],
- vote:[d=>`e i soci lo adorano (${d.a.toFixed(1).replace('.',',')}⭐)`],new:[()=>'e nessuno l\'ha ancora provato']};
+ vote:[d=>`e i soci lo adorano (${d.a.toFixed(1).replace('.',',')}${PGICO.m('⭐')})`],new:[()=>'e nessuno l\'ha ancora provato']};
 const COPEN=['','','Ottima scelta: ','Andate sul sicuro: ','Da provare: ','Fa per voi: ','Bella pensata: ','Ve lo consiglio: ','Colpo sicuro: ','Occhio a questo: '];
 // dettaglio del gioco (meccanica principale, categoria, numero ideale) per rendere la frase unica
 const CDET=[G=>G.mm&&`Il cuore del gioco? ${G.mm.replace(/^./,c=>c.toUpperCase())}.`,G=>G.ct&&`Tema: ${G.ct}.`,G=>G.mm&&`Occhio ${cPrep('a',G.mm)}: è lì che si vince.`,G=>G.ct&&`Ambientazione: ${G.ct}.`,G=>G.mm&&`Da non perdere: ${G.mm}.`,G=>G.ct&&`Piacerà a chi ama le ambientazioni a tema ${G.ct}.`];
@@ -167,7 +167,7 @@ function cRecommend(games,meta,ps,A,me){for(let r=0;r<4;r++){const l=cScore(game
 
 // --- Interfaccia
 // v28: due modalità, scelte DOPO «Consigliami tu» (ex "semplice" = Al volo, ex "dettagliato" = Su misura)
-const CMODE={s:{n:'Al volo ⚡',d:'Poche domande veloci e via: tre giochi pronti da mettere in tavola.'},x:{n:'Su misura 🎯',d:'Qualche domanda in più su gusti e meccaniche, per il gioco cucito addosso a voi.'}};
+const CMODE={s:{n:PGICO.m('Al volo ⚡'),d:'Poche domande veloci e via: tre giochi pronti da mettere in tavola.'},x:{n:PGICO.m('Su misura 🎯'),d:'Qualche domanda in più su gusti e meccaniche, per il gioco cucito addosso a voi.'}};
 function cChoose(){V.innerHTML=`<div class="cwz"><div class="cwz-top"><button class="cwz-back" id="cwb" aria-label="Torna ai giochi">← Giochi</button><span class="muted">Consigliami tu</span></div>
  <h2 id="cwq" tabindex="-1">Come preferite che vi consigli?</h2><div class="cwz-modes" role="group" aria-labelledby="cwq">${Object.entries(CMODE).map(([k,m])=>`<button class="cwz-mode" data-m="${esc(k)}"><b>${esc(m.n)}</b><span>${esc(m.d)}</span></button>`).join('')}</div></div>`;
  $('#cwq').focus();$('#cwb').onclick=()=>go('ludoteca');V.querySelectorAll('.cwz-mode').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(Object.prototype.hasOwnProperty.call(CMODE,m))cWizard(m)})}
@@ -186,13 +186,13 @@ async function cWizard(mode){if(!CFLOW[mode])return;const gs=gamesVis(await DB.g
    else{A[k]=v;i++;step()}});
   if($('#cwn'))$('#cwn').onclick=()=>{i++;step()}};
  const result=()=>{const R=cRecommend(gs,meta,ps,cValid(A),me);
-  V.innerHTML=`<div class="cwz">${head()}<h2>🎯 Ecco cosa vi consiglio</h2>${R.notes.map(x=>`<p class="cwz-note">ℹ️ ${esc(x)}</p>`).join('')}
-  ${R.list.length?R.list.map((r,j)=>`<div class="card cwz-r"><div class="row"><b>${['🥇','🥈','🥉'][j]} ${esc(r.g.name)}</b><span class="muted" style="flex:0 0 auto">👥 ${pRange(r.g)} · ${CLK} ~${gPt(r.g)} min</span></div>
-   <p class="cwz-why">${esc(r.txt)}</p>${r.warn?`<p class="cwz-miss">⚠️ ${esc(r.warn)}</p>`:''}
-   <div class="cwz-btns"><button data-see="${esc(r.g.id)}">📖 Vedi scheda</button><button class="p" data-book="${esc(r.g.id)}">📅 Prenota un tavolo con questo</button></div></div>`).join('')
+  V.innerHTML=`<div class="cwz">${head()}<h2>${PGICO.i('🎯')} Ecco cosa vi consiglio</h2>${R.notes.map(x=>`<p class="cwz-note">${PGICO.i('ℹ️')} ${esc(x)}</p>`).join('')}
+  ${R.list.length?R.list.map((r,j)=>`<div class="card cwz-r"><div class="row"><b>${[PGICO.m('🥇'),PGICO.m('🥈'),PGICO.m('🥉')][j]} ${esc(r.g.name)}</b><span class="muted" style="flex:0 0 auto">${PGICO.i('👥')} ${pRange(r.g)} · ${CLK} ~${gPt(r.g)} min</span></div>
+   <p class="cwz-why">${esc(r.txt)}</p>${r.warn?`<p class="cwz-miss">${PGICO.i('⚠️')} ${esc(r.warn)}</p>`:''}
+   <div class="cwz-btns"><button data-see="${esc(r.g.id)}">${PGICO.i('📖')} Vedi scheda</button><button class="p" data-book="${esc(r.g.id)}">${PGICO.i('📅')} Prenota un tavolo con questo</button></div></div>`).join('')
    :'<p class="muted">Non ho trovato giochi adatti nemmeno allargando i criteri. Provate a cambiare qualche risposta.</p>'}
   ${typeof bggPwrHtml==='function'?bggPwrHtml():''}
-  <div class="cwz-btns"><button id="cwr">🔄 Rifai le domande</button><button id="cwm">🔀 Cambia modalità</button><button id="cwg">Torna ai giochi</button></div></div>`;
+  <div class="cwz-btns"><button id="cwr">${PGICO.i('🔄')} Rifai le domande</button><button id="cwm">${PGICO.i('🔀')} Cambia modalità</button><button id="cwg">Torna ai giochi</button></div></div>`;
   $('#cwb').onclick=()=>{i=flow.length-1;step()};$('#cwr').onclick=()=>{for(const k in A)delete A[k];i=0;step()};$('#cwg').onclick=()=>go('ludoteca');$('#cwm').onclick=()=>cChoose();
   V.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>{const g=gs.find(x=>x.id===b.dataset.see);if(g)gamePage(g,ps)});
   V.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>cBook(b.dataset.book))};
@@ -202,7 +202,7 @@ function cBook(id){if(typeof id!=='string'||id.length>40)return;go('serata');let
  const d=s.closest('details');if(d)d.open=true;s.scrollIntoView({block:'center'});toast('Scegli la data e apri il tavolo')}},50)}
 // pulsanti in cima al tab Giochi
 (()=>{const _l=views.ludoteca;views.ludoteca=async function(...a){await _l.apply(this,a);const h=V.querySelector('h2');if(!h)return;
- h.insertAdjacentHTML('afterend',`<div class="card cwz-cta"><b>🎯 Non sapete cosa giocare?</b><span class="muted">Rispondete a qualche domanda e vi proponiamo 3 giochi.</span><div class="cwz-btns"><button class="p" id="cws">Consigliami tu</button></div></div>`);
+ h.insertAdjacentHTML('afterend',`<div class="card cwz-cta"><b>${PGICO.i('🎯')} Non sapete cosa giocare?</b><span class="muted">Rispondete a qualche domanda e vi proponiamo 3 giochi.</span><div class="cwz-btns"><button class="p" id="cws">Consigliami tu</button></div></div>`);
  $('#cws').onclick=()=>cChoose()}})();
 // dopo "Aggiungi gioco": chiede alla Edge Function i dati extra BGG (solo staff; se fallisce restano "in arrivo")
 async function cFetchMeta(gameId){const c=DB.remote&&DB.remote.client;if(!c||DB.mode!=='online'||typeof gameId!=='string')return'skip';

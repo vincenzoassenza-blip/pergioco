@@ -1,7 +1,8 @@
 // node tests/v41.14-password.test.js — Cambia password nel Profilo collegato, 412×915
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),fs=require('fs'),path=require('path'),http=require('http');
 const ROOT=path.join(__dirname,'..');
-const PORT=8843;
+const PORT=P(8843);
 const BASE=`http://127.0.0.1:${PORT}/`;
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.error('FAIL',m);process.exitCode=1}};
 const W=ms=>new Promise(r=>setTimeout(r,ms));
@@ -63,7 +64,7 @@ const seed=async(p,opt={})=>{
     const{c,p}=await ctx();
     await seed(p,{});
     chk(await p.$('#pwbox #pwopen'),'riga 🔑 Cambia password nel proprio Profilo');
-    chk(await p.evaluate(()=>document.querySelector('#pwopen b').textContent==='Cambia password'&&document.querySelector('#pwopen .ic').textContent==='🔑'&&document.querySelector('#pwopen .ar').textContent==='▸'),'etichetta e freccia ▸');
+    chk(await p.evaluate(()=>document.querySelector('#pwopen b').textContent==='Cambia password'&&!!document.querySelector('#pwopen .ic use[href="#i-chiave-s"]')&&document.querySelector('#pwopen .ar').textContent==='▸'),'etichetta, icona duotone e freccia ▸');
     chk(await p.evaluate(()=>document.getElementById('pwform').hidden),'form chiuso all\'inizio');
     await p.click('#pwopen');await W(200);
     chk(await p.evaluate(()=>!document.getElementById('pwform').hidden&&document.getElementById('pwopen').getAttribute('aria-expanded')==='true'&&document.querySelector('#pwopen .ar').textContent==='▾'),'tocco apre il modulo (▾)');

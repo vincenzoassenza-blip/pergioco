@@ -10,22 +10,22 @@ const TIPI=[
   ['classifica','Classifica','Ordine di preferenza']
 ];
 const T={
-  tit:'🗳️ Sondaggi', infoL:'Come funzionano i sondaggi',
+  tit:PGICO.m('🗳️ Sondaggi'), infoL:'Come funzionano i sondaggi',
   info:'I soci votano sui sondaggi aperti. Quelli fissati restano in cima finché sono aperti.',
   mostra:'Mostra', tutto:'Tutto', aperti:'Aperti', chiusi:'Chiusi',
-  vuoto:'Ancora nessun sondaggio.', vuotoH:'Crea il primo: i soci lo vedranno in Community quando è aperto.', nessuno:'Nessun sondaggio con questo filtro.', creaBtn:'➕ Crea sondaggio',
+  vuoto:'Ancora nessun sondaggio.', vuotoH:'Crea il primo: i soci lo vedranno in Community quando è aperto.', nessuno:'Nessun sondaggio con questo filtro.', creaBtn:PGICO.m('➕ Crea sondaggio'),
   errLoad:'Non riesco a caricare i sondaggi.',
   indietro:'← Sondaggi', invia:'Invia il voto', salvaDisp:'Salva le disponibilità', salvaCl:'Salva la classifica',
   cambia:'Puoi cambiare idea fino alla chiusura.', noCambia:'Nei sondaggi anonimi il voto non si può cambiare.',
   max:(n,u)=>`${u} di ${n} scelte usate.`,
-  chiusiLab:'🗄️ Chiusi e archiviati', nuovo:'➕ Nuovo sondaggio', pubblica:'Pubblica il sondaggio',
+  chiusiLab:PGICO.m('🗄️ Chiusi e archiviati'), nuovo:PGICO.m('➕ Nuovo sondaggio'), pubblica:'Pubblica il sondaggio',
   gest:'Gestione sondaggi', gestH:'Crea, modifica, chiudi, archivia o elimina. Il riepilogo resta disponibile dopo la chiusura.',
   crea:'Nuovo sondaggio', creaH:'Tutto è configurabile. I soci vedranno solo ciò che attivi qui.',
   noAcc:'Collega il tuo account a una scheda socio per votare.',
   già:'Hai già votato',
   collega:'Collega alla Lista desideri',
   collegaH:'Il primo classificato può diventare una proposta in Community, già accompagnata dal risultato del sondaggio.',
-  proponi:n=>'➕ Proponi '+n+' nella Lista desideri',
+  proponi:n=>PGICO.m('➕ Proponi ')+n+' nella Lista desideri',
   uscita:t=>'Nuovo sondaggio: '+t, promo:t=>'Promemoria: «'+t+'» chiude a breve. Puoi ancora votare.'
 };
 const labTipo=k=>(TIPI.find(x=>x[0]===k)||[k,k])[1];
@@ -50,7 +50,7 @@ PS.staffUi=()=>!!(PS.d&&PS.d.staff&&typeof adminMode==='function'&&adminMode());
 function meta(p){
   const bits=[];
   bits.push(chip(esc(labTipo(p.typ))));
-  if(p.pinned&&p.status==='aperto')bits.push(chip('📌 Fissato','pinchip'));
+  if(p.pinned&&p.status==='aperto')bits.push(chip(PGICO.m('📌 Fissato'),'pinchip'));
   if(p.anonymous)bits.push(chip('Anonimo'));else bits.push(chip('Nominativo','ok'));
   if(p.status==='aperto')bits.push(chip('Aperto','ok'));
   if(p.status==='chiuso')bits.push(chip('Chiuso'));
@@ -83,7 +83,7 @@ function listHtml(){
     const o=PS.open.has(p.id);
     return`<div class="card${p.pinned&&p.status==='aperto'?' pin':''}" data-ps="${esc(p.id)}">
       <div class="sdrow" data-psx="${esc(p.id)}" role="button" tabindex="0" aria-expanded="${o}">
-        <div class="t"><b>${esc(p.title)}</b><div class="chips">${p.pinned&&p.status==='aperto'?chip('📌 Fissato','pinchip'):''}${chip(esc(labTipo(p.typ)))}${p.anonymous?chip('Anonimo'):chip('Nominativo','ok')}${p.xp>0?chip('+'+p.xp+' XP','warn'):''}${p.status==='aperto'?chip('Aperto','ok'):p.status==='bozza'?chip('Bozza','warn'):chip(p.status==='archiviato'?'Archiviato':'Chiuso')}</div>
+        <div class="t"><b>${esc(p.title)}</b><div class="chips">${p.pinned&&p.status==='aperto'?chip(PGICO.m('📌 Fissato'),'pinchip'):''}${chip(esc(labTipo(p.typ)))}${p.anonymous?chip('Anonimo'):chip('Nominativo','ok')}${p.xp>0?chip('+'+p.xp+' XP','warn'):''}${p.status==='aperto'?chip('Aperto','ok'):p.status==='bozza'?chip('Bozza','warn'):chip(p.status==='archiviato'?'Archiviato':'Chiuso')}</div>
         <div class="cmby">${esc(byline(p))}</div></div>${arr(o)}</div>
       ${o?detailHtml(p):''}
     </div>`;
@@ -152,7 +152,7 @@ function resultsHtml(p,inner){
     const max=Math.max(1,...scored.map(x=>x.c));
     bars=scored.map((x,i)=>{
       const pct=Math.round(x.c/max*100);
-      return`<div class="rbar"><div><div class="nm">${i===0&&x.c?'🏆 ':''}${esc(x.o.label)}</div><div class="rtrack"><i style="width:${pct}%"></i></div></div><div class="pct">${x.c}</div></div>`;
+      return`<div class="rbar"><div><div class="nm">${i===0&&x.c?(PGICO.i('🏆')+' '):''}${esc(x.o.label)}</div><div class="rtrack"><i style="width:${pct}%"></i></div></div><div class="pct">${x.c}</div></div>`;
     }).join('');
   }else if(p.typ==='date'){
     bars=opts.map(o=>{
@@ -183,12 +183,12 @@ function nameOf(id){
 function staffBtns(p){
   if(!PS.staffUi())return'';
   const b=[];
-  if(p.status==='bozza'||p.status==='aperto')b.push(`<button type="button" class="s" data-psed="${esc(p.id)}">✏️ Modifica</button>`);
-  if(p.can_see)b.push(`<button type="button" class="s" data-psres="${esc(p.id)}">📊 Risultati</button>`);
-  if(p.status==='bozza')b.push(`<button type="button" class="s" data-psact="apri" data-psid="${esc(p.id)}">🗳️ Apri</button>`);
-  if(p.status==='aperto')b.push(`<button type="button" class="s" data-psact="chiudi" data-psid="${esc(p.id)}">🔒 Chiudi ora</button>`);
-  if(p.status==='aperto'||p.status==='chiuso')b.push(`<button type="button" class="s" data-psact="archivia" data-psid="${esc(p.id)}">🗄️ Archivia</button>`);
-  b.push(`<button type="button" class="s danger" data-psact="elimina" data-psid="${esc(p.id)}">🗑️ Elimina</button>`);
+  if(p.status==='bozza'||p.status==='aperto')b.push(`<button type="button" class="s" data-psed="${esc(p.id)}">${PGICO.i('✏️')} Modifica</button>`);
+  if(p.can_see)b.push(`<button type="button" class="s" data-psres="${esc(p.id)}">${PGICO.i('📊')} Risultati</button>`);
+  if(p.status==='bozza')b.push(`<button type="button" class="s" data-psact="apri" data-psid="${esc(p.id)}">${PGICO.i('🗳️')} Apri</button>`);
+  if(p.status==='aperto')b.push(`<button type="button" class="s" data-psact="chiudi" data-psid="${esc(p.id)}">${PGICO.i('🔒')} Chiudi ora</button>`);
+  if(p.status==='aperto'||p.status==='chiuso')b.push(`<button type="button" class="s" data-psact="archivia" data-psid="${esc(p.id)}">${PGICO.i('🗄️')} Archivia</button>`);
+  b.push(`<button type="button" class="s danger" data-psact="elimina" data-psid="${esc(p.id)}">${PGICO.i('🗑️')} Elimina</button>`);
   return`<div class="staffbtns">${b.join('')}</div>`;
 }
 
@@ -206,7 +206,7 @@ function formHtml(edit){
     <label>Tipo</label>
     <div class="types" id="pstypi">${TIPI.map(([k,n,s])=>`<button type="button" class="type${k===typ?' on':''}" data-pst="${k}"><b>${n}</b><small>${s}</small></button>`).join('')}</div>
     ${typ==='voto'?'':`<label>Opzioni</label><div id="psopts">${opts.map((o,i)=>`<input type="text" maxlength="80" placeholder="Opzione ${i+1}" value="${esc(o.label||'')}" data-gid="${esc(o.game_id||'')}" data-bgg="${o.bgg_id||''}" data-thumb="${esc(o.thumb||'')}">`).join('')}</div>
-      <button type="button" class="s" id="psaddopt" style="width:100%">➕ Aggiungi un’opzione</button>`}
+      <button type="button" class="s" id="psaddopt" style="width:100%">${PGICO.i('➕')} Aggiungi un’opzione</button>`}
     ${typ==='multipla'?`<label>Massimo di scelte</label><input id="psmaxc" type="number" min="1" max="8" value="${+p.max_choices||2}">`:''}
     <label>Scadenza (facoltativa, ora italiana 24 ore)</label>${dateTime24Html('pschiude',p.closes_at?(typeof toRomeInput==='function'?toRomeInput(p.closes_at):toLocal(p.closes_at)):'',false)}
     <p class="muted" style="margin:4px 0 0">Alla scadenza il sondaggio si chiude da solo. Lascia vuoto se lo chiudi tu.</p>

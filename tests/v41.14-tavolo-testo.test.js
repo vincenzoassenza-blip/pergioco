@@ -1,7 +1,8 @@
 // node tests/v41.14-tavolo-testo.test.js — socio in modalità utente, testo libero tavolo
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.join(__dirname,'..');
-const PORT=8845;
+const PORT=P(8845);
 const BASE=`http://127.0.0.1:${PORT}/`;
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.error('FAIL',m);process.exitCode=1}};
 const W=ms=>new Promise(r=>setTimeout(r,ms));

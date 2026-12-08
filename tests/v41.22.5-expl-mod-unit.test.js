@@ -7,11 +7,11 @@ const {APP_VERSION, swCache, hasAsset} = require('./appver');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-assert.strictEqual(APP_VERSION, '41.22.5', 'APP_VERSION 41.22.5');
+assert.ok(/^41\.(2[2-9]|[3-9]\d)/.test(APP_VERSION), 'APP_VERSION 41.22.5+');
 assert.ok(swCache(), 'cache SW allineata');
 ['brand.js','app.js','tavoli-tipi.js','dettaglio-partita.js'].forEach(a => {
   assert.ok(hasAsset(a), 'asset in cache: '+a);
-  assert.ok(new RegExp(a.replace('.','\\.')+'\\?v=41\\.22\\.5').test(read('index.html')), 'index pin '+a);
+  assert.ok(new RegExp(a.replace('.','\\.')+'\\?v=41\\.(22\\.5|2[3-9]|[3-9]\\d)').test(read('index.html')), 'index pin '+a);
 });
 
 const app = read('app.js');

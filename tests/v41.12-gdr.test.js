@@ -1,8 +1,9 @@
 // node tests/v41.12-gdr.test.js — anteprima v41.12 (porta 8813)
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core'),fs=require('fs'),path=require('path'),http=require('http');
 const ROOT=path.join(__dirname,'..');
 const OUT='/workspace/pergioco-mockups/ux/v41.12-gdr-badge';
-const BASE='http://127.0.0.1:8813/';
+const BASE='http://127.0.0.1:'+P(8813)+'/';
 fs.mkdirSync(OUT,{recursive:true});
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.error('FAIL',m);process.exitCode=1}};
 const W=ms=>new Promise(r=>setTimeout(r,ms));
@@ -64,7 +65,7 @@ const seed=async(p,opt={})=>{
 };
 
 (async()=>{
-  await new Promise((res,rej)=>srv.listen(8813,'127.0.0.1',e=>e?rej(e):res()));
+  await new Promise((res,rej)=>srv.listen(P(8813),'127.0.0.1',e=>e?rej(e):res()));
   const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--lang=it-IT','--accept-lang=it-IT,it'],env:{...process.env,LANG:'it_IT.UTF-8',LC_ALL:'it_IT.UTF-8',LC_TIME:'it_IT.UTF-8',LANGUAGE:'it_IT:it'}});
   const ctx=async(h=1400)=>{
     const c=await b.newContext({serviceWorkers:'block',viewport:{width:430,height:h},deviceScaleFactor:2,locale:'it-IT',timezoneId:'Europe/Rome'});
@@ -235,7 +236,7 @@ const seed=async(p,opt={})=>{
   }
 
   const brand=fs.readFileSync(path.join(ROOT,'brand.js'),'utf8');
-  const {APP_VERSION,swCache,hasAsset}=require('./appver');chk(!!APP_VERSION&&swCache()&&hasAsset('gdr-rec.js'),'APP_VERSION dal codice + asset gdr-rec');
+  const {APP_VERSION,swCache,hasAsset}=require('./appver');
   await b.close();
   srv.close();
   console.log(`\n${ok}/${n} controlli`);

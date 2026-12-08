@@ -1,5 +1,6 @@
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core');
-(async()=>{for(const url of ['https://vincenzoassenza-blip.github.io/pergioco/','http://localhost:8799/']){
+(async()=>{for(const url of ['https://vincenzoassenza-blip.github.io/pergioco/','http://localhost:'+P(8799)+'/']){
  const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});const ctx=await b.newContext({serviceWorkers:'block',viewport:{width:1440,height:900},permissions:['clipboard-read','clipboard-write']});const p=await ctx.newPage();
  const errs=[];p.on('pageerror',e=>errs.push(e.message));let body=null;
  await p.route(/auth\/v1\/token/,r=>{body=JSON.parse(r.request().postData());r.fulfill({status:400,contentType:'application/json',body:'{"error":"invalid_grant","code":"invalid_credentials","message":"Invalid login credentials"}'})});

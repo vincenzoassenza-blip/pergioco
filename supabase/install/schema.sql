@@ -1,0 +1,7133 @@
+-- =====================================================================================
+-- PerGioco — schema consolidato per l'installazione di una nuova associazione
+-- GENERATO da scripts/genera-schema-install.py dallo schema reale del database di TEST.
+-- NON modificare a mano: rigenerare. Contiene solo struttura (nessuna riga, nessun dato personale).
+-- Idempotente: si può eseguire più volte sullo stesso progetto senza errori e senza toccare i dati.
+-- Il segnaposto __PROJECT_REF__ viene sostituito dallo script di installazione.
+-- Applicare con scripts/installa-associazione.sh (che poi esegue anche supabase/install/seed.sql).
+-- =====================================================================================
+set client_min_messages = warning;
+set check_function_bodies = off;
+set search_path = public, extensions;
+
+-- ---- estensioni (su Supabase sono già disponibili) ----
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+create extension if not exists "uuid-ossp" with schema extensions;
+create extension if not exists unaccent with schema extensions;
+
+-- ---- privilegi di default: ai nuovi oggetti del schema public anon non dà nulla ----
+alter default privileges in schema public revoke all on tables from anon;
+alter default privileges in schema public revoke all on sequences from anon;
+alter default privileges in schema public revoke all on functions from anon;
+
+
+-- ---- sequenze (colonne serial; quelle identity nascono con la tabella) ----
+create sequence if not exists public.evento_audit_id_seq as bigint increment by 1 minvalue 1 maxvalue 9223372036854775807 start with 1 cache 1 no cycle;
+create sequence if not exists public.libro_audit_id_seq as bigint increment by 1 minvalue 1 maxvalue 9223372036854775807 start with 1 cache 1 no cycle;
+create sequence if not exists public.libro_import_report_id_seq as bigint increment by 1 minvalue 1 maxvalue 9223372036854775807 start with 1 cache 1 no cycle;
+
+-- ---- tabelle ----
+create table if not exists public.admins (
+  email text not null,
+  user_id uuid,
+  super boolean default false not null
+);
+create table if not exists public.antero_albo (
+  id bigint generated always as identity not null,
+  meccanica_id bigint,
+  nome text not null,
+  emoji text,
+  santificata boolean default false not null,
+  scelte smallint default 0 not null,
+  created_by uuid default auth.uid(),
+  created_at timestamp with time zone default now() not null
+);
+create table if not exists public.antero_meccaniche (
+  id bigint generated always as identity not null,
+  nome text not null,
+  emoji text,
+  attiva boolean default true not null,
+  ordine integer default 0 not null,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null
+);
+create table if not exists public.app_settings (
+  key text not null,
+  value jsonb
+);
+create table if not exists public.bgg_api_cache (
+  key text not null,
+  payload jsonb not null,
+  created_at timestamp with time zone default now() not null,
+  expires_at timestamp with time zone not null
+);
+create table if not exists public.coppa_finale (
+  coppa_id uuid not null,
+  member_id text not null,
+  pos integer not null,
+  vinte integer not null,
+  perse integer not null,
+  ranking integer not null,
+  buchholz integer not null,
+  punti numeric(6,1),
+  primi integer
+);
+create table if not exists public.coppa_incontri (
+  id uuid default gen_random_uuid() not null,
+  coppa_id uuid not null,
+  turno integer not null,
+  a text not null,
+  b text,
+  game_id text,
+  vincitore text,
+  play_id text,
+  inserito_da uuid,
+  aggiornato_at timestamp with time zone
+);
+create table if not exists public.coppa_iscritti (
+  coppa_id uuid not null,
+  member_id text not null,
+  created_at timestamp with time zone default now() not null
+);
+create table if not exists public.coppa_tavoli (
+  id uuid default gen_random_uuid() not null,
+  coppa_id uuid not null,
+  turno integer not null,
+  membri text[] not null,
+  game_id text,
+  posizioni jsonb,
+  play_id text,
+  inserito_da uuid,
+  aggiornato_at timestamp with time zone
+);
+create table if not exists public.coppe (
+  id uuid default gen_random_uuid() not null,
+  edizione integer not null,
+  formato text default '1v1'::text not null,
+  turni integer default 3 not null,
+  pool text[] default '{}'::text[] not null,
+  stato text default 'bozza'::text not null,
+  turno integer default 0 not null,
+  campione text,
+  created_by uuid,
+  created_at timestamp with time zone default now() not null,
+  concluso_at timestamp with time zone,
+  data_inizio date,
+  data_fine date,
+  scadenze date[] default '{}'::date[] not null
+);
+create table if not exists public.desideri (
+  id uuid default gen_random_uuid() not null,
+  bgg_id integer not null,
+  nome text not null,
+  thumb text,
+  min_p smallint,
+  max_p smallint,
+  durata smallint,
+  anno smallint,
+  peso numeric(3,2),
+  categorie text[] default '{}'::text[] not null,
+  perche text,
+  proposto_da text not null,
+  stato text default 'proposto'::text not null,
+  game_id text,
+  created_at timestamp with time zone default now() not null,
+  aggiornato_at timestamp with time zone default now() not null
+);
+create table if not exists public.desideri_periodi (
+  id uuid default gen_random_uuid() not null,
+  inizio timestamp with time zone default now() not null,
+  fine timestamp with time zone,
+  chiuso_at timestamp with time zone,
+  vincitore uuid,
+  voti_vincitore integer,
+  aperto_da uuid
+);
+create table if not exists public.desideri_spiego (
+  desiderio_id uuid not null,
+  member_id text not null
+);
+create table if not exists public.desideri_voti (
+  periodo_id uuid not null,
+  desiderio_id uuid not null,
+  member_id text not null,
+  created_at timestamp with time zone default now() not null
+);
+create table if not exists public.eventi (
+  id uuid default gen_random_uuid() not null,
+  titolo text not null,
+  descrizione text,
+  luogo text,
+  inizio timestamp with time zone not null,
+  chiusura timestamp with time zone not null,
+  immagine text,
+  posti integer not null,
+  solo_soci boolean default false not null,
+  ospiti boolean default false not null,
+  quota numeric(8,2),
+  caparra numeric(8,2),
+  torneo boolean default false not null,
+  annullato boolean default false not null,
+  created_by uuid default auth.uid(),
+  created_at timestamp with time zone default now(),
+  quota_ospiti numeric,
+  max_ospiti integer default 0 not null
+);
+create table if not exists public.evento_audit (
+  id bigint default nextval('evento_audit_id_seq'::regclass) not null,
+  at timestamp with time zone default now(),
+  chi text,
+  azione text not null,
+  evento_id uuid,
+  pren_id uuid,
+  dettagli jsonb
+);
+create table if not exists public.evento_pren (
+  id uuid default gen_random_uuid() not null,
+  evento_id uuid not null,
+  user_id uuid not null,
+  member_id text,
+  ospite text,
+  stato text not null,
+  presente boolean default false not null,
+  caparra_importo numeric(8,2),
+  caparra_da text,
+  caparra_at timestamp with time zone,
+  created_at timestamp with time zone default clock_timestamp() not null,
+  updated_at timestamp with time zone default now(),
+  caparra_mod_da text,
+  caparra_mod_at timestamp with time zone,
+  ospiti_nomi text[] default '{}'::text[] not null
+);
+create table if not exists public.game_meta (
+  game_id text not null,
+  bgg_id integer,
+  weight numeric(3,2),
+  best_players integer[],
+  rec_players integer[],
+  min_age smallint,
+  lang_dep smallint,
+  bgg_rank integer,
+  bgg_avg numeric(4,2),
+  mechanics text[],
+  categories text[],
+  subdomains text[],
+  interaction smallint,
+  luck smallint,
+  status text default 'pending'::text not null,
+  attempts smallint default 0 not null,
+  last_error text,
+  fetched_at timestamp with time zone,
+  updated_at timestamp with time zone default now() not null
+);
+create table if not exists public.game_ratings (
+  member_id text not null,
+  game_id text not null,
+  voto integer not null,
+  commento text,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null
+);
+create table if not exists public.games (
+  id text not null,
+  name text not null,
+  min_players integer,
+  max_players integer,
+  min_time integer,
+  max_time integer,
+  age integer,
+  coop boolean default false not null,
+  bgg_id integer,
+  thumb text,
+  created_at timestamp with time zone default now() not null,
+  added_at timestamp with time zone,
+  best_players integer[],
+  rec_players integer[],
+  play_time integer,
+  categories text[],
+  mechanics text[],
+  year integer,
+  is_expansion boolean default false not null,
+  kind text default 'gdt'::text not null,
+  rpg_system text[] default '{}'::text[] not null,
+  rpg_genre text[] default '{}'::text[] not null,
+  rpg_publisher text[] default '{}'::text[] not null,
+  rpg_lang text[] default '{}'::text[] not null,
+  hidden boolean default false not null
+);
+create table if not exists public.libro_audit (
+  id bigint default nextval('libro_audit_id_seq'::regclass) not null,
+  at timestamp with time zone default now() not null,
+  user_id uuid,
+  email text,
+  action text not null,
+  tabella text not null,
+  record_id text,
+  dettaglio text
+);
+create table if not exists public.libro_import_report (
+  id bigint default nextval('libro_import_report_id_seq'::regclass) not null,
+  at timestamp with time zone default now(),
+  email text default (auth.jwt() ->> 'email'::text),
+  tabella text not null,
+  report jsonb not null
+);
+create table if not exists public.libro_quote (
+  id uuid default gen_random_uuid() not null,
+  socio_id uuid not null,
+  anno integer not null,
+  data_pagamento date,
+  importo numeric(8,2),
+  created_at timestamp with time zone default now()
+);
+create table if not exists public.libro_soci (
+  id uuid default gen_random_uuid() not null,
+  nome text not null,
+  cognome text not null,
+  data_nascita date,
+  luogo_nascita text,
+  codice_fiscale text,
+  indirizzo text,
+  comune text,
+  cap text,
+  provincia text,
+  data_ammissione date,
+  numero_tessera text,
+  data_uscita date,
+  motivo_uscita text,
+  member_id text,
+  created_at timestamp with time zone default now(),
+  updated_at timestamp with time zone default now(),
+  stato_quote text default 'in_regola'::text not null
+);
+create table if not exists public.libro_volontari (
+  id uuid default gen_random_uuid() not null,
+  nome text not null,
+  cognome text not null,
+  codice_fiscale text,
+  data_inizio date,
+  data_fine date,
+  attivita text,
+  assicurazione text,
+  socio_id uuid,
+  created_at timestamp with time zone default now(),
+  updated_at timestamp with time zone default now()
+);
+create table if not exists public.member_codes (
+  member_id text not null,
+  code text not null,
+  created_at timestamp with time zone default now() not null,
+  used_at timestamp with time zone,
+  used_for text
+);
+create table if not exists public.member_profile_gioco (
+  member_id text not null,
+  frequenza text not null,
+  preferenza text not null,
+  giochi_conosciuti text[] default '{}'::text[] not null,
+  updated_at timestamp with time zone default now() not null,
+  updated_by uuid default auth.uid()
+);
+create table if not exists public.members (
+  id text not null,
+  nome text not null,
+  cognome text,
+  soprannome text,
+  tessera text,
+  active boolean default true not null,
+  created_at timestamp with time zone default now() not null,
+  user_id uuid,
+  avatar text,
+  color text,
+  fav_game_id text,
+  stats_pubbliche boolean default false not null,
+  photo_url text,
+  sospeso boolean default false not null,
+  sospeso_nota text,
+  sospeso_dal timestamp with time zone,
+  sospeso_rientro date
+);
+create table if not exists public.moderators (
+  email text not null,
+  added_at timestamp with time zone default now(),
+  user_id uuid
+);
+create table if not exists public.plays (
+  id text not null,
+  game_id text,
+  date date not null,
+  evening text,
+  coop boolean default false not null,
+  group_win boolean,
+  scenario text,
+  players jsonb default '[]'::jsonb not null,
+  note text,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone,
+  duration integer,
+  sfida_id uuid,
+  play_kind text,
+  game_name text,
+  versione text,
+  bgg_rpg_id integer,
+  type_id text,
+  gdr jsonb,
+  explained_member_id text,
+  scoring text default 'points'::text not null,
+  teams jsonb
+);
+create table if not exists public.poll_badge_grant (
+  poll_id uuid not null,
+  member_id text not null,
+  icon text not null,
+  name text not null,
+  awarded_at timestamp with time zone default now() not null
+);
+create table if not exists public.poll_ballots (
+  id uuid default gen_random_uuid() not null,
+  poll_id uuid not null,
+  member_id text,
+  choices jsonb not null,
+  created_at timestamp with time zone default date_trunc('day'::text, now()) not null
+);
+create table if not exists public.poll_notices (
+  id uuid default gen_random_uuid() not null,
+  poll_id uuid not null,
+  member_id text not null,
+  kind text not null,
+  created_at timestamp with time zone default now() not null,
+  read_at timestamp with time zone
+);
+create table if not exists public.poll_options (
+  id uuid default gen_random_uuid() not null,
+  poll_id uuid not null,
+  label text not null,
+  sort integer default 0 not null,
+  game_id text,
+  bgg_id integer,
+  thumb text,
+  added_by text,
+  created_at timestamp with time zone default now() not null
+);
+create table if not exists public.poll_participants (
+  poll_id uuid not null,
+  member_id text not null,
+  voted_at timestamp with time zone default now() not null
+);
+create table if not exists public.poll_xp_grant (
+  poll_id uuid not null,
+  member_id text not null,
+  xp integer not null,
+  awarded_at timestamp with time zone default now() not null
+);
+create table if not exists public.polls (
+  id uuid default gen_random_uuid() not null,
+  title text not null,
+  help text,
+  typ text not null,
+  status text default 'bozza'::text not null,
+  closes_at timestamp with time zone,
+  results_vis text default 'dopo_voto'::text not null,
+  anonymous boolean default false not null,
+  allow_add boolean default false not null,
+  pinned boolean default false not null,
+  notify_on boolean default true not null,
+  remind_hours integer default 24 not null,
+  xp integer default 0 not null,
+  badge_icon text,
+  badge_name text,
+  max_choices integer default 2 not null,
+  created_by text,
+  created_at timestamp with time zone default now() not null,
+  published_at timestamp with time zone,
+  closed_at timestamp with time zone,
+  updated_at timestamp with time zone default now() not null
+);
+create table if not exists public.privacy_consents (
+  user_id uuid not null,
+  version text not null,
+  accepted_at timestamp with time zone default now() not null
+);
+comment on table public.privacy_consents is 'Accettazione informativa privacy: scritta solo da privacy_accept (auth.uid + now). Il socio non modifica né cancella.';
+create table if not exists public.ricompense (
+  id text not null,
+  nome text not null,
+  titolo text,
+  icona text,
+  colore_nome text,
+  cornice text,
+  sfondo text,
+  avatar_sbloccati text[] default '{}'::text[] not null,
+  visibile boolean default true not null,
+  modo text default 'manuale'::text not null,
+  modo_param jsonb default '{}'::jsonb not null,
+  priorita integer default 0 not null,
+  created_at timestamp with time zone default now() not null
+);
+create table if not exists public.serata_presenze (
+  giorno date not null,
+  member_id text not null,
+  created_at timestamp with time zone default now() not null
+);
+create table if not exists public.sfide (
+  id uuid default gen_random_uuid() not null,
+  created_by uuid default auth.uid(),
+  created_at timestamp with time zone default now() not null,
+  member_ids text[] not null,
+  proposti text[] not null,
+  scelto text,
+  pronostico jsonb default '{}'::jsonb not null,
+  nuovo_per_tutti boolean default false not null
+);
+create table if not exists public.socio_ricompensa_scelte (
+  member_id text not null,
+  tipo text not null,
+  ricompensa_id text not null
+);
+create table if not exists public.socio_ricompense (
+  member_id text not null,
+  ricompensa_id text not null,
+  assegnata_il timestamp with time zone default now() not null,
+  assegnata_da uuid,
+  auto boolean default false not null
+);
+create table if not exists public.table_type_caps (
+  date date not null,
+  type_id text not null,
+  capacity integer not null
+);
+create table if not exists public.table_types (
+  id text not null,
+  nome text not null,
+  icona text default '🎲'::text not null,
+  sort integer default 0 not null,
+  attivo boolean default true not null,
+  capacity_default integer default 5 not null,
+  kind text default 'board'::text not null,
+  created_at timestamp with time zone default now() not null
+);
+create table if not exists public.tables (
+  id text not null,
+  date date not null,
+  evening text,
+  game_id text,
+  host_id text,
+  seats integer default 4 not null,
+  start_time text,
+  note text,
+  players jsonb default '[]'::jsonb not null,
+  status text default 'open'::text not null,
+  play_id text,
+  created_at timestamp with time zone default now() not null,
+  type_id text default 'board'::text not null,
+  master_member_id text,
+  master_name text,
+  game_name text,
+  bgg_rpg_id integer,
+  versione text
+);
+alter sequence public.evento_audit_id_seq owned by public.evento_audit.id;
+alter sequence public.libro_audit_id_seq owned by public.libro_audit.id;
+alter sequence public.libro_import_report_id_seq owned by public.libro_import_report.id;
+
+-- ---- funzioni (SECURITY DEFINER con search_path fisso dove serve) ----
+CREATE OR REPLACE FUNCTION public.accesso_stato()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  st boolean := public.is_staff();
+  m public.members%rowtype;
+  nir boolean := false;
+begin
+  if auth.uid() is null then
+    return jsonb_build_object(
+      'autenticato', false,
+      'staff', false,
+      'stato', 'anonimo',
+      'blocca_app', false,
+      'blocca_azioni', false,
+      'non_in_regola', false
+    );
+  end if;
+  select * into m from public.members
+   where user_id = auth.uid() and user_id is not null
+   order by id limit 1;
+  if m.id is null then
+    return jsonb_build_object(
+      'autenticato', true,
+      'staff', st,
+      'stato', case when st then 'staff' else 'nessun_socio' end,
+      'blocca_app', false,
+      'blocca_azioni', false,
+      'non_in_regola', false
+    );
+  end if;
+  if st then
+    return jsonb_build_object(
+      'autenticato', true,
+      'staff', true,
+      'stato', 'staff',
+      'blocca_app', false,
+      'blocca_azioni', false,
+      'non_in_regola', false
+    );
+  end if;
+  if m.active is not true then
+    return jsonb_build_object(
+      'autenticato', true,
+      'staff', false,
+      'stato', 'disattivato',
+      'blocca_app', true,
+      'blocca_azioni', true,
+      'non_in_regola', false
+    );
+  end if;
+  if coalesce(m.sospeso, false) then
+    return jsonb_build_object(
+      'autenticato', true,
+      'staff', false,
+      'stato', 'sospeso',
+      'blocca_app', false,
+      'blocca_azioni', true,
+      'non_in_regola', false
+    );
+  end if;
+  select exists(
+    select 1 from public.libro_soci s
+    where s.member_id = m.id
+      and s.data_uscita is null
+      and s.stato_quote = 'non_in_regola'
+  ) into nir;
+  return jsonb_build_object(
+    'autenticato', true,
+    'staff', false,
+    'stato', case when nir then 'non_in_regola' else 'ok' end,
+    'blocca_app', false,
+    'blocca_azioni', false,
+    'non_in_regola', nir
+  );
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.admin_admins()
+ RETURNS TABLE(email text, user_id uuid, member_id text, nome text, cognome text, stato text, super boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select
+    a.email,
+    coalesce(a.user_id, u.id) as user_id,
+    m.id as member_id,
+    m.nome,
+    m.cognome,
+    case
+      when m.id is not null then 'collegato'
+      when coalesce(a.user_id, u.id) is not null then 'account'
+      else 'assente'
+    end as stato,
+    a.super
+  from public.admins a
+  left join auth.users u
+    on u.id = a.user_id
+    or lower(u.email) = lower(a.email)
+  left join public.members m
+    on m.user_id is not null
+   and m.user_id = coalesce(a.user_id, u.id)
+  where public.is_admin()
+  order by a.super desc, coalesce(m.cognome, a.email), coalesce(m.nome, '');
+$function$;
+CREATE OR REPLACE FUNCTION public.admin_codes()
+ RETURNS TABLE(member_id text, code text, created_at timestamp with time zone, used_at timestamp with time zone, used_for text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select m.member_id, substr(m.code,1,4)||'-'||substr(m.code,5,4)||'-'||substr(m.code,9,4), m.created_at, m.used_at,
+    case when public.is_admin() then m.used_for else null end
+  from public.member_codes m where public.is_staff() $function$;
+CREATE OR REPLACE FUNCTION public.admin_delete_code(p_member_id text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok(); if not public.is_admin() then raise exception 'Solo gli admin'; end if; delete from public.member_codes where member_id = p_member_id; end $function$;
+CREATE OR REPLACE FUNCTION public.admin_game_remove(p_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  info jsonb;
+  act text;
+begin
+  perform public.require_privacy_ok();
+  info := public.admin_game_remove_info(p_id);
+  act := info->>'action';
+  if act = 'hide' then
+    update public.games set hidden = true where id = p_id;
+    return info;
+  end if;
+  -- pulizia di riferimenti non storici che non hanno ON DELETE
+  update public.members set fav_game_id = null where fav_game_id = p_id;
+  update public.poll_options set game_id = null where game_id = p_id;
+  begin
+    delete from public.games where id = p_id;
+  exception
+    when foreign_key_violation then
+      update public.games set hidden = true where id = p_id;
+      return jsonb_set(info, '{action}', '"hide"');
+  end;
+  return info;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.admin_game_remove_info(p_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  g public.games%rowtype;
+  n_plays int := 0;
+  n_tables int := 0;
+  n_coppa int := 0;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo gli admin' using errcode = '42501';
+  end if;
+  if p_id is null or char_length(p_id) < 1 or char_length(p_id) > 80 or p_id !~ '^[A-Za-z0-9._-]+$' then
+    raise exception 'Gioco non valido' using errcode = '22023';
+  end if;
+  select * into g from public.games where id = p_id;
+  if not found then
+    raise exception 'Gioco non trovato' using errcode = 'P0002';
+  end if;
+  select count(*)::int into n_plays from public.plays where game_id = p_id;
+  select count(*)::int into n_tables from public.tables where game_id = p_id;
+  select (
+    (select count(*) from public.coppa_incontri where game_id = p_id) +
+    (select count(*) from public.coppa_tavoli where game_id = p_id)
+  )::int into n_coppa;
+  return jsonb_build_object(
+    'id', g.id,
+    'name', g.name,
+    'hidden', coalesce(g.hidden, false),
+    'plays', n_plays,
+    'tables', n_tables,
+    'coppa', n_coppa,
+    'action', case when n_plays > 0 or n_tables > 0 or n_coppa > 0 then 'hide' else 'delete' end
+  );
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.admin_member_remove(p_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare info jsonb;
+begin
+  perform public.require_privacy_ok();
+  if not public.is_admin() then raise exception 'Solo gli admin' using errcode='42501'; end if;
+  info := public.admin_member_remove_info(p_id);
+  if (info->>'action') = 'deactivate' then
+    update public.members set active = false where id = p_id;
+  else
+    delete from public.member_codes where member_id = p_id;
+    delete from public.members where id = p_id;
+  end if;
+  return info;
+end $function$;
+CREATE OR REPLACE FUNCTION public.admin_member_remove_info(p_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  m public.members%rowtype;
+  plays_n int; tables_n int; libro_n int;
+begin
+  if not public.is_admin() then raise exception 'Solo gli admin' using errcode='42501'; end if;
+  if p_id is null or p_id !~ '^[A-Za-z0-9_-]{1,64}$' then raise exception 'Socio non valido'; end if;
+  select * into m from public.members where id = p_id;
+  if not found then raise exception 'Socio non trovato'; end if;
+  select count(*) into plays_n from public.plays p
+    where exists (select 1 from jsonb_array_elements(coalesce(p.players,'[]'::jsonb)) x where x->>'memberId' = p_id);
+  select count(*) into tables_n from public.tables t
+    where t.host_id = p_id
+       or exists (select 1 from jsonb_array_elements(coalesce(t.players,'[]'::jsonb)) x where x->>'memberId' = p_id);
+  select count(*) into libro_n from public.libro_soci s where s.member_id = p_id;
+  return jsonb_build_object(
+    'id', m.id, 'nome', m.nome, 'cognome', m.cognome,
+    'plays', plays_n, 'tables', tables_n, 'libro', libro_n,
+    'action', case when plays_n + tables_n + libro_n > 0 then 'deactivate' else 'delete' end
+  );
+end $function$;
+CREATE OR REPLACE FUNCTION public.admin_member_tessere()
+ RETURNS TABLE(id text, tessera text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select m.id, m.tessera from public.members m where public.is_admin();
+$function$;
+CREATE OR REPLACE FUNCTION public.admin_moderators()
+ RETURNS TABLE(email text, user_id uuid, member_id text, nome text, cognome text, stato text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select
+    mo.email,
+    coalesce(mo.user_id, u.id) as user_id,
+    m.id as member_id,
+    m.nome,
+    m.cognome,
+    case
+      when m.id is not null then 'collegato'
+      when coalesce(mo.user_id, u.id) is not null then 'account'
+      else 'assente'
+    end as stato
+  from public.moderators mo
+  left join auth.users u
+    on u.id = mo.user_id
+    or lower(u.email) = lower(mo.email)
+  left join public.members m
+    on m.user_id is not null
+   and m.user_id = coalesce(mo.user_id, u.id)
+  where public.is_admin()
+  order by
+    coalesce(m.cognome, mo.email),
+    coalesce(m.nome, '');
+$function$;
+CREATE OR REPLACE FUNCTION public.admin_new_code(p_member_id text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare al text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; b bytea; c text := ''; i int;
+begin
+  perform public.require_privacy_ok();
+  if not public.is_staff() then raise exception 'Solo admin o moderatori'; end if;
+  if not exists (select 1 from public.members where id = p_member_id) then raise exception 'Socio non trovato'; end if;
+  b := gen_random_bytes(12);
+  for i in 0..11 loop c := c || substr(al, (get_byte(b, i) % 31) + 1, 1); end loop;
+  insert into public.member_codes (member_id, code) values (p_member_id, c)
+    on conflict (member_id) do update set code = excluded.code, created_at = now(), used_at = null, used_for = null;
+  return substr(c,1,4) || '-' || substr(c,5,4) || '-' || substr(c,9,4);
+end $function$;
+CREATE OR REPLACE FUNCTION public.admin_photo_orphans()
+ RETURNS SETOF text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok();
+  if not public.is_admin() then raise exception 'Solo gli admin' using errcode = '42501'; end if;
+  return query select o.name from storage.objects o
+   where o.bucket_id = 'profile-photos' and o.created_at < now() - interval '10 minutes'
+     and not public.photo_in_use(o.name)
+   order by o.created_at limit 200;
+end $function$;
+CREATE OR REPLACE FUNCTION public.admin_privacy_consensi()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare ver text;
+        out jsonb;
+begin
+  if not public.is_staff() then
+    raise exception 'Riservato allo staff' using errcode = '42501';
+  end if;
+  ver := public.privacy_current_version();
+  select coalesce(jsonb_agg(x.row order by x.accepted_at desc), '[]'::jsonb) into out
+  from (
+    select jsonb_build_object(
+             'version', c.version,
+             'accepted_at', c.accepted_at,
+             'corrente', c.version is not distinct from ver,
+             'socio', case
+               when m.id is null then 'account non collegato'
+               else nullif(btrim(concat_ws(' ', m.nome, m.cognome)), '')
+             end
+           ) as row,
+           c.accepted_at
+      from public.privacy_consents c
+      left join public.members m on m.user_id = c.user_id
+  ) x;
+  return jsonb_build_object('version', ver, 'consensi', out);
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.admin_privacy_set(p_text text, p_titolare text, p_version text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare cur text;
+        ver text;
+        tit text := left(btrim(coalesce(p_titolare,'')), 200);
+        txt text := coalesce(p_text,'');
+        now_it timestamptz := now();
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un admin può modificare l''informativa' using errcode = '42501';
+  end if;
+  if length(txt) < 1 or length(txt) > 20000 then
+    raise exception 'Il testo deve avere tra 1 e 20.000 caratteri';
+  end if;
+  -- niente markup: si mostra sempre con escape lato client; qui si tolgono i tag più evidenti
+  txt := regexp_replace(txt, '<[^>]*>', '', 'g');
+  cur := public.privacy_current_version();
+  -- La versione la assegna solo il server. p_version resta nella firma per
+  -- compatibilità, ma viene ignorato: un client non deve poter ripubblicare
+  -- una versione già accettata e così saltare il nuovo consenso.
+  if cur ~ '^[0-9]+$' then
+    ver := (cur::int + 1)::text;
+  else
+    ver := to_char(now_it at time zone 'Europe/Rome', 'YYYYMMDD-HH24MI');
+  end if;
+  perform set_config('pergioco.privacy_write', 'on', true);
+  insert into public.app_settings(key, value)
+  values (
+    'privacy',
+    jsonb_build_object(
+      'version', ver,
+      'text', txt,
+      'titolare', tit,
+      'updated_at', now_it
+    )
+  )
+  on conflict (key) do update set value = excluded.value;
+  return jsonb_build_object('ok', true, 'version', ver, 'updated_at', now_it, 'text_len', length(txt));
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.admin_set_admin(p_email text, p_on boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_email text;
+  v_uid uuid;
+begin
+  perform public.require_privacy_ok();
+  if not public.is_superadmin() then
+    raise exception 'Solo il superadmin può gestire gli admin' using errcode='42501';
+  end if;
+  v_email := lower(trim(coalesce(p_email, '')));
+  if v_email = '' or length(v_email) > 254 or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'Email non valida';
+  end if;
+  select u.id into v_uid from auth.users u where lower(u.email) = v_email limit 1;
+  if exists (
+    select 1 from public.admins a
+     where a.super
+       and (lower(a.email) = v_email or (v_uid is not null and a.user_id = v_uid))
+  ) then
+    raise exception 'Non puoi modificare o togliere un superadmin' using errcode='42501';
+  end if;
+  if coalesce(p_on, true) then
+    insert into public.admins(email, user_id, super) values (v_email, v_uid, false)
+    on conflict (email) do update set user_id = coalesce(excluded.user_id, public.admins.user_id)
+      where public.admins.super = false;
+    delete from public.moderators
+     where lower(email) = v_email
+        or (v_uid is not null and user_id = v_uid);
+  else
+    delete from public.admins
+     where (lower(email) = v_email or (v_uid is not null and user_id = v_uid))
+       and super = false;
+  end if;
+end $function$;
+CREATE OR REPLACE FUNCTION public.admin_set_admin_member(p_member text, p_on boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid uuid;
+  v_email text;
+begin
+  perform public.require_privacy_ok();
+  if not public.is_superadmin() then
+    raise exception 'Solo il superadmin può gestire gli admin' using errcode='42501';
+  end if;
+  if p_member is null or p_member !~ '^[A-Za-z0-9_-]{1,64}$' then
+    raise exception 'Socio non valido';
+  end if;
+  select m.user_id into v_uid from public.members m where m.id = p_member;
+  if v_uid is null then raise exception 'Il socio non ha un account collegato'; end if;
+  select u.email into v_email from auth.users u where u.id = v_uid;
+  if v_email is null or length(trim(v_email)) = 0 then raise exception 'Account non trovato'; end if;
+  perform public.admin_set_admin(v_email, p_on);
+end $function$;
+CREATE OR REPLACE FUNCTION public.admin_set_moderator(p_email text, p_on boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_email text;
+  v_uid uuid;
+begin
+  perform public.require_privacy_ok();
+  if not public.is_admin() then
+    raise exception 'Solo gli admin' using errcode = '42501';
+  end if;
+  v_email := lower(trim(coalesce(p_email, '')));
+  if v_email = '' or length(v_email) > 254 or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'Email non valida';
+  end if;
+  select u.id into v_uid from auth.users u where lower(u.email) = v_email limit 1;
+  if exists (
+    select 1 from public.admins a
+     where lower(a.email) = v_email
+        or (v_uid is not null and a.user_id = v_uid)
+  ) then
+    raise exception 'Questa persona è già admin';
+  end if;
+  if coalesce(p_on, true) then
+    insert into public.moderators(email, user_id)
+    values (v_email, v_uid)
+    on conflict (email) do update
+      set user_id = coalesce(excluded.user_id, public.moderators.user_id);
+  else
+    delete from public.moderators where lower(email) = v_email;
+  end if;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.admin_set_moderator_member(p_member text, p_on boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid uuid;
+  v_email text;
+begin
+  perform public.require_privacy_ok();
+  if not public.is_admin() then
+    raise exception 'Solo gli admin' using errcode = '42501';
+  end if;
+  if p_member is null or p_member !~ '^[A-Za-z0-9_-]{1,64}$' then
+    raise exception 'Socio non valido';
+  end if;
+  select m.user_id into v_uid from public.members m where m.id = p_member;
+  if v_uid is null then
+    raise exception 'Il socio non ha un account collegato';
+  end if;
+  select u.email into v_email from auth.users u where u.id = v_uid;
+  if v_email is null or length(trim(v_email)) = 0 then
+    raise exception 'Account non trovato';
+  end if;
+  perform public.admin_set_moderator(v_email, p_on);
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.admins_guard_super()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare n int;
+begin
+  if tg_op = 'DELETE' then
+    if old.super and not exists (select 1 from public.admins a where a.super and a.email is distinct from old.email) then
+      raise exception 'Deve restare almeno un superadmin' using errcode = '42501';
+    end if;
+    if old.super and public.is_superadmin()
+       and (
+         (old.user_id is not null and old.user_id = auth.uid())
+         or lower(old.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+       ) then
+      raise exception 'Non puoi toglierti da solo il ruolo di superadmin' using errcode = '42501';
+    end if;
+    return old;
+  end if;
+  if tg_op = 'UPDATE' then
+    if old.super is distinct from new.super then
+      if public.is_superadmin()
+         and (
+           (old.user_id is not null and old.user_id = auth.uid())
+           or lower(old.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+         ) then
+        raise exception 'Non puoi toglierti da solo il ruolo di superadmin' using errcode = '42501';
+      end if;
+      if old.super and not new.super
+         and not exists (select 1 from public.admins a where a.super and a.email is distinct from old.email) then
+        raise exception 'Deve restare almeno un superadmin' using errcode = '42501';
+      end if;
+    end if;
+    return new;
+  end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.antero_albo_fill()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+ select m.nome, m.emoji into new.nome, new.emoji from public.antero_meccaniche m where m.id = new.meccanica_id;
+ if new.nome is null then raise exception 'Errore antero: meccanica inesistente'; end if;
+ new.created_by = auth.uid(); new.created_at = now(); return new; end $function$;
+CREATE OR REPLACE FUNCTION public.antero_albo_trim()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin delete from public.antero_albo where id in (select id from public.antero_albo order by created_at desc, id desc offset 25); return null; end $function$;
+CREATE OR REPLACE FUNCTION public.antero_mecc_norm()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin new.nome = regexp_replace(btrim(new.nome), '\s+', ' ', 'g'); if new.emoji is not null then new.emoji = nullif(btrim(new.emoji),''); end if; new.updated_at = now(); return new; end $function$;
+CREATE OR REPLACE FUNCTION public.bgg_recent_users_valid(v jsonb)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select
+    v is not null
+    and jsonb_typeof(v) = 'object'
+    and jsonb_typeof(v->'users') = 'array'
+    and jsonb_array_length(v->'users') <= 5
+    and not exists (
+      select 1
+      from jsonb_array_elements_text(v->'users') as u(name)
+      where length(name) < 1 or length(name) > 50
+         or name !~ '^[A-Za-z0-9][A-Za-z0-9_ -]*$'
+    );
+$function$;
+CREATE OR REPLACE FUNCTION public.brand_valid(v jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+declare k text; s text; c jsonb; raw text;
+begin
+  if v is null or jsonb_typeof(v)<>'object' then return false; end if;
+  for k in select jsonb_object_keys(v) loop
+    if k not in ('nome','motto','citta','instagram','email','logo','logo_barra','colori') then return false; end if;
+  end loop;
+  if coalesce(length(btrim(v->>'nome')),0) not between 2 and 40 then return false; end if;
+  if length(coalesce(v->>'motto',''))>80 or length(coalesce(v->>'citta',''))>40 then return false; end if;
+  if coalesce(v->>'instagram','')<>'' and (v->>'instagram') !~ '^[A-Za-z0-9._]{1,30}$' then return false; end if;
+  if coalesce(v->>'email','')<>'' and ((v->>'email') !~ '^[^@\s<>"]+@[^@\s<>"]+\.[A-Za-z]{2,}$' or length(v->>'email')>120) then return false; end if;
+  foreach k in array array['logo','logo_barra'] loop
+    s:=coalesce(v->>k,'');
+    if s='' then continue; end if;
+    if length(s)>150000 then return false; end if;
+    if s ~ '^https://[^\s"<>]+$' then continue; end if;
+    if s !~ '^data:image/(svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/=]+$' then return false; end if;
+    if s ~ '^data:image/svg' then
+      begin raw:=convert_from(decode(substr(s,strpos(s,',')+1),'base64'),'UTF8');
+      exception when others then return false; end;
+      if raw ~* '(<script|javascript:|\son[a-z]+\s*=|<foreignObject|xlink:href\s*=\s*["'']?\s*(https?|data):)' then return false; end if;
+    end if;
+  end loop;
+  c:=v->'colori';
+  if c is not null then
+    if jsonb_typeof(c)<>'object' then return false; end if;
+    for k in select jsonb_object_keys(c) loop
+      if k not in ('primario','secondario','accento','sfondo','barra1','barra2','filo') then return false; end if;
+      if (c->>k) !~ '^#[0-9A-Fa-f]{6}$' then return false; end if;
+    end loop;
+  end if;
+  return true;
+end $function$;
+CREATE OR REPLACE FUNCTION public.can_read_app()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select not public.is_deactivated_user();
+$function$;
+CREATE OR REPLACE FUNCTION public.coppa_apri(p uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare c coppe;
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null or not public.is_staff() then raise exception 'Solo staff'; end if;
+ select * into c from coppe where id=p for update;
+ if not found or c.stato<>'bozza' then raise exception 'La Coppa non è in bozza'; end if;
+ if c.formato not in ('1v1','tavoli','misto') then raise exception 'Formato non valido'; end if;
+ if cardinality(c.pool)<c.turni then raise exception 'Il pool (%) deve avere almeno tanti giochi quanti i turni (%)',cardinality(c.pool),c.turni; end if;
+ update coppe set stato='iscrizioni' where id=p; end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_avanza(p uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare c coppe;
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null or not public.is_staff() then raise exception 'Solo staff'; end if;
+ select * into c from coppe where id=p for update;
+ if not found or c.stato<>'in_corso' then raise exception 'Coppa non in corso'; end if;
+ if c.formato='1v1' then
+  if exists(select 1 from coppa_incontri where coppa_id=p and turno=c.turno and vincitore is null) then raise exception 'Mancano risultati nel turno'; end if;
+  if c.turno<c.turni then update coppe set turno=c.turno+1 where id=p; perform public.cp_genera(p,c.turno+1); return; end if;
+  insert into coppa_finale(coppa_id,member_id,pos,vinte,perse,ranking,buchholz) select p,member_id,pos,vinte,perse,elo,buch from public.cp_ordine(p);
+ else
+  if exists(select 1 from coppa_tavoli where coppa_id=p and turno=c.turno and cardinality(membri)>=2 and posizioni is null) then raise exception 'Mancano risultati nel turno'; end if;
+  if c.turno<c.turni then update coppe set turno=c.turno+1 where id=p; perform public.cp_genera_t(p,c.turno+1); return; end if;
+  insert into coppa_finale(coppa_id,member_id,pos,vinte,perse,ranking,buchholz,punti,primi) select p,member_id,pos,primi,tavoli-primi,elo,round(buch)::int,punti,primi from public.cp_ordine_t(p);
+ end if;
+ update coppe set stato='concluso',concluso_at=now(),campione=(select member_id from coppa_finale where coppa_id=p and pos=1) where id=p; end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_avvia(p uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare c coppe; n int;
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null or not public.is_staff() then raise exception 'Solo staff'; end if;
+ select * into c from coppe where id=p for update;
+ if not found or c.stato<>'iscrizioni' then raise exception 'Iscrizioni non aperte'; end if;
+ n:=(select count(*) from coppa_iscritti where coppa_id=p);
+ if n<2 then raise exception 'Servono almeno 2 iscritti'; end if;
+ if c.formato='tavoli' and n<3 then raise exception 'Servono almeno 3 iscritti per i tavoli'; end if;
+ -- con 2-4 iscritti esiste un solo tavolo possibile: e i tavoli identici non si ripetono mai
+ if c.formato<>'1v1' and n<=4 and c.turni>1 then raise exception 'Con % iscritti c''è un solo tavolo possibile: imposta 1 turno',n; end if;
+ if cardinality(c.pool)<c.turni then raise exception 'Pool più piccolo dei turni'; end if;
+ update coppe set stato='in_corso',turno=1 where id=p;
+ if c.formato='1v1' then perform public.cp_genera(p,1); else perform public.cp_genera_t(p,1); end if; end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_config(p uuid, p_turni integer, p_pool text[], p_formato text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare c coppe; q text[];
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null or not public.is_staff() then raise exception 'Solo staff'; end if;
+ select * into c from coppe where id=p for update; if not found then raise exception 'Coppa inesistente'; end if;
+ if p_turni is null or p_turni not between 1 and 5 then raise exception 'Turni: da 1 a 5'; end if;
+ q:=public.cp_pool_ok(p_pool,p_formato);
+ if c.stato='concluso' then raise exception 'Coppa conclusa'; end if;
+ if c.stato='in_corso' then
+  if p_formato<>c.formato then raise exception 'Formato non modificabile a torneo iniziato'; end if;
+  if not (c.pool <@ q) then raise exception 'A torneo iniziato si possono solo aggiungere giochi'; end if;
+  if p_turni<c.turno then raise exception 'Turni già giocati: %',c.turno; end if;
+ end if;
+ update coppe set turni=p_turni,pool=q,formato=p_formato where id=p; end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_crea(p_turni integer, p_pool text[], p_formato text DEFAULT '1v1'::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare q text[]; nid uuid;
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null or not public.is_staff() then raise exception 'Solo lo staff può creare la Coppa'; end if;
+ if p_turni is null or p_turni not between 1 and 5 then raise exception 'Turni: da 1 a 5'; end if;
+ if exists(select 1 from coppe where stato<>'concluso') then raise exception 'C''è già una % non conclusa', public.mod_nome('coppa','Coppa Antero'); end if;
+ q:=public.cp_pool_ok(p_pool,p_formato);
+ insert into coppe(edizione,formato,turni,pool,created_by) values((select coalesce(max(edizione),0)+1 from coppe),p_formato,p_turni,q,auth.uid()) returning id into nid;
+ return nid; end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_date(p uuid, p_inizio date, p_fine date, p_scadenze date[] DEFAULT '{}'::date[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare c coppe; d date; k int:=0; prev date;
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null or not public.is_staff() then raise exception 'Solo staff'; end if;
+ select * into c from coppe where id=p for update; if not found then raise exception 'Coppa inesistente'; end if;
+ if c.stato='concluso' then raise exception 'Coppa conclusa'; end if;
+ if p_inizio is not null and p_fine is not null and p_fine<p_inizio then raise exception 'La data di fine deve essere uguale o successiva all''inizio'; end if;
+ if p_inizio is not null and p_fine is not null and p_fine>p_inizio+366 then raise exception 'Durata massima: un anno'; end if;
+ p_scadenze:=coalesce(p_scadenze,'{}');
+ if cardinality(p_scadenze)>c.turni then raise exception 'Più scadenze che turni'; end if;
+ foreach d in array p_scadenze loop k:=k+1;
+  if d is null then continue; end if;
+  if (p_inizio is not null and d<p_inizio) or (p_fine is not null and d>p_fine) then raise exception 'Scadenza del turno % fuori dalle date della Coppa',k; end if;
+  if prev is not null and d<prev then raise exception 'Le scadenze dei turni devono essere in ordine'; end if; prev:=d; end loop;
+ update coppe set data_inizio=p_inizio,data_fine=p_fine,scadenze=p_scadenze where id=p; end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_elimina(p uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null or not public.is_staff() then raise exception 'Solo staff'; end if;
+ if not exists(select 1 from coppe where id=p and stato in ('bozza','iscrizioni')) then raise exception 'Si elimina solo prima dell''inizio'; end if;
+ delete from coppe where id=p; end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_iscrivi(p uuid, p_member text DEFAULT NULL::text, p_esci boolean DEFAULT false)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare m text:=public.cp_me(); c coppe;
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null then raise exception 'Accedi per iscriverti'; end if;
+ if p_member is not null and p_member is distinct from m then
+  if not public.is_staff() then raise exception 'Puoi iscrivere solo te stesso'; end if; m:=p_member; end if;
+ if m is null then raise exception 'Il tuo account non è collegato a un socio'; end if;
+ select * into c from coppe where id=p for update;
+ if not found or c.stato<>'iscrizioni' then raise exception 'Iscrizioni chiuse'; end if;
+ if p_esci then delete from coppa_iscritti where coppa_id=p and member_id=m; return; end if;
+ if not exists(select 1 from members where id=m and active) then raise exception 'Socio non attivo'; end if;
+ if (select count(*) from coppa_iscritti where coppa_id=p)>=64 then raise exception 'Coppa piena'; end if;
+ insert into coppa_iscritti(coppa_id,member_id) values(p,m) on conflict do nothing; end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_lista()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ select case when auth.uid() is null then null else jsonb_build_object(
+  'coppe',coalesce((select jsonb_agg(jsonb_build_object('id',c.id,'edizione',c.edizione,'stato',c.stato,'turni',c.turni,'turno',c.turno,'formato',c.formato,'campione',c.campione,'concluso_at',c.concluso_at,
+     'data_inizio',c.data_inizio,'data_fine',c.data_fine,'iscritti',(select count(*) from coppa_iscritti i where i.coppa_id=c.id)) order by c.edizione desc) from coppe c where c.stato<>'bozza' or public.is_staff()),'[]'),
+  'finali',coalesce((select jsonb_agg(jsonb_build_object('c',f.coppa_id,'m',f.member_id,'pos',f.pos,'v',f.vinte,'p',f.perse,'r',f.ranking,'b',f.buchholz,'pt',f.punti)) from coppa_finale f),'[]'),
+  'incontri',coalesce((select jsonb_agg(jsonb_build_object('c',i.coppa_id,'t',i.turno,'a',i.a,'b',i.b,'w',i.vincitore)) from coppa_incontri i join coppe c on c.id=i.coppa_id and c.stato='concluso'),'[]'),
+  'tavoli',coalesce((select jsonb_agg(jsonb_build_object('c',t.coppa_id,'t',t.turno,'pos',t.posizioni)) from coppa_tavoli t join coppe c on c.id=t.coppa_id and c.stato='concluso' where cardinality(t.membri)>=2),'[]'),
+  'me',public.cp_me(),'staff',public.is_staff()) end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_risultato(p_incontro uuid, p_vincitore text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare i coppa_incontri; c coppe; st boolean:=public.is_staff(); me text:=public.cp_me(); pid text; pj jsonb;
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null then raise exception 'Accedi'; end if;
+ select * into i from coppa_incontri where id=p_incontro for update; if not found then raise exception 'Incontro inesistente'; end if;
+ select * into c from coppe where id=i.coppa_id for update;
+ if c.stato<>'in_corso' or i.turno<>c.turno then raise exception 'Il turno è chiuso'; end if;
+ if i.b is null then raise exception 'Turno di riposo: vittoria a tavolino'; end if;
+ if p_vincitore is null or p_vincitore not in (i.a,i.b) then raise exception 'Vincitore non valido'; end if;
+ if not st and (me is null or me not in (i.a,i.b)) then raise exception 'Solo i due giocatori o lo staff'; end if;
+ if i.vincitore is not null and not st then raise exception 'Risultato già inserito: per correggerlo chiedi allo staff'; end if;
+ pj:=jsonb_build_array(jsonb_build_object('memberId',i.a,'winner',i.a=p_vincitore,'score',null),jsonb_build_object('memberId',i.b,'winner',i.b=p_vincitore,'score',null));
+ pid:=coalesce(i.play_id,'cpa'||substr(md5(i.id::text),1,10));
+ if exists(select 1 from plays where id=pid) then update plays set players=pj,updated_at=now() where id=pid;
+ else insert into plays(id,game_id,date,coop,players,note) values(pid,i.game_id,(now() at time zone 'Europe/Rome')::date,false,pj,
+   public.mod_nome('coppa','Coppa Antero')||' '||public.cp_roman(c.edizione)||' · turno '||i.turno); end if;
+ update coppa_incontri set vincitore=p_vincitore,play_id=pid,inserito_da=auth.uid(),aggiornato_at=now() where id=i.id; end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_risultato_t(p_tavolo uuid, p_pos jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare t coppa_tavoli; c coppe; st boolean:=public.is_staff(); me text:=public.cp_me(); pid text; pj jsonb; m text; q int; s int;
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null then raise exception 'Accedi'; end if;
+ select * into t from coppa_tavoli where id=p_tavolo for update; if not found then raise exception 'Tavolo inesistente'; end if;
+ select * into c from coppe where id=t.coppa_id for update;
+ if c.stato<>'in_corso' or t.turno<>c.turno then raise exception 'Il turno è chiuso'; end if;
+ s:=cardinality(t.membri); if s<2 then raise exception 'Turno di riposo'; end if;
+ if not st and (me is null or not me=any(t.membri)) then raise exception 'Solo i giocatori del tavolo o lo staff'; end if;
+ if t.posizioni is not null and not st then raise exception 'Risultato già inserito: per correggerlo chiedi allo staff'; end if;
+ if p_pos is null or jsonb_typeof(p_pos)<>'object' or octet_length(p_pos::text)>600 then raise exception 'Posizioni non valide'; end if;
+ if (select count(*) from jsonb_object_keys(p_pos))<>s or exists(select 1 from jsonb_object_keys(p_pos) k where not k=any(t.membri)) then raise exception 'Servono le posizioni di tutti e soli i giocatori del tavolo'; end if;
+ foreach m in array t.membri loop
+  if jsonb_typeof(p_pos->m)<>'number' or (p_pos->>m)!~'^[1-4]$' then raise exception 'Posizione non valida'; end if;
+  q:=(p_pos->>m)::int; if q>s then raise exception 'Posizione oltre il numero di giocatori'; end if;
+  if q<>1+(select count(*) from unnest(t.membri) o where (p_pos->>o)::int<q) then raise exception 'Posizioni incoerenti (pari merito: es. 1,1,3)'; end if;
+ end loop;
+ pj:=(select jsonb_agg(jsonb_build_object('memberId',x,'winner',(p_pos->>x)::int=1,'score',null) order by (p_pos->>x)::int,x) from unnest(t.membri) x);
+ pid:=coalesce(t.play_id,'cpt'||substr(md5(t.id::text),1,10));
+ if exists(select 1 from plays where id=pid) then update plays set players=pj,updated_at=now() where id=pid;
+ else insert into plays(id,game_id,date,coop,players,note) values(pid,t.game_id,(now() at time zone 'Europe/Rome')::date,false,pj,
+   public.mod_nome('coppa','Coppa Antero')||' '||public.cp_roman(c.edizione)||' · turno '||t.turno); end if;
+ update coppa_tavoli set posizioni=p_pos,play_id=pid,inserito_da=auth.uid(),aggiornato_at=now() where id=t.id; end $function$;
+CREATE OR REPLACE FUNCTION public.coppa_vista(p uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ select case when auth.uid() is null or not exists(select 1 from coppe x where x.id=p and (x.stato<>'bozza' or public.is_staff())) then null else jsonb_build_object(
+  'coppa',(select to_jsonb(c)-'created_by' from coppe c where c.id=p),
+  'iscritti',coalesce((select jsonb_agg(member_id order by created_at) from coppa_iscritti where coppa_id=p),'[]'),
+  'incontri',coalesce((select jsonb_agg(jsonb_build_object('id',id,'turno',turno,'a',a,'b',b,'game_id',game_id,'vincitore',vincitore,'play_id',play_id) order by turno,a) from coppa_incontri where coppa_id=p),'[]'),
+  'tavoli',coalesce((select jsonb_agg(jsonb_build_object('id',id,'turno',turno,'membri',to_jsonb(membri),'game_id',game_id,'posizioni',posizioni) order by turno,cardinality(membri) desc,membri[1]) from coppa_tavoli where coppa_id=p),'[]'),
+  'classifica',case when (select formato from coppe where id=p)='1v1' then
+    coalesce((select jsonb_agg(jsonb_build_object('member_id',member_id,'pos',pos,'vinte',vinte,'perse',perse,'ranking',elo,'buchholz',buch) order by pos) from public.cp_ordine(p)),'[]')
+   else coalesce((select jsonb_agg(jsonb_build_object('member_id',member_id,'pos',pos,'punti',punti,'primi',primi,'tavoli',tavoli,'ranking',elo,'buchholz',buch) order by pos) from public.cp_ordine_t(p)),'[]') end,
+  'me',public.cp_me(),'staff',public.is_staff()) end $function$;
+CREATE OR REPLACE FUNCTION public.cp_bt(p uuid, rem text[], inf jsonb)
+ RETURNS text[]
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare x text; y text; r text[]; rest text[]; n int;
+begin
+ if coalesce(cardinality(rem),0)=0 then return '{}'; end if;
+ n:=coalesce(nullif(current_setting('cp.n',true),''),'0')::int+1; perform set_config('cp.n',n::text,true);
+ if n>50000 then return null; end if;
+ x:=rem[1];
+ for y in select u from unnest(rem[2:]) u
+   where not exists(select 1 from coppa_incontri i where i.coppa_id=p and i.b is not null and least(i.a,i.b)=least(x,u) and greatest(i.a,i.b)=greatest(x,u))
+     and cardinality(public.cp_liberi(p,x,u))>0
+   order by abs((inf->x->>'v')::int-(inf->u->>'v')::int),abs((inf->x->>'e')::int-(inf->u->>'e')::int)+abs((inf->x->>'x')::int-(inf->u->>'x')::int)/10.0,array_position(rem,u) loop
+  rest:=array(select u from unnest(rem[2:]) u where u<>y);
+  r:=public.cp_bt(p,rest,inf);
+  if r is not null then return array[x,y]||r; end if;
+ end loop;
+ return null; end $function$;
+CREATE OR REPLACE FUNCTION public.cp_genera(p uuid, t integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare ord text[]; inf jsonb; r text[]; bye text; c text; i int;
+begin
+ select array_agg(member_id order by vinte desc,elo desc,xp desc,member_id),
+        jsonb_object_agg(member_id,jsonb_build_object('v',vinte,'e',elo,'x',xp)) into ord,inf from public.cp_stand(p);
+ perform set_config('cp.n','0',true);
+ if cardinality(ord)%2=1 then
+  for c in select u from unnest(ord) with ordinality q(u,k) where not exists(select 1 from coppa_incontri b where b.coppa_id=p and b.a=q.u and b.b is null) order by k desc loop
+   r:=public.cp_bt(p,array_remove(ord,c),inf);
+   if r is not null then bye:=c; exit; end if;
+  end loop;
+ else r:=public.cp_bt(p,ord,inf); end if;
+ if r is null then raise exception 'Nessun abbinamento valido (rivincite o giochi esauriti): aggiungi giochi al pool'; end if;
+ if bye is not null then insert into coppa_incontri(coppa_id,turno,a,vincitore) values(p,t,bye,bye); end if;
+ i:=1; while i<cardinality(r) loop
+  insert into coppa_incontri(coppa_id,turno,a,b,game_id) values(p,t,r[i],r[i+1],
+    public.cp_gioco(p,r[i],r[i+1],(inf->r[i]->>'v')::int,(inf->r[i+1]->>'v')::int,t));
+  i:=i+2; end loop;
+end $function$;
+CREATE OR REPLACE FUNCTION public.cp_genera_t(p uuid, t integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare c coppe; ord text[]; inf jsonb; n int; sz int[]; bye text; a text[]; off int[]; k int; i int; j int; ti int; tj int; x text; best numeric; cur numeric; nw numeric; improved boolean; pass int:=0; tot numeric:=0;
+begin
+ select * into c from coppe where id=p;
+ select array_agg(member_id order by punti desc,elo desc,xp desc,member_id),
+   jsonb_object_agg(member_id,jsonb_build_object('v',punti,'e',elo)) into ord,inf from public.cp_stand_t(p);
+ n:=cardinality(ord);
+ for i in 1..n loop inf:=jsonb_set(inf,array[ord[i],'i'],to_jsonb(i)); end loop;
+ sz:=public.cp_sizes(n,c.formato);
+ if sz is null and c.formato<>'misto' and n=5 then
+  -- 5 giocatori a tavoli: uno riposa (chi è più in basso e non ha ancora riposato)
+  select u into bye from unnest(ord) with ordinality q(u,r) where not exists(select 1 from coppa_tavoli b where b.coppa_id=p and cardinality(b.membri)=1 and b.membri[1]=q.u) order by r desc limit 1;
+  if bye is null then raise exception 'Nessun riposo disponibile'; end if;
+  ord:=array_remove(ord,bye); n:=4; sz:='{4}';
+ end if;
+ if sz is null then raise exception 'Servono almeno 3 giocatori (2 nel formato misto)'; end if;
+ a:=ord; off:='{}'; k:=1; foreach i in array sz loop off:=off||k; k:=k+i; end loop; off:=off||k;
+ -- ricerca locale: scambi tra tavoli finché il costo totale scende
+ loop pass:=pass+1; improved:=false;
+  for ti in 1..cardinality(sz) loop for tj in ti+1..cardinality(sz) loop
+   for i in off[ti]..off[ti+1]-1 loop for j in off[tj]..off[tj+1]-1 loop
+    cur:=public.cp_tcost(p,a[off[ti]:off[ti+1]-1],inf)+public.cp_tcost(p,a[off[tj]:off[tj+1]-1],inf);
+    x:=a[i]; a[i]:=a[j]; a[j]:=x;
+    nw:=public.cp_tcost(p,a[off[ti]:off[ti+1]-1],inf)+public.cp_tcost(p,a[off[tj]:off[tj+1]-1],inf);
+    if nw+1e-9<cur then improved:=true; else x:=a[i]; a[i]:=a[j]; a[j]:=x; end if;
+   end loop; end loop; end loop; end loop;
+  exit when not improved or pass>=8;
+ end loop;
+ for ti in 1..cardinality(sz) loop tot:=tot+public.cp_tcost(p,a[off[ti]:off[ti+1]-1],inf); end loop;
+ if tot>=1e7 then raise exception 'Nessuna composizione valida (tavoli già giocati o giochi esauriti): aggiungi giochi al pool'; end if;
+ if bye is not null then insert into coppa_tavoli(coppa_id,turno,membri) values(p,t,array[bye]); end if;
+ for ti in 1..cardinality(sz) loop
+  insert into coppa_tavoli(coppa_id,turno,membri,game_id) values(p,t,a[off[ti]:off[ti+1]-1],public.cp_gioco_t(p,a[off[ti]:off[ti+1]-1],inf,t));
+ end loop;
+end $function$;
+CREATE OR REPLACE FUNCTION public.cp_gioco(p uuid, pa text, pb text, va integer, vb integer, t integer)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ with cand as (select unnest(public.cp_liberi(p,pa,pb)) g),
+ st as (select pl.game_id g,e->>'memberId' m,count(*)::float8 n,(count(*) filter(where e->>'winner'='true'))::float8 w
+   from plays pl cross join lateral jsonb_array_elements(pl.players) e
+   where pl.game_id in (select g from cand) and not coalesce(pl.coop,false) and e->>'memberId' in (pa,pb) group by 1,2),
+ sc as (select cand.g,(coalesce(sa.w,0)+1)/(coalesce(sa.n,0)+2) ra,(coalesce(sb.w,0)+1)/(coalesce(sb.n,0)+2) rb,
+   coalesce(sa.n-sa.w,0) la,coalesce(sb.n-sb.w,0) lb from cand left join st sa on sa.g=cand.g and sa.m=pa left join st sb on sb.g=cand.g and sb.m=pb)
+ select g from sc order by
+   3*sign(vb-va)*(ra-rb)            -- favorito chi ha meno vittorie
+   -abs(ra-rb)                       -- equilibrio
+   -0.5*((la>=3 and ra<0.3)::int+(lb>=3 and rb<0.3)::int) desc,   -- evita giochi "maledetti"
+   md5(p::text||t||pa||pb||g) limit 1 $function$;
+CREATE OR REPLACE FUNCTION public.cp_gioco_t(p uuid, mm text[], inf jsonb, t integer)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ with cand as (select unnest(public.cp_liberi_t(p,mm)) g),
+ mx as (select max((inf->u->>'v')::numeric) mv from unnest(mm) u),
+ st as (select pl.game_id g,e->>'memberId' m,count(*)::float8 n,(count(*) filter(where e->>'winner'='true'))::float8 w
+   from plays pl cross join lateral jsonb_array_elements(pl.players) e
+   where pl.game_id in (select g from cand) and not coalesce(pl.coop,false) and e->>'memberId'=any(mm) group by 1,2),
+ r as (select cand.g,u m,(coalesce(st.w,0)+1)/(coalesce(st.n,0)+2) ra,coalesce(st.n-st.w,0) l,((select mv from mx)-(inf->u->>'v')::numeric)::float8 wt
+   from cand cross join unnest(mm) u left join st on st.g=cand.g and st.m=u),
+ sc as (select g,sum(wt*(ra-(select avg(r2.ra) from r r2 where r2.g=r.g))) fav,coalesce(stddev_pop(ra),0) sd,sum((l>=3 and ra<0.3)::int) cur from r group by g)
+ select g from sc order by 3*fav-sd-0.5*cur desc,md5(p::text||t||array_to_string(mm,',')||g) limit 1 $function$;
+CREATE OR REPLACE FUNCTION public.cp_incontro_chk()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+ if new.game_id is not null then
+  if not exists(select 1 from coppe c where c.id=new.coppa_id and new.game_id=any(c.pool)) then raise exception 'Gioco fuori dal pool della Coppa'; end if;
+  if exists(select 1 from coppa_incontri i where i.coppa_id=new.coppa_id and i.id<>new.id and i.game_id=new.game_id
+            and (i.a in (new.a,new.b) or i.b in (new.a,new.b))) then raise exception 'Gioco già giocato da uno dei due in questa Coppa'; end if;
+ end if;
+ if not exists(select 1 from coppa_iscritti s where s.coppa_id=new.coppa_id and s.member_id=new.a)
+  or (new.b is not null and not exists(select 1 from coppa_iscritti s where s.coppa_id=new.coppa_id and s.member_id=new.b)) then raise exception 'Giocatore non iscritto'; end if;
+ return new; end $function$;
+CREATE OR REPLACE FUNCTION public.cp_key(m text[])
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ select array_to_string(array(select x from unnest(m) x order by x),'|') $function$;
+CREATE OR REPLACE FUNCTION public.cp_liberi(p uuid, pa text, pb text)
+ RETURNS text[]
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ select coalesce(array_agg(g),'{}') from (select unnest(c.pool) g from coppe c where c.id=p) q
+ where exists(select 1 from games where id=q.g) and not exists(select 1 from coppa_incontri i where i.coppa_id=p and i.game_id=q.g and (i.a in (pa,pb) or i.b in (pa,pb))) $function$;
+CREATE OR REPLACE FUNCTION public.cp_liberi_t(p uuid, mm text[])
+ RETURNS text[]
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ select coalesce(array_agg(q.g order by q.g),'{}') from (select unnest(c.pool) g from coppe c where c.id=p) q join games x on x.id=q.g
+ where coalesce(x.min_players,1)<=cardinality(mm) and coalesce(x.max_players,99)>=cardinality(mm)
+   and not exists(select 1 from coppa_tavoli t where t.coppa_id=p and t.game_id=q.g and t.membri && mm) $function$;
+CREATE OR REPLACE FUNCTION public.cp_me()
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$ select id from members where user_id=auth.uid() and user_id is not null and active order by id limit 1 $function$;
+CREATE OR REPLACE FUNCTION public.cp_ordine(p uuid)
+ RETURNS TABLE(member_id text, pos integer, vinte integer, perse integer, elo integer, buch integer, h2h integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ with s as (select * from public.cp_stand(p)),
+ h as (select s.member_id, (count(c.id) filter(where c.vincitore=s.member_id and o.member_id is not null))::int h from s
+   left join coppa_incontri c on c.coppa_id=p and c.b is not null and (c.a=s.member_id or c.b=s.member_id)
+   left join s o on o.member_id=case when c.a=s.member_id then c.b else c.a end and o.vinte=s.vinte group by s.member_id)
+ select s.member_id,(row_number() over(order by s.vinte desc,h.h desc,s.elo desc,s.buch desc,s.xp desc,s.member_id))::int,s.vinte,s.perse,s.elo,s.buch,h.h
+ from s join h on h.member_id=s.member_id order by 2 $function$;
+CREATE OR REPLACE FUNCTION public.cp_ordine_t(p uuid)
+ RETURNS TABLE(member_id text, pos integer, punti numeric, primi integer, tavoli integer, elo integer, buch numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ select s.member_id,(row_number() over(order by s.punti desc,s.primi desc,s.elo desc,s.buch desc,s.xp desc,s.member_id))::int,s.punti,s.primi,s.tavoli,s.elo,s.buch
+ from public.cp_stand_t(p) s order by 2 $function$;
+CREATE OR REPLACE FUNCTION public.cp_pool_ok(p_pool text[], p_formato text)
+ RETURNS text[]
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare q text[]; lo int; hi int;
+begin
+ if p_formato is null or p_formato not in ('1v1','tavoli','misto') then raise exception 'Formato non valido'; end if;
+ lo:=case p_formato when '1v1' then 2 when 'tavoli' then 3 else 2 end; hi:=case p_formato when '1v1' then 2 else 4 end;
+ q:=array(select distinct g from unnest(coalesce(p_pool,'{}')) g where g is not null);
+ if cardinality(q)>60 then raise exception 'Pool troppo grande (max 60)'; end if;
+ -- 1v1: il gioco deve ammettere 2 giocatori (come prima); tavoli/misto: almeno un numero di giocatori ammesso nel formato
+ if exists(select 1 from unnest(q) g where g!~'^[A-Za-z0-9_-]{1,40}$' or not exists(select 1 from games x where x.id=g and not coalesce(x.coop,false) and not coalesce(x.is_expansion,false)
+    and coalesce(x.min_players,1)<=hi and coalesce(x.max_players,99)>=lo))
+ then raise exception 'Pool: gioco non valido per questo formato'; end if;
+ return q; end $function$;
+CREATE OR REPLACE FUNCTION public.cp_pt(s integer, q integer, k integer)
+ RETURNS numeric
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+ select case when s<=1 then 1.5 else (select avg(v) from unnest(case s when 4 then array[3,2,1,0]::numeric[] when 3 then array[3,1.5,0]::numeric[] else array[3,0]::numeric[] end) with ordinality u(v,i) where i between q and q+k-1) end $function$;
+CREATE OR REPLACE FUNCTION public.cp_righe(p uuid)
+ RETURNS TABLE(tid uuid, turno integer, m text, s integer, q integer, k integer, pt numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ with r as (select t.id,t.turno,x m,cardinality(t.membri) s,case when cardinality(t.membri)=1 then 1 else (t.posizioni->>x)::int end q,t.posizioni
+            from coppa_tavoli t cross join lateral unnest(t.membri) x where t.coppa_id=p and (cardinality(t.membri)=1 or t.posizioni is not null))
+ select r.id,r.turno,r.m,r.s,r.q,(select count(*) from r r2 where r2.id=r.id and r2.q=r.q)::int,null::numeric from r $function$;
+CREATE OR REPLACE FUNCTION public.cp_roman(n integer)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+AS $function$
+declare v int[]:=array[1000,900,500,400,100,90,50,40,10,9,5,4,1]; r text[]:=array['M','CM','D','CD','C','XC','L','XL','X','IX','V','IV','I']; o text:=''; i int;
+begin for i in 1..13 loop while n>=v[i] loop o:=o||r[i]; n:=n-v[i]; end loop; end loop; return o; end $function$;
+CREATE OR REPLACE FUNCTION public.cp_sizes(n integer, f text)
+ RETURNS integer[]
+ LANGUAGE plpgsql
+ IMMUTABLE
+AS $function$
+begin
+ if f='misto' then if n=2 then return '{2}'; elsif n=5 then return '{3,2}'; end if; end if;
+ if n<3 then return null; end if;
+ case n%4 when 0 then return array_fill(4,array[n/4]); when 3 then return array_fill(4,array[(n-3)/4])||array[3];
+  when 2 then return array_fill(4,array[(n-6)/4])||array[3,3]; else if n<9 then return null; end if; return array_fill(4,array[(n-9)/4])||array[3,3,3]; end case; end $function$;
+CREATE OR REPLACE FUNCTION public.cp_stand(p uuid)
+ RETURNS TABLE(member_id text, vinte integer, perse integer, elo integer, buch integer, xp integer)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+#variable_conflict use_column
+declare r record; e jsonb:='{}'; ea float8; eb float8; d float8; w text; l text;
+begin
+ for r in select c.vincitore,c.a,c.b from coppa_incontri c where c.coppa_id=p and c.b is not null and c.vincitore is not null order by c.turno loop
+  w:=r.vincitore; l:=case when r.vincitore=r.a then r.b else r.a end;
+  ea:=coalesce((e->>w)::float8,1000); eb:=coalesce((e->>l)::float8,1000);
+  d:=greatest(1,32*(1-1/(1+power(10,(eb-ea)/400))));
+  e:=e||jsonb_build_object(w,ea+d,l,eb-d);
+ end loop;
+ return query
+ with s as (select i.member_id m from coppa_iscritti i where i.coppa_id=p),
+ v as (select s.m, (count(c.id) filter(where c.vincitore=s.m))::int vin, (count(c.id) filter(where c.vincitore is not null and c.vincitore<>s.m))::int per
+       from s left join coppa_incontri c on c.coppa_id=p and (c.a=s.m or c.b=s.m) group by s.m),
+ bu as (select s.m, coalesce(sum(v2.vin),0)::int bb from s left join coppa_incontri c on c.coppa_id=p and c.b is not null and (c.a=s.m or c.b=s.m)
+       left join v v2 on v2.m=case when c.a=s.m then c.b else c.a end group by s.m)
+ select v.m, v.vin, v.per, round(coalesce((e->>v.m)::numeric,1000))::int, bu.bb, coalesce(x.xp,0)::int
+ from v join bu on bu.m=v.m left join public.member_xp_base() x on x.member_id=v.m;
+end $function$;
+CREATE OR REPLACE FUNCTION public.cp_stand_t(p uuid)
+ RETURNS TABLE(member_id text, punti numeric, primi integer, tavoli integer, elo integer, buch numeric, xp integer)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+#variable_conflict use_column
+declare t record; a record; b record; e jsonb:='{}'; d jsonb; ea float8; eb float8; sa float8; kk float8;
+begin
+ for t in select distinct tid,turno,s from public.cp_righe(p) where s>=2 order by turno,tid loop
+  d:='{}'; kk:=32.0/(t.s-1);
+  for a in select * from public.cp_righe(p) where tid=t.tid loop
+   for b in select * from public.cp_righe(p) where tid=t.tid and m<>a.m loop
+    ea:=coalesce((e->>a.m)::float8,1000); eb:=coalesce((e->>b.m)::float8,1000);
+    sa:=case when a.q<b.q then 1 when a.q=b.q then .5 else 0 end;
+    d:=d||jsonb_build_object(a.m,coalesce((d->>a.m)::float8,0)+kk*(sa-1/(1+power(10,(eb-ea)/400))));
+   end loop; end loop;
+  for a in select key k,value::float8 v from jsonb_each_text(d) loop e:=e||jsonb_build_object(a.k,coalesce((e->>a.k)::float8,1000)+a.v); end loop;
+ end loop;
+ return query
+ with s as (select i.member_id mm from coppa_iscritti i where i.coppa_id=p),
+ r as (select x.*,public.cp_pt(x.s,x.q,x.k) pp from public.cp_righe(p) x),
+ v as (select s.mm,coalesce(sum(r.pp),0) pu,(count(r.tid) filter(where r.s>=2 and r.q=1))::int pr,(count(r.tid) filter(where r.s>=2))::int tv from s left join r on r.m=s.mm group by s.mm),
+ bu as (select s.mm,coalesce(sum(v2.pu),0) bb from s left join r on r.m=s.mm and r.s>=2 left join r o on o.tid=r.tid and o.m<>s.mm left join v v2 on v2.mm=o.m group by s.mm)
+ select v.mm,v.pu,v.pr,v.tv,round(coalesce((e->>v.mm)::numeric,1000))::int,bu.bb,coalesce(x.xp,0)::int
+ from v join bu on bu.mm=v.mm left join public.member_xp_base() x on x.member_id=v.mm;
+end $function$;
+CREATE OR REPLACE FUNCTION public.cp_tavolo_chk()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare c coppe; s int:=cardinality(new.membri); m text;
+begin
+ select * into c from coppe where id=new.coppa_id;
+ if c.formato not in ('tavoli','misto','4p') then raise exception 'Questa Coppa è 1 contro 1'; end if;
+ if (select count(distinct x) from unnest(new.membri) x)<>s then raise exception 'Giocatore ripetuto nel tavolo'; end if;
+ if s=2 and c.formato<>'misto' then raise exception 'Tavoli da 2 solo nel formato misto'; end if;
+ foreach m in array new.membri loop
+  if not exists(select 1 from coppa_iscritti i where i.coppa_id=new.coppa_id and i.member_id=m) then raise exception 'Giocatore non iscritto'; end if;
+  if exists(select 1 from coppa_tavoli t where t.coppa_id=new.coppa_id and t.turno=new.turno and t.id<>new.id and m=any(t.membri)) then raise exception 'Giocatore già in un tavolo di questo turno'; end if;
+ end loop;
+ if new.game_id is not null then
+  if not new.game_id=any(c.pool) then raise exception 'Gioco fuori dal pool della Coppa'; end if;
+  if not exists(select 1 from games g where g.id=new.game_id and coalesce(g.min_players,1)<=s and coalesce(g.max_players,99)>=s) then raise exception 'Gioco non adatto a % giocatori',s; end if;
+  if exists(select 1 from coppa_tavoli t where t.coppa_id=new.coppa_id and t.id<>new.id and t.game_id=new.game_id and t.membri && new.membri) then raise exception 'Gioco già giocato da uno dei giocatori in questa Coppa'; end if;
+ end if;
+ return new; end $function$;
+CREATE OR REPLACE FUNCTION public.cp_tcost(p uuid, mm text[], inf jsonb)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ select case when cardinality(mm)>=2 and exists(select 1 from coppa_tavoli t where t.coppa_id=p and public.cp_key(t.membri)=public.cp_key(mm)) then 1e7
+   when cardinality(mm)>=2 and cardinality(public.cp_liberi_t(p,mm))=0 then 1e7 else 0 end
+  +100*(select count(*) from coppa_tavoli t,unnest(mm) a,unnest(mm) b where t.coppa_id=p and a<b and a=any(t.membri) and b=any(t.membri) and cardinality(t.membri)>=2)
+  +coalesce((select 4*(max((inf->u->>'v')::numeric)-min((inf->u->>'v')::numeric))+(max((inf->u->>'i')::numeric)-min((inf->u->>'i')::numeric))/2.0 from unnest(mm) u),0) $function$;
+CREATE OR REPLACE FUNCTION public.des_arrivato(p uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare d desideri; gid text; begin
+  perform public.require_privacy_ok();
+ if not public.is_staff() then raise exception 'Solo admin e moderatori possono cambiare lo stato'; end if;
+ select * into d from desideri where id=p for update; if d.id is null then raise exception 'Proposta non trovata'; end if;
+ if d.stato='arrivato' and d.game_id is not null then return d.game_id; end if;
+ select id into gid from games where bgg_id=d.bgg_id order by created_at limit 1;
+ if gid is null then
+  gid:='bgg-'||d.bgg_id;
+  if exists(select 1 from games where id=gid) then gid:='bgg-'||d.bgg_id||'-'||substr(md5(random()::text),1,6); end if;
+  insert into games(id,name,min_players,max_players,min_time,max_time,play_time,bgg_id,thumb,categories,year,added_at)
+  values(gid,left(d.nome,120),d.min_p,d.max_p,d.durata,d.durata,d.durata,d.bgg_id,d.thumb,nullif(d.categorie,'{}'),d.anno,now());
+ end if;
+ update desideri set game_id=gid,stato='arrivato',aggiornato_at=now() where id=p;
+ return gid; end $function$;
+CREATE OR REPLACE FUNCTION public.des_chiudi_scaduti(p_forza boolean DEFAULT false)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r desideri_periodi; w record; begin
+ for r in select * from desideri_periodi where chiuso_at is null and (p_forza or (fine is not null and fine<=now())) for update loop
+  select d.id,count(*)::int n into w from desideri_voti v join desideri d on d.id=v.desiderio_id where v.periodo_id=r.id group by d.id,d.created_at order by count(*) desc,d.created_at limit 1;
+  update desideri_periodi set chiuso_at=least(now(),coalesce(fine,now())),vincitore=w.id,voti_vincitore=coalesce(w.n,0) where id=r.id;
+ end loop; end $function$;
+CREATE OR REPLACE FUNCTION public.des_collega(p uuid, p_game text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok(); if not public.is_staff() then raise exception 'Solo admin e moderatori possono cambiare lo stato'; end if;
+ if not exists(select 1 from games where id=p_game) then raise exception 'Gioco non trovato'; end if;
+ update desideri set game_id=p_game,stato='arrivato',aggiornato_at=now() where id=p; if not found then raise exception 'Proposta non trovata'; end if; end $function$;
+CREATE OR REPLACE FUNCTION public.des_elimina(p uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok(); if not public.is_staff() then raise exception 'Solo staff'; end if; delete from desideri where id=p; end $function$;
+CREATE OR REPLACE FUNCTION public.des_lista()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me text:=public.cp_me(); st boolean:=public.is_staff(); pa desideri_periodi; pc desideri_periodi; pv uuid; begin
+ if me is null and not st then raise exception 'Solo per i soci'; end if;
+ perform public.des_chiudi_scaduti(false);
+ select * into pa from desideri_periodi where chiuso_at is null limit 1;
+ select * into pc from desideri_periodi where chiuso_at is not null order by chiuso_at desc limit 1;
+ pv:=coalesce(pa.id,pc.id);
+ return jsonb_build_object('me',me,'staff',st,'admin',public.is_admin(),
+  'periodo',case when pa.id is null then null else jsonb_build_object('id',pa.id,'inizio',pa.inizio,'fine',pa.fine) end,
+  'ultimo',case when pc.id is null then null else jsonb_build_object('id',pc.id,'inizio',pc.inizio,'chiuso',pc.chiuso_at,'vincitore',pc.vincitore,'voti',pc.voti_vincitore,
+     'nome',(select nome from desideri where id=pc.vincitore)) end,
+  'desideri',coalesce((select jsonb_agg(jsonb_build_object('id',d.id,'bgg_id',d.bgg_id,'nome',d.nome,'thumb',d.thumb,'min',d.min_p,'max',d.max_p,'durata',d.durata,'anno',d.anno,'peso',d.peso,
+     'cat',to_jsonb(d.categorie),'perche',d.perche,'da',d.proposto_da,'stato',d.stato,'game_id',d.game_id,'creato',d.created_at,
+     'voti',(select count(*) from desideri_voti v where v.desiderio_id=d.id and v.periodo_id=pv),
+     'spiego',(select count(*) from desideri_spiego s where s.desiderio_id=d.id),
+     'mio',exists(select 1 from desideri_voti v where v.desiderio_id=d.id and v.periodo_id=pa.id and v.member_id=me),
+     'mio_sp',exists(select 1 from desideri_spiego s where s.desiderio_id=d.id and s.member_id=me)) order by d.created_at desc)
+    from desideri d where d.stato<>'archiviato' or st),'[]'),
+  'scout',coalesce((select jsonb_agg(proposto_da) from desideri where stato='arrivato'),'[]')); end $function$;
+CREATE OR REPLACE FUNCTION public.des_periodo(p_azione text, p_fine timestamp with time zone DEFAULT NULL::timestamp with time zone)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok(); if not public.is_staff() then raise exception 'Solo staff'; end if;
+ perform public.des_chiudi_scaduti(false);
+ if p_azione='apri' then
+  if exists(select 1 from desideri_periodi where chiuso_at is null) then raise exception 'C''è già una votazione aperta'; end if;
+  if p_fine is not null and (p_fine<=now() or p_fine>now()+interval '366 days') then raise exception 'Scadenza non valida (futura, entro un anno)'; end if;
+  insert into desideri_periodi(fine,aperto_da) values(p_fine,auth.uid());
+ elsif p_azione='scadenza' then
+  if p_fine is not null and (p_fine<=now() or p_fine>now()+interval '366 days') then raise exception 'Scadenza non valida (futura, entro un anno)'; end if;
+  update desideri_periodi set fine=p_fine where chiuso_at is null; if not found then raise exception 'Nessuna votazione aperta'; end if;
+ elsif p_azione='chiudi' then
+  if not exists(select 1 from desideri_periodi where chiuso_at is null) then raise exception 'Nessuna votazione aperta'; end if;
+  perform public.des_chiudi_scaduti(true);
+ else raise exception 'Azione non valida'; end if; end $function$;
+CREATE OR REPLACE FUNCTION public.des_proponi(p jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me text:=public.cp_me(); b int; n text; th text; c text[]; i uuid; pr text; begin
+  perform public.require_privacy_ok();
+ if me is null then raise exception 'Per proporre un gioco il tuo account deve essere collegato a un socio'; end if;
+ if p is null or jsonb_typeof(p)<>'object' or octet_length(p::text)>3000 then raise exception 'Dati non validi'; end if;
+ b:=case when jsonb_typeof(p->'bgg_id')='number' then (p->>'bgg_id')::numeric::int end;
+ if b is null or b<1 or b>99999999 then raise exception 'Gioco BGG non valido'; end if;
+ n:=btrim(regexp_replace(coalesce(p->>'nome',''),'[\u0000-\u001f<>]','','g'));
+ if char_length(n) not between 1 and 120 then raise exception 'Nome non valido'; end if;
+ th:=nullif(p->>'thumb',''); if th is not null and (char_length(th)>400 or th !~ '^https://cf\.geekdo-images\.com/[A-Za-z0-9_./%=:()-]+$') then th:=null; end if;
+ select coalesce(array_agg(x),'{}') into c from (select left(btrim(regexp_replace(e,'[\u0000-\u001f<>]','','g')),40) x from jsonb_array_elements_text(case when jsonb_typeof(p->'cat')='array' then p->'cat' else '[]' end) e limit 10) s where x<>'';
+ pr:=nullif(btrim(regexp_replace(coalesce(p->>'perche',''),'[\u0000-\u0009\u000b-\u001f]','','g')),'');
+ if char_length(pr)>200 then raise exception 'Il "perché" può avere al massimo 200 caratteri'; end if;
+ if exists(select 1 from desideri where proposto_da=me and stato in ('proposto','valutazione','ordinato')) then raise exception 'Hai già una proposta attiva: puoi proporne un''altra quando la tua arriva o viene archiviata'; end if;
+ if exists(select 1 from games where bgg_id=b or lower(btrim(name))=lower(n)) then raise exception 'Questo gioco è già in ludoteca'; end if;
+ if exists(select 1 from desideri where bgg_id=b and stato<>'archiviato') then raise exception 'Questo gioco è già nella lista desideri'; end if;
+ insert into desideri(bgg_id,nome,thumb,min_p,max_p,durata,anno,peso,categorie,perche,proposto_da) values(b,n,th,
+  case when (p->>'min') ~ '^\d{1,2}$' and (p->>'min')::int between 1 and 20 then (p->>'min')::int end,
+  case when (p->>'max') ~ '^\d{1,2}$' and (p->>'max')::int between 1 and 30 then (p->>'max')::int end,
+  case when (p->>'durata') ~ '^\d{1,4}$' and (p->>'durata')::int between 1 and 1440 then (p->>'durata')::int end,
+  case when (p->>'anno') ~ '^\d{4}$' and (p->>'anno')::int between 1800 and 2100 then (p->>'anno')::int end,
+  case when (p->>'peso') ~ '^\d(\.\d+)?$' and (p->>'peso')::numeric between 1 and 5 then round((p->>'peso')::numeric,2) end,c,pr,me) returning id into i;
+ if (select min_p>max_p from desideri where id=i) then update desideri set max_p=min_p where id=i; end if;
+ return i; end $function$;
+CREATE OR REPLACE FUNCTION public.des_proponi_voto(p jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me text:=public.cp_me(); i uuid; begin
+  perform public.require_privacy_ok();
+ if me is null then raise exception 'Per proporre un gioco il tuo account deve essere collegato a un socio'; end if;
+ if p is null or jsonb_typeof(p)<>'object' or octet_length(p::text)>3000 then raise exception 'Dati non validi'; end if;
+ i:=public.des_proponi(p);
+ if i is null then raise exception 'Proposta non registrata'; end if;
+ perform public.des_vota(i,true);
+ return i; end $function$;
+CREATE OR REPLACE FUNCTION public.des_ritira(p uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok(); if not exists(select 1 from desideri where id=p and proposto_da=public.cp_me() and stato='proposto') then raise exception 'Puoi ritirare solo la tua proposta finché è in stato Proposto'; end if;
+ delete from desideri where id=p; end $function$;
+CREATE OR REPLACE FUNCTION public.des_spiego(p uuid, p_on boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me text:=public.cp_me(); begin
+  perform public.require_privacy_ok(); if me is null then raise exception 'Solo i soci'; end if;
+ if not exists(select 1 from desideri where id=p and stato<>'archiviato') then raise exception 'Proposta non trovata'; end if;
+ if p_on then insert into desideri_spiego values(p,me) on conflict do nothing; else delete from desideri_spiego where desiderio_id=p and member_id=me; end if; end $function$;
+CREATE OR REPLACE FUNCTION public.des_stato(p uuid, p_stato text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin if not public.is_staff() then raise exception 'Solo admin e moderatori possono cambiare lo stato'; end if;
+ if p_stato is null or p_stato not in ('proposto','valutazione','ordinato','arrivato','archiviato') then raise exception 'Stato non valido'; end if;
+ update desideri set stato=p_stato,aggiornato_at=now() where id=p; if not found then raise exception 'Proposta non trovata'; end if; end $function$;
+CREATE OR REPLACE FUNCTION public.des_vota(p uuid, p_on boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me text:=public.cp_me(); pa uuid; begin
+  perform public.require_privacy_ok();
+ if me is null then raise exception 'Solo i soci possono votare'; end if;
+ perform public.des_chiudi_scaduti(false);
+ select id into pa from desideri_periodi where chiuso_at is null;
+ -- v36.1: si può votare sempre; se non c'è un periodo aperto se ne apre uno senza scadenza (la scadenza serve solo a chiudere e decretare il vincitore)
+ if pa is null then begin insert into desideri_periodi(fine,aperto_da) values(null,auth.uid()) returning id into pa; exception when unique_violation then select id into pa from desideri_periodi where chiuso_at is null; end; end if;
+ if not exists(select 1 from desideri where id=p and stato in ('proposto','valutazione')) then raise exception 'Questa proposta non si può votare'; end if;
+ if p_on then insert into desideri_voti(periodo_id,desiderio_id,member_id) values(pa,p,me) on conflict do nothing;
+ else delete from desideri_voti where periodo_id=pa and desiderio_id=p and member_id=me; end if; end $function$;
+CREATE OR REPLACE FUNCTION public.ev_log(a text, e uuid, p uuid, d jsonb)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ insert into public.evento_audit(chi,azione,evento_id,pren_id,dettagli) values(coalesce(auth.jwt()->>'email','sistema'),a,e,p,d) $function$;
+CREATE OR REPLACE FUNCTION public.ev_nomi_ok(a text[])
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select a is not null and coalesce(array_ndims(a),1) = 1 and cardinality(a) <= 10
+     and not exists (select 1 from unnest(a) n where n is null or btrim(n) = '' or not public.txt_ok(n, 80)) $function$;
+CREATE OR REPLACE FUNCTION public.ev_occupati(e uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(sum(1 + cardinality(ospiti_nomi)), 0)::int from public.evento_pren where evento_id = e and stato in ('confermata','in_attesa_conferma') $function$;
+CREATE OR REPLACE FUNCTION public.ev_pren_trg()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+ if old.stato in ('confermata','in_attesa_conferma','attesa') and new.stato in ('annullata','rifiutata') then perform public.ev_promuovi(new.evento_id); end if;
+ return null; end $function$;
+CREATE OR REPLACE FUNCTION public.ev_promuovi(e uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare ev public.eventi; r record;
+begin
+  perform public.require_privacy_ok();
+  select * into ev from public.eventi where id = e for update; if ev.annullato then return; end if;
+  for r in select * from public.evento_pren where evento_id = e and stato = 'attesa' order by created_at loop
+    exit when public.ev_occupati(e) + 1 + cardinality(r.ospiti_nomi) > ev.posti;
+    update public.evento_pren set stato = case when coalesce(ev.quota,0) > 0 or coalesce(ev.caparra,0) > 0 or coalesce(ev.quota_ospiti,0) > 0 then 'in_attesa_conferma' else 'confermata' end, updated_at = now() where id = r.id;
+    perform public.ev_log('promossa_da_attesa', e, r.id, null);
+  end loop; end $function$;
+CREATE OR REPLACE FUNCTION public.evening_from_date()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if tg_op='UPDATE' and new.date is not distinct from old.date then new.evening:=old.evening; return new; end if;
+  new.evening:=(array['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'])[extract(dow from new.date)::int+1];
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.eventi_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+ if (tg_op='INSERT' or new.inizio is distinct from old.inizio) and new.inizio<now() then
+  raise exception 'La data dell''evento non può essere nel passato' using errcode='22023'; end if;
+ if tg_op='INSERT' then new.created_by:=auth.uid(); end if;
+ return new; end $function$;
+CREATE OR REPLACE FUNCTION public.eventi_ospiti_sync()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.max_ospiti = 0 and new.ospiti then new.max_ospiti := 1; end if;
+  elsif new.max_ospiti is distinct from old.max_ospiti then
+    null;                                                         -- il valore nuovo comanda
+  elsif new.ospiti is distinct from old.ospiti then
+    new.max_ospiti := case when new.ospiti then greatest(old.max_ospiti, 1) else 0 end;
+  end if;
+  new.ospiti := new.max_ospiti > 0;
+  if new.max_ospiti = 0 then new.quota_ospiti := null; end if;
+  return new; end $function$;
+CREATE OR REPLACE FUNCTION public.evento_annulla(p_evento uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare ev public.eventi;
+begin
+  perform public.require_privacy_ok();
+ select * into ev from public.eventi where id=p_evento;
+ if not found then raise exception 'Evento non trovato'; end if;
+ if now()>ev.chiusura then raise exception 'Prenotazioni chiuse: non è più possibile annullare' using errcode='22023'; end if;
+ update public.evento_pren set stato='annullata',updated_at=now() where evento_id=p_evento and user_id=auth.uid() and stato in ('confermata','in_attesa_conferma','attesa');
+ if not found then raise exception 'Nessuna prenotazione da annullare'; end if; end $function$;
+CREATE OR REPLACE FUNCTION public.evento_info(p_evento uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select case when exists(select 1 from public.eventi where id = p_evento and (public.is_staff() or inizio > now() - interval '12 hours')) then jsonb_build_object(
+    'occupati', public.ev_occupati(p_evento),
+    'attesa', (select count(*) from public.evento_pren where evento_id = p_evento and stato = 'attesa'),
+    'presenti', (select count(*) + coalesce(sum(cardinality(ospiti_nomi)), 0) from public.evento_pren where evento_id = p_evento and presente),
+    'nomi', coalesce((select jsonb_agg(jsonb_build_object('member_id', p.member_id, 'ospite', cardinality(p.ospiti_nomi) > 0, 'n_ospiti', cardinality(p.ospiti_nomi)) order by p.created_at)
+                      from public.evento_pren p where p.evento_id = p_evento and p.stato in ('confermata','in_attesa_conferma')), '[]'::jsonb)) end $function$;
+CREATE OR REPLACE FUNCTION public.evento_pren_ospiti_sync()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if cardinality(new.ospiti_nomi) = 0 and new.ospite is not null and btrim(new.ospite) <> '' then new.ospiti_nomi := array[btrim(new.ospite)]; end if;
+  new.ospite := new.ospiti_nomi[1];
+  return new; end $function$;
+CREATE OR REPLACE FUNCTION public.evento_prenota(p_evento uuid, p_ospite text)
+ RETURNS text
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select public.evento_prenota(p_evento, case when nullif(btrim(p_ospite), '') is null then '{}'::text[] else array[p_ospite] end) $function$;
+CREATE OR REPLACE FUNCTION public.evento_prenota(p_evento uuid, p_ospiti text[] DEFAULT '{}'::text[])
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare ev public.eventi; m text; st text; pid uuid; g text[]; n int;
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null then raise exception 'Accesso richiesto' using errcode='42501'; end if;
+  if p_ospiti is not null and cardinality(p_ospiti) > 10 then raise exception 'Troppi ospiti' using errcode='22023'; end if;
+  g := coalesce(array(select btrim(regexp_replace(t, '\s+', ' ', 'g')) from unnest(coalesce(p_ospiti, '{}'::text[])) with ordinality u(t, i) order by i), '{}'::text[]);
+  if exists (select 1 from unnest(g) t where t is null or t = '') then raise exception 'Scrivi il nome di ogni ospite' using errcode='22023'; end if;
+  if not public.ev_nomi_ok(g) then raise exception 'Nome ospite non valido (massimo 80 caratteri)' using errcode='22023'; end if;
+  n := cardinality(g);
+  select * into ev from public.eventi where id = p_evento for update;
+  if not found or ev.annullato then raise exception 'Evento non disponibile' using errcode='22023'; end if;
+  if now() > ev.chiusura then raise exception 'Prenotazioni chiuse' using errcode='22023'; end if;
+  select id into m from public.members where user_id = auth.uid() limit 1;
+  if ev.solo_soci and (m is null or not public.socio_in_regola(m)) then raise exception 'Evento riservato ai soci in regola con la quota' using errcode='42501'; end if;
+  if n > 0 and ev.max_ospiti = 0 then raise exception 'Ospiti non ammessi' using errcode='22023'; end if;
+  if n > ev.max_ospiti then raise exception 'Puoi portare al massimo % ospiti', ev.max_ospiti using errcode='22023'; end if;
+  if 1 + n > ev.posti then raise exception 'Posti insufficienti: l''evento ha % posti', ev.posti using errcode='22023'; end if;
+  if exists (select 1 from public.evento_pren where evento_id = p_evento and user_id = auth.uid() and stato in ('confermata','in_attesa_conferma','attesa')) then raise exception 'Sei già prenotato' using errcode='23505'; end if;
+  if exists (select 1 from public.evento_pren where evento_id = p_evento and stato = 'attesa') or public.ev_occupati(p_evento) + 1 + n > ev.posti then st := 'attesa';
+  elsif coalesce(ev.quota,0) > 0 or coalesce(ev.caparra,0) > 0 or (n > 0 and coalesce(ev.quota_ospiti,0) > 0) then st := 'in_attesa_conferma'; else st := 'confermata'; end if;
+  insert into public.evento_pren(evento_id, user_id, member_id, ospite, ospiti_nomi, stato) values (p_evento, auth.uid(), m, g[1], g, st) returning id into pid;
+  return st; end $function$;
+CREATE OR REPLACE FUNCTION public.evento_presenze(p_member text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ select jsonb_build_object('eventi',count(*),'tornei',count(*) filter (where e.torneo)) from public.evento_pren p join public.eventi e on e.id=p.evento_id where p.member_id=p_member and p.presente $function$;
+CREATE OR REPLACE FUNCTION public.evento_staff(p_pren uuid, p_azione text, p_importo numeric DEFAULT NULL::numeric, p_presente boolean DEFAULT NULL::boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r public.evento_pren; chi text:=coalesce(auth.jwt()->>'email','staff');
+begin
+  perform public.require_privacy_ok();
+ if not public.is_staff() then raise exception 'Solo admin e moderatori' using errcode='42501'; end if;
+ select * into r from public.evento_pren where id=p_pren for update; if not found then raise exception 'Prenotazione non trovata'; end if;
+ if p_azione in ('conferma_caparra','correggi_importo') and (p_importo is null or p_importo<0 or p_importo>10000 or p_importo<>round(p_importo,2)) then
+  raise exception 'Importo non valido (tra 0 e 10000 €, massimo 2 decimali)' using errcode='22023'; end if;
+ if p_azione='conferma_caparra' then
+  if r.stato<>'in_attesa_conferma' then raise exception 'La prenotazione non è in attesa di conferma'; end if;
+  update public.evento_pren set stato='confermata',caparra_importo=p_importo,caparra_da=chi,caparra_at=now(),updated_at=now() where id=p_pren;
+  perform public.ev_log('caparra_confermata',r.evento_id,p_pren,jsonb_build_object('importo',p_importo));
+ elsif p_azione='annulla_caparra' then
+  if r.stato<>'confermata' or r.caparra_at is null then raise exception 'Nessuna caparra confermata da annullare'; end if;
+  -- resta un posto occupato (in_attesa_conferma): il trigger promuove solo su annullata/rifiutata
+  update public.evento_pren set stato='in_attesa_conferma',presente=false,caparra_importo=null,caparra_da=null,caparra_at=null,
+   caparra_mod_da=chi,caparra_mod_at=now(),updated_at=now() where id=p_pren;
+  perform public.ev_log('caparra_annullata',r.evento_id,p_pren,jsonb_build_object('importo_prima',r.caparra_importo,'confermata_da',r.caparra_da,'confermata_il',r.caparra_at));
+ elsif p_azione='correggi_importo' then
+  if r.stato<>'confermata' or r.caparra_at is null then raise exception 'Nessuna caparra confermata da correggere'; end if;
+  update public.evento_pren set caparra_importo=p_importo,caparra_mod_da=chi,caparra_mod_at=now(),updated_at=now() where id=p_pren;
+  perform public.ev_log('caparra_corretta',r.evento_id,p_pren,jsonb_build_object('importo_prima',r.caparra_importo,'importo',p_importo));
+ elsif p_azione='rifiuta' then
+  if r.stato not in ('confermata','in_attesa_conferma','attesa') then raise exception 'Prenotazione già chiusa'; end if;
+  update public.evento_pren set stato='rifiutata',updated_at=now() where id=p_pren;
+  perform public.ev_log('prenotazione_annullata_staff',r.evento_id,p_pren,jsonb_build_object('stato_prima',r.stato));
+ elsif p_azione='presente' then
+  update public.evento_pren set presente=coalesce(p_presente,true),updated_at=now() where id=p_pren;
+  perform public.ev_log(case when coalesce(p_presente,true) then 'presente' else 'assente' end,r.evento_id,p_pren,null);
+ else raise exception 'Azione sconosciuta'; end if; end $function$;
+CREATE OR REPLACE FUNCTION public.game_meta_check()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+ if exists(select 1 from unnest(coalesce(new.mechanics,'{}')||coalesce(new.categories,'{}')||coalesce(new.subdomains,'{}')) t where char_length(t)>80 or t ~ '[<>"`]') then raise exception 'game_meta: voce non valida'; end if;
+ new.updated_at=now(); return new; end $function$;
+CREATE OR REPLACE FUNCTION public.game_meta_on_game()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+ insert into public.game_meta(game_id,bgg_id,status) values(new.id,new.bgg_id,case when new.bgg_id is null and new.is_expansion then 'nobgg' else 'pending' end)
+ on conflict (game_id) do update set bgg_id=coalesce(excluded.bgg_id,game_meta.bgg_id), status=case when game_meta.bgg_id is distinct from excluded.bgg_id and excluded.bgg_id is not null then 'pending' else game_meta.status end;
+ return new; end $function$;
+CREATE OR REPLACE FUNCTION public.games_import_bgg(p_games jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare g jsonb; ok int:=0; err int:=0; sk int:=0; ids text[]:='{}'; nid text; bid int; nm text;
+  mn int; mx int; t0 int; t1 int; ag int; yr int; pt int; th text; exp boolean; coop boolean; kd text;
+  arr text[]; sys text[]; gen text[]; pub text[]; lng text[];
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null or not public.is_admin() then raise exception 'solo admin' using errcode='42501'; end if;
+  if p_games is null or jsonb_typeof(p_games)<>'array' then raise exception 'payload non valido'; end if;
+  if jsonb_array_length(p_games)>500 then raise exception 'massimo 500 giochi'; end if;
+  for g in select * from jsonb_array_elements(p_games) loop
+    begin
+      bid:=nullif(g->>'bggId','')::int;
+      if bid is null or bid<1 or bid>99999999 then err:=err+1; continue; end if;
+      if exists(select 1 from public.games x where x.bgg_id=bid) then sk:=sk+1; continue; end if;
+      nm:=left(btrim(coalesce(g->>'name','')),100);
+      if nm='' or nm ~ '[<>]' then err:=err+1; continue; end if;
+      kd:=case when g->>'kind'='gdr' then 'gdr' else 'gdt' end;
+      mn:=coalesce(nullif(g->>'min','')::int,1); mx:=coalesce(nullif(g->>'max','')::int,mn);
+      if mn<1 or mx>100 or mx<mn then err:=err+1; continue; end if;
+      t0:=coalesce(nullif(g->>'minT','')::int,30); t1:=coalesce(nullif(g->>'maxT','')::int,t0);
+      if t0<0 or t1>1440 or t1<t0 then err:=err+1; continue; end if;
+      ag:=coalesce(nullif(g->>'age','')::int,0); if ag<0 or ag>99 then ag:=0; end if;
+      yr:=nullif(g->>'year','')::int; if yr is not null and (yr<1800 or yr>2100) then yr:=null; end if;
+      pt:=nullif(g->>'playTime','')::int; if pt is not null and (pt<0 or pt>1440) then pt:=null; end if;
+      th:=nullif(btrim(coalesce(g->>'thumb','')),'');
+      if th is not null and (char_length(th)>500 or th !~* '^https://cf\.geekdo-images\.com/[A-Za-z0-9_./%=:()-]+$') then th:=null; end if;
+      exp:=kd='gdt' and coalesce((g->>'isExp')::boolean,false); coop:=coalesce((g->>'coop')::boolean,false);
+      sys:='{}'; gen:='{}'; pub:='{}'; lng:='{}';
+      if kd='gdr' then
+        select coalesce(array_agg(left(btrim(v),100)) filter (where btrim(v)<>'' and v !~ '[<>]'),'{}') into sys from (select jsonb_array_elements_text(case when jsonb_typeof(g->'rpgSystem')='array' then g->'rpgSystem' else '[]' end) v limit 10) s;
+        select coalesce(array_agg(left(btrim(v),60)) filter (where btrim(v)<>'' and v !~ '[<>]'),'{}') into gen from (select jsonb_array_elements_text(case when jsonb_typeof(g->'rpgGenre')='array' then g->'rpgGenre' else '[]' end) v limit 20) s;
+        select coalesce(array_agg(left(btrim(v),100)) filter (where btrim(v)<>'' and v !~ '[<>]'),'{}') into pub from (select jsonb_array_elements_text(case when jsonb_typeof(g->'rpgPublisher')='array' then g->'rpgPublisher' else '[]' end) v limit 10) s;
+        select coalesce(array_agg(left(btrim(v),40)) filter (where btrim(v)<>'' and v !~ '[<>]'),'{}') into lng from (select jsonb_array_elements_text(case when jsonb_typeof(g->'rpgLang')='array' then g->'rpgLang' else '[]' end) v limit 10) s;
+      end if;
+      nid:='bgg'||bid::text;
+      if exists(select 1 from public.games x where x.id=nid) then nid:=nid||'_'||substr(md5(random()::text),1,6); end if;
+      insert into public.games(id,name,min_players,max_players,min_time,max_time,age,coop,bgg_id,thumb,play_time,year,is_expansion,added_at,categories,mechanics,best_players,rec_players,kind,rpg_system,rpg_genre,rpg_publisher,rpg_lang)
+      values(nid,nm,mn,mx,t0,t1,ag,coop,bid,th,pt,yr,exp,now(),'{}','{}','{}','{}',kd,sys,gen,pub,lng);
+      ok:=ok+1; ids:=ids||nid;
+    exception when others then err:=err+1;
+    end;
+  end loop;
+  return jsonb_build_object('ok',ok,'err',err,'skipped',sk,'ids',to_jsonb(ids));
+end $function$;
+CREATE OR REPLACE FUNCTION public.gdr_rec_valid(v jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+declare
+  rec_ids constant text[] := array['sessioni','ore','sistemi','master','campagne','mese','oneshot'];
+  badge_ids constant text[] := array['gs1','gs5','gs10','gs25','gh3','gh10','gh30','gy3','gy8','gm1','gm5','gm15','gc1','gc3','go5','gmo4','gpg5'];
+  k text; r jsonb; b jsonb; n int; id text;
+begin
+  if v is null or jsonb_typeof(v)<>'object' then return false; end if;
+  if exists(select 1 from jsonb_object_keys(v) x where x not in ('attivo','rec','badge')) then return false; end if;
+  if jsonb_typeof(v->'attivo') is distinct from 'boolean' then return false; end if;
+  if jsonb_typeof(v->'rec') is distinct from 'object' then return false; end if;
+  if exists(select 1 from jsonb_object_keys(v->'rec') x where x <> all(rec_ids)) then return false; end if;
+  foreach id in array rec_ids loop
+    r := v->'rec'->id;
+    if r is null or jsonb_typeof(r)<>'object' then return false; end if;
+    if exists(select 1 from jsonb_object_keys(r) x where x not in ('nome')) then return false; end if;
+    if jsonb_typeof(r->'nome')<>'string' or char_length(btrim(r->>'nome')) not between 2 and 40 or (r->>'nome') ~ '[<>]' then return false; end if;
+  end loop;
+  if jsonb_typeof(v->'badge') is distinct from 'object' then return false; end if;
+  if exists(select 1 from jsonb_object_keys(v->'badge') x where x <> all(badge_ids)) then return false; end if;
+  foreach id in array badge_ids loop
+    b := v->'badge'->id;
+    if b is null or jsonb_typeof(b)<>'object' then return false; end if;
+    if exists(select 1 from jsonb_object_keys(b) x where x not in ('nome','desc','soglia')) then return false; end if;
+    if jsonb_typeof(b->'nome')<>'string' or char_length(btrim(b->>'nome')) not between 2 and 40 or (b->>'nome') ~ '[<>]' then return false; end if;
+    if jsonb_typeof(b->'desc')<>'string' or char_length(btrim(b->>'desc')) not between 2 and 120 or (b->>'desc') ~ '[<>]' then return false; end if;
+    if jsonb_typeof(b->'soglia')<>'number' or (b->>'soglia') !~ '^[0-9]+$' then return false; end if;
+    n := (b->>'soglia')::int;
+    if id in ('gs1','gm1','gc1') and n not between 1 and 99 then return false; end if;
+    if id in ('gs5','gs10','gs25','gm5','gm15','gc3','go5','gpg5','gy3','gy8') and n not between 1 and 99 then return false; end if;
+    if id in ('gh3','gh10','gh30') and n not between 1 and 200 then return false; end if;
+    if id = 'gmo4' and n not between 1 and 31 then return false; end if;
+  end loop;
+  return true;
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.int_arr_ok(a integer[], lo integer, hi integer, maxn integer)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select a is null or (cardinality(a) <= maxn and not exists(select 1 from unnest(a) x where x is null or x < lo or x > hi)) $function$;
+CREATE OR REPLACE FUNCTION public.is_active_member()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select public.is_staff()
+      or exists(
+        select 1 from public.members m
+        where m.user_id = auth.uid()
+          and m.user_id is not null
+          and m.active is true
+          and coalesce(m.sospeso, false) is not true
+      );
+$function$;
+CREATE OR REPLACE FUNCTION public.is_admin()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (select 1 from public.admins a
+    where a.user_id = auth.uid() or lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+$function$;
+CREATE OR REPLACE FUNCTION public.is_deactivated_user()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists(
+    select 1 from public.members m
+    where m.user_id = auth.uid()
+      and m.user_id is not null
+      and m.active is not true
+  ) and not public.is_staff();
+$function$;
+CREATE OR REPLACE FUNCTION public.is_moderator()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (
+    select 1 from public.moderators m
+     where (m.user_id is not null and m.user_id = auth.uid())
+        or lower(m.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.is_staff()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select public.is_admin() or public.is_moderator();
+$function$;
+CREATE OR REPLACE FUNCTION public.is_superadmin()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (
+    select 1 from public.admins a
+     where a.super
+       and (
+         (a.user_id is not null and a.user_id = auth.uid())
+         or lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+       )
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.level_for_xp(xp integer)
+ RETURNS integer
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+ select k+1 + case when public.xp_for_level(k+2)<=xp then 1 else 0 end
+ from (select greatest(0,floor((-35+sqrt(1225+60.0*greatest(xp,0)))/30))::int k) s $function$;
+CREATE OR REPLACE FUNCTION public.libro_audit_trg()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r record; d text;
+begin
+ if tg_op='DELETE' then r:=old; else r:=new; end if;
+ if tg_table_name='libro_quote' then d:='socio '||r.socio_id||' anno '||r.anno; else d:=r.cognome||' '||r.nome; end if;
+ if tg_op='UPDATE' and tg_table_name<>'libro_quote' then new.updated_at:=now(); end if;
+ insert into public.libro_audit(user_id,email,action,tabella,record_id,dettaglio)
+ values(auth.uid(),auth.jwt()->>'email',case tg_op when 'INSERT' then 'create' when 'UPDATE' then 'update' else 'delete' end,tg_table_name,r.id::text,d);
+ if tg_op='DELETE' then return old; end if; return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.libro_log(p_action text, p_tabella text, p_dettaglio text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+ if not public.is_admin() then raise exception 'Solo admin'; end if;
+ if p_action not in ('export','import') or p_tabella not in ('libro_soci','libro_volontari') then raise exception 'Azione non valida'; end if;
+ insert into public.libro_audit(user_id,email,action,tabella,dettaglio) values(auth.uid(),auth.jwt()->>'email',p_action,p_tabella,left(p_dettaglio,500));
+end $function$;
+CREATE OR REPLACE FUNCTION public.libro_match_members(p_nome text, p_cognome text, p_tessera text)
+ RETURNS TABLE(id text, nome text, cognome text, motivo text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select m.id, m.nome, m.cognome,
+    case
+      when p_tessera is not null and btrim(p_tessera) <> '' and lower(btrim(coalesce(m.tessera,''))) = lower(btrim(p_tessera)) then 'tessera'
+      else 'nome'
+    end
+  from public.members m
+  where public.is_staff()
+    and (
+      (p_tessera is not null and btrim(p_tessera) <> '' and lower(btrim(coalesce(m.tessera,''))) = lower(btrim(p_tessera)))
+      or public.member_name_key(m.nome, m.cognome) = public.member_name_key(p_nome, p_cognome)
+    )
+  order by 4 desc, m.cognome, m.nome;
+$function$;
+CREATE OR REPLACE FUNCTION public.libro_norm(t text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$ select lower(trim(regexp_replace(extensions.unaccent(coalesce(t,'')),'\s+',' ','g'))) $function$;
+CREATE OR REPLACE FUNCTION public.libro_soci_assign_tessera()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mt text;
+begin
+  if new.numero_tessera is not null then
+    new.numero_tessera := nullif(btrim(new.numero_tessera), '');
+  end if;
+  if (new.numero_tessera is null or new.numero_tessera = '') and new.member_id is not null then
+    select nullif(btrim(m.tessera),'') into mt from public.members m where m.id = new.member_id;
+    if mt is not null then new.numero_tessera := mt; end if;
+  end if;
+  if new.numero_tessera is null or new.numero_tessera = '' then
+    new.numero_tessera := public.next_tessera();
+  end if;
+  if new.member_id is not null then
+    update public.members m
+       set tessera = new.numero_tessera
+     where m.id = new.member_id
+       and m.tessera is distinct from new.numero_tessera;
+  end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.libro_soci_link()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mid text; n int; tes text;
+begin
+ if tg_op='INSERT' then
+  if new.member_id is null then
+    if new.numero_tessera is not null and btrim(new.numero_tessera) <> '' then
+      select count(*) into n from public.members m
+       where lower(btrim(coalesce(m.tessera,''))) = lower(btrim(new.numero_tessera));
+      if n = 1 then
+        select m.id into mid from public.members m
+         where lower(btrim(coalesce(m.tessera,''))) = lower(btrim(new.numero_tessera));
+        new.member_id := mid;
+      end if;
+    end if;
+    if new.member_id is null then
+      select count(*) into n from public.members m
+       where public.member_name_key(m.nome, m.cognome) = public.member_name_key(new.nome, new.cognome);
+      if n = 1 then
+        select m.id into mid from public.members m
+         where public.member_name_key(m.nome, m.cognome) = public.member_name_key(new.nome, new.cognome);
+        new.member_id := mid;
+      elsif n = 0 then
+        mid:=to_hex((extract(epoch from clock_timestamp())*1000)::bigint)||substr(md5(random()::text),1,6);
+        insert into public.members(id,nome,cognome,active,tessera)
+          values(mid,new.nome,new.cognome,new.data_uscita is null,new.numero_tessera)
+          returning tessera into tes;
+        new.member_id:=mid;
+        if tes is not null then new.numero_tessera := tes; end if;
+        insert into public.libro_audit(user_id,email,action,tabella,record_id,dettaglio)
+          values(auth.uid(),auth.jwt()->>'email','create','members',mid,'Creato socio partite da Libro soci: '||new.cognome||' '||new.nome);
+      end if;
+    end if;
+  end if;
+ elsif new.member_id is not null then
+  if (new.nome,new.cognome) is distinct from (old.nome,old.cognome) and new.member_id is not distinct from old.member_id then
+   update public.members set nome=new.nome,cognome=new.cognome where id=new.member_id;
+   insert into public.libro_audit(user_id,email,action,tabella,record_id,dettaglio)
+     values(auth.uid(),auth.jwt()->>'email','update','members',new.member_id,'Nome sincronizzato da Libro soci');
+  end if;
+  if (new.data_uscita is null) is distinct from (old.data_uscita is null) or new.member_id is distinct from old.member_id then
+   update public.members set active=(new.data_uscita is null) where id=new.member_id and active is distinct from (new.data_uscita is null);
+   if found then insert into public.libro_audit(user_id,email,action,tabella,record_id,dettaglio)
+     values(auth.uid(),auth.jwt()->>'email','update','members',new.member_id,case when new.data_uscita is null then 'Socio partite riattivato' else 'Socio partite disattivato (uscita)' end); end if;
+  end if;
+ end if;
+ return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.member_can_act(p_id text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists(
+    select 1 from public.members m
+    where m.id = p_id
+      and m.active is true
+      and coalesce(m.sospeso, false) is not true
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.member_name_key(n text, c text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select array_to_string(
+    array(select x from unnest(string_to_array(
+      lower(trim(regexp_replace(extensions.unaccent(coalesce(n,'')||' '||coalesce(c,'')), '\s+', ' ', 'g'))),
+      ' '
+    )) x where x <> '' order by 1),
+    ' '
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.member_xp()
+ RETURNS TABLE(member_id text, xp integer, level integer, dettaglio jsonb)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+with b as (select * from public.member_xp_cp()),
+s as (select proposto_da mid,count(*)::int n from desideri where stato='arrivato' group by 1),
+p as (select member_id mid, sum(xp)::int px from public.poll_xp_grant group by 1),
+x as (
+  select b.*,
+         s.n,
+         coalesce(p.px,0) as px,
+         (b.xp + coalesce(40*s.n,0) + case when s.n is not null then 100 else 0 end + coalesce(p.px,0))::int tot
+    from b
+    left join s on s.mid=b.member_id
+    left join p on p.mid=b.member_id
+)
+select member_id, tot,
+  case when n is null and px=0 then level else public.level_for_xp(tot) end,
+  case
+    when n is null and px=0 then dettaglio
+    else coalesce(dettaglio,'{}'::jsonb)
+      || case when n is not null then jsonb_build_object(
+           'scout', jsonb_build_array(n, 40*n),
+           'badge', jsonb_build_array(
+             coalesce((dettaglio->'badge'->>0)::int,0)+1,
+             coalesce((dettaglio->'badge'->>1)::int,0)+100))
+         else '{}'::jsonb end
+      || case when px>0 then jsonb_build_object('sondaggi', jsonb_build_array(1, px)) else '{}'::jsonb end
+  end
+from x $function$;
+CREATE OR REPLACE FUNCTION public.member_xp_base()
+ RETURNS TABLE(member_id text, xp integer, level integer, dettaglio jsonb)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+with m as (select id,user_id from members where active),
+pp as (select p.id play_id,p.game_id,p.date,p.evening,p.coop,p.created_at,p.explained_member_id,x.value v,x.ordinality o
+       from plays p cross join lateral jsonb_array_elements(coalesce(p.players,'[]'::jsonb)) with ordinality x),
+mine as (select pp.*, pp.v->>'memberId' mid from pp where pp.v->>'memberId' is not null),
+st as (select mid,count(distinct play_id) n,count(distinct play_id) filter (where (v->>'winner')::boolean) wins,
+       count(distinct play_id) filter (where coop and (v->>'winner')::boolean) coopwins,count(distinct game_id) distinct_g,
+       count(distinct date) filter (where extract(dow from date)=4) thu,count(distinct date) filter (where extract(dow from date)=0) sun
+       from mine group by mid),
+sc as (select pp.*, (pp.v->>'score')::numeric s from pp where not coalesce(pp.coop,false) and pp.v->>'score' ~ '^\s*-?[0-9]+(\.[0-9]+)?\s*$'),
+best as (select distinct on (game_id) game_id,v->>'memberId' mid from sc order by game_id,s desc,date,created_at,play_id,o),
+rec as (select mid,count(*) n from best where mid is not null group by mid),
+expl as (select distinct mid from mine join games g on g.id=mine.game_id where g.added_at is not null and (g.added_at at time zone 'UTC')::date=mine.date),
+tb as (select t.id,t.date,t.host_id,t.play_id,x->>'memberId' mid from tables t left join lateral jsonb_array_elements(coalesce(t.players,'[]'::jsonb)) x on true),
+host as (select host_id mid,count(*) n,count(*) filter (where play_id is not null) played from tables where host_id is not null group by host_id),
+ser as (select mid,count(distinct date) n from (select mid,date from mine union select mid,date from tb where mid is not null union select host_id,date from tb where host_id is not null) u group by mid),
+ev as (select m.id mid,count(distinct e.evento_id) n from m join evento_pren e on e.presente and e.ospite is null and (e.member_id=m.id or (e.member_id is null and e.user_id=m.user_id)) group by m.id),
+rt as (select member_id mid,count(*) n from game_ratings group by member_id),
+ex0 as (
+  select p.explained_member_id mid, p.date, p.game_id
+  from plays p
+  where p.explained_member_id is not null
+),
+ex1 as (select distinct mid, date, game_id from ex0),
+ex2 as (select * from (select ex1.*, row_number() over (partition by mid, date order by game_id) r from ex1) z where r<=2),
+exst as (select mid, count(*)::int n, count(distinct game_id)::int dg from ex2 group by mid),
+sp as (select p.id play_id,p.date,p.created_at,p.players,s.member_ids,s.pronostico,s.nuovo_per_tutti,
+        (select array_agg(x order by x) from unnest(s.member_ids) x) grp
+       from plays p join sfide s on s.id=p.sfida_id where not coalesce(p.coop,false)),
+g1 as (select * from (select sp.*,row_number() over (partition by date,grp order by created_at,play_id) r from sp) z where r=1),
+sm as (select g1.play_id,g1.date,g1.created_at,g1.member_ids,g1.pronostico,g1.nuovo_per_tutti,u.mid,
+        coalesce((select bool_or(coalesce((x->>'winner')::boolean,false)) from jsonb_array_elements(g1.players) x where x->>'memberId'=u.mid),false) won
+       from g1 cross join lateral unnest(g1.member_ids) u(mid)),
+d2 as (select * from (select sm.*,row_number() over (partition by mid,date order by created_at,play_id) rd from sm) z where rd<=2),
+sfs as (select z.*, (won and (pronostico->>mid)::numeric=(select min((pronostico->>y)::numeric) from unnest(member_ids) y)
+                         and (pronostico->>mid)::numeric<(select max((pronostico->>y)::numeric) from unnest(member_ids) y)) underdog
+        from (select d2.*,row_number() over (partition by mid,date_trunc('week',date) order by date,created_at,play_id) rw from d2) z where rw<=10),
+pr as (select a.mid,b.mid opp,a.date,a.created_at,a.play_id,a.won aw,b.won bw from sfs a join sm b on b.play_id=a.play_id and b.mid<>a.mid),
+riv as (select mid,bool_or(aw and not bw and coalesce(pbw and not paw,false)) r,max(c) rivali from
+        (select pr.*,lag(aw) over w paw,lag(bw) over w pbw,count(*) over (partition by mid,opp) c from pr window w as (partition by mid,opp order by date,created_at,play_id)) z group by mid),
+sfa as (select mid,count(*) n,count(*) filter (where won) w,count(*) filter (where underdog) u,count(*) filter (where nuovo_per_tutti) nuovi,
+        bool_or(cardinality(member_ids)>=5) big from sfs group by mid),
+b as (select m.id mid,coalesce(st.n,0) n,coalesce(st.wins,0) wins,coalesce(st.coopwins,0) coopwins,coalesce(st.distinct_g,0) dg,
+       coalesce(st.thu,0) thu,coalesce(st.sun,0) sun,coalesce(rec.n,0) recs,coalesce(host.n,0) hosted,coalesce(host.played,0) hplayed,
+       (expl.mid is not null) explorer,coalesce(ser.n,0) serate,coalesce(ev.n,0) eventi,coalesce(rt.n,0) rated,
+       coalesce(sfa.n,0) sf_n,coalesce(sfa.w,0) sf_w,coalesce(sfa.u,0) sf_u,coalesce(sfa.nuovi,0) sf_nuovi,coalesce(sfa.big,false) sf_big,
+       coalesce(riv.r,false) sf_riv,coalesce(riv.rivali,0) sf_rivali,
+       coalesce(exst.n,0) expn,coalesce(exst.dg,0) expdg
+      from m left join st on st.mid=m.id left join rec on rec.mid=m.id left join host on host.mid=m.id left join expl on expl.mid=m.id
+      left join ser on ser.mid=m.id left join ev on ev.mid=m.id left join rt on rt.mid=m.id left join sfa on sfa.mid=m.id left join riv on riv.mid=m.id
+      left join exst on exst.mid=m.id),
+c as (select b.*, ((n>=1)::int+(wins>=1)::int+(n>=10)::int+(n>=25)::int+(n>=50)::int+(dg>=5)::int+(dg>=10)::int+(dg>=20)::int
+       +(thu>=5)::int+(sun>=5)::int+(recs>=1)::int+(coopwins>=5)::int+(hosted>=5)::int+explorer::int+(rated>=10)::int
+       +(sf_n>=1)::int+(sf_n>=10)::int+(sf_w>=5)::int+(sf_u>=1)::int+sf_riv::int+(sf_rivali>=5)::int+(sf_nuovi>=3)::int+sf_big::int
+       +(expn>=1)::int+(expn>=10)::int+(expn>=25)::int+(expdg>=10)::int) badges from b),
+x as (select c.*, (10*n+5*wins+15*serate+25*eventi+20*hplayed+10*dg+30*badges+10*sf_n+5*sf_w+15*sf_u)::int tot from c)
+select mid,tot,public.level_for_xp(tot),jsonb_build_object(
+ 'partite',jsonb_build_array(n,10*n),'vittorie',jsonb_build_array(wins,5*wins),'serate',jsonb_build_array(serate,15*serate),
+ 'eventi',jsonb_build_array(eventi,25*eventi),'tavoli',jsonb_build_array(hplayed,20*hplayed),'giochi_nuovi',jsonb_build_array(dg,10*dg),
+ 'badge',jsonb_build_array(badges,30*badges),'sfide',jsonb_build_array(sf_n,10*sf_n),'sfide_vinte',jsonb_build_array(sf_w,5*sf_w),
+ 'sfavorito',jsonb_build_array(sf_u,15*sf_u)) from x
+$function$;
+CREATE OR REPLACE FUNCTION public.member_xp_cp()
+ RETURNS TABLE(member_id text, xp integer, level integer, dettaglio jsonb)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+with b as (select * from public.member_xp_base()),
+f as (select f.member_id mid,f.pos,c.turni,
+   (select count(*) from coppa_incontri i where i.coppa_id=f.coppa_id and i.b is not null and f.member_id in (i.a,i.b) and i.vincitore<>f.member_id)
+   +(select count(*) from coppa_tavoli t where t.coppa_id=f.coppa_id and cardinality(t.membri)>=2 and f.member_id=any(t.membri) and (t.posizioni->>f.member_id)::int>1) perse,
+   exists(select 1 from coppa_incontri i where i.coppa_id=f.coppa_id and i.turno=1 and i.b is not null and f.member_id in (i.a,i.b) and i.vincitore<>f.member_id)
+   or exists(select 1 from coppa_tavoli t where t.coppa_id=f.coppa_id and t.turno=1 and cardinality(t.membri)>=2 and f.member_id=any(t.membri) and (t.posizioni->>f.member_id)::int>1) r1,
+   exists(select 1 from coppa_incontri i join coppa_finale w on w.coppa_id=i.coppa_id and w.pos=1 where i.coppa_id=f.coppa_id and i.b is not null
+          and i.vincitore=f.member_id and w.member_id in (i.a,i.b) and w.member_id<>f.member_id)
+   or exists(select 1 from coppa_tavoli t join coppa_finale w on w.coppa_id=t.coppa_id and w.pos=1 where t.coppa_id=f.coppa_id and cardinality(t.membri)>=2
+          and f.member_id=any(t.membri) and w.member_id=any(t.membri) and w.member_id<>f.member_id and (t.posizioni->>f.member_id)::int<(t.posizioni->>w.member_id)::int) giant
+  from coppa_finale f join coppe c on c.id=f.coppa_id and c.stato='concluso'),
+k as (select mid,count(*)::int n,(count(*) filter(where pos=1))::int camp,
+   (1+bool_or(pos<=3)::int+bool_or(pos=1)::int+bool_or(perse=0 and turni>=3)::int+bool_or(giant)::int+bool_or(r1 and pos<=3)::int+(count(*)>=3)::int) bad
+  from f group by mid),
+x as (select b.*,k.mid,k.n,k.camp,k.bad,(b.xp+coalesce(50*k.n+150*k.camp+100*k.bad,0))::int tot from b left join k on k.mid=b.member_id)
+select member_id,tot,case when mid is null then level else public.level_for_xp(tot) end,
+ case when mid is null then dettaglio else dettaglio||jsonb_build_object('coppa',jsonb_build_array(n,50*n),'coppa_campione',jsonb_build_array(camp,150*camp),
+   'badge',jsonb_build_array((dettaglio->'badge'->>0)::int+bad,(dettaglio->'badge'->>1)::int+100*bad)) end
+from x $function$;
+CREATE OR REPLACE FUNCTION public.members_directory()
+ RETURNS TABLE(id text, nome text, cognome text, soprannome text, active boolean, sospeso boolean, created_at timestamp with time zone, user_id uuid, avatar text, color text, fav_game_id text, stats_pubbliche boolean, photo_url text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+#variable_conflict use_column
+declare v_staff boolean; v_ok boolean;
+begin
+  if auth.uid() is null then raise exception 'Accesso richiesto' using errcode = '42501'; end if;
+  if not public.can_read_app() then raise exception 'Account disattivato' using errcode = '42501'; end if;
+  v_staff := public.is_staff();
+  v_ok := public.privacy_is_ok();
+  return query
+  with b as (
+    select m.id, m.nome, m.cognome, m.soprannome, m.active, m.sospeso, m.created_at, m.user_id, m.avatar, m.color,
+           m.fav_game_id, m.stats_pubbliche, m.photo_url,
+           nullif(btrim(m.cognome), '') as c, lower(btrim(coalesce(m.nome, ''))) as n
+      from public.members m),
+  k as (
+    select x.id,
+           coalesce((select min(g) from generate_series(1, char_length(x.c)) g
+                      where not exists (select 1 from b o
+                                         where o.id <> x.id and o.n = x.n and o.c is not null
+                                           and lower(left(o.c, g)) = lower(left(x.c, g)))), char_length(x.c)) as len
+      from b x where x.c is not null)
+  select b.id, b.nome,
+         case when v_staff or b.c is null or (v_ok and b.user_id is not null and b.user_id = auth.uid()) then b.cognome
+              when k.len >= char_length(b.c) then b.c
+              else left(b.c, k.len) || '.' end,
+         b.soprannome, b.active, b.sospeso, b.created_at, b.user_id, b.avatar, b.color, b.fav_game_id, b.stats_pubbliche, b.photo_url
+    from b left join k on k.id = b.id;
+end $function$;
+CREATE OR REPLACE FUNCTION public.members_no_dup_trg()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if exists (
+    select 1 from public.members m
+     where m.id is distinct from new.id
+       and public.member_name_key(m.nome, m.cognome) <> ''
+       and public.member_name_key(m.nome, m.cognome) = public.member_name_key(new.nome, new.cognome)
+  ) then
+    raise exception 'Esiste già un socio con lo stesso nome e cognome' using errcode='23505';
+  end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.members_photo_off_trg()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if new.photo_url is not null and (new.active is not true or new.user_id is distinct from old.user_id) then
+    new.photo_url := null;
+  end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.members_tessera_trg()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if new.tessera is not null then
+    new.tessera := nullif(btrim(new.tessera), '');
+  end if;
+  if tg_op = 'INSERT' then
+    if new.tessera is null then
+      new.tessera := public.next_tessera();
+    elsif not public.is_admin() and auth.uid() is not null then
+      new.tessera := public.next_tessera();
+    end if;
+  elsif tg_op = 'UPDATE' then
+    if new.tessera is distinct from old.tessera
+       and not public.is_admin()
+       and auth.uid() is not null then
+      raise exception 'Solo un admin può modificare il numero di tessera' using errcode='42501';
+    end if;
+  end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.mod_nome(k text, def text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(nullif(btrim((select value->k->>'nome' from public.app_settings where key='moduli')),''),def) $function$;
+CREATE OR REPLACE FUNCTION public.moduli_valid(v jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+declare k text; m jsonb;
+begin
+  if v is null or jsonb_typeof(v)<>'object' then return false; end if;
+  for k in select jsonb_object_keys(v) loop
+    if k not in ('coppa','sfida','libri') then return false; end if;
+    m:=v->k; if jsonb_typeof(m)<>'object' then return false; end if;
+    if exists(select 1 from jsonb_object_keys(m) x where x not in ('attivo','nome','desc')) then return false; end if;
+    if jsonb_typeof(m->'attivo') is distinct from 'boolean' then return false; end if;
+    if m ? 'nome' and (jsonb_typeof(m->'nome')<>'string' or char_length(btrim(m->>'nome')) not between 2 and 40 or (m->>'nome') ~ '[<>]') then return false; end if;
+    if m ? 'desc' and (jsonb_typeof(m->'desc')<>'string' or char_length(m->>'desc')>120 or (m->>'desc') ~ '[<>]') then return false; end if;
+  end loop;
+  return true;
+end $function$;
+CREATE OR REPLACE FUNCTION public.mpg_stamp()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin new.updated_at:=now(); new.updated_by:=auth.uid(); return new; end $function$;
+CREATE OR REPLACE FUNCTION public.my_tessera()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare m public.members%rowtype; ls public.libro_soci%rowtype;
+begin
+  perform public.require_privacy_ok();
+  select * into m from public.members where user_id = auth.uid() and user_id is not null order by id limit 1;
+  if not found then raise exception 'Account non collegato a un socio' using errcode = '42501'; end if;
+  select * into ls from public.libro_soci where member_id = m.id and data_uscita is null order by data_ammissione desc nulls last limit 1;
+  return jsonb_build_object(
+    'nome', m.nome, 'cognome', coalesce(m.cognome, ''),
+    'numero', coalesce(nullif(ls.numero_tessera, ''), nullif(m.tessera, ''), ''),
+    'anno', extract(year from (now() at time zone 'Europe/Rome'))::int,
+    'stato', case when m.active is true and public.socio_in_regola(m.id) then 'valida' else 'non_in_regola' end,
+    'foto', m.photo_url);
+end $function$;
+CREATE OR REPLACE FUNCTION public.next_tessera()
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce((
+    select s.n::text
+    from generate_series(1, 100000) s(n)
+    where not exists (
+      select 1 from public.members m
+       where m.tessera is not null
+         and btrim(m.tessera) ~ '^[0-9]+$'
+         and btrim(m.tessera)::int = s.n
+    )
+    and not exists (
+      select 1 from public.libro_soci l
+       where l.numero_tessera is not null
+         and btrim(l.numero_tessera) ~ '^[0-9]+$'
+         and btrim(l.numero_tessera)::int = s.n
+    )
+    limit 1
+  ), '1');
+$function$;
+CREATE OR REPLACE FUNCTION public.norm_code(c text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select upper(regexp_replace(coalesce(c, ''), '[^A-Za-z0-9]', '', 'g')) $function$;
+CREATE OR REPLACE FUNCTION public.pg_valid_game_ids(a text[])
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select a is not null and coalesce(array_length(a,1),0)<=50 and array_position(a,null) is null
+     and not exists(select 1 from unnest(a) x where x !~ '^[A-Za-z0-9_-]{1,40}$')
+     and coalesce(array_length(a,1),0)=(select count(distinct x) from unnest(a) x)
+$function$;
+CREATE OR REPLACE FUNCTION public.photo_in_use(p_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists(select 1 from public.members m where m.photo_url = p_name and m.active is true)
+$function$;
+CREATE OR REPLACE FUNCTION public.photo_path_norm(p text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select case
+    when p is null or char_length(p) > 300 then null
+    when p ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/avatar(-[a-z0-9]{6,20})?\.(webp|jpg|jpeg|png)$' then p
+    when p ~ '^https://[a-z0-9]{20}\.supabase\.co/storage/v1/object/(public|sign|authenticated)/profile-photos/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/avatar(-[a-z0-9]{6,20})?\.(webp|jpg|jpeg|png)(\?[^#]*)?$'
+      then regexp_replace(p, '^https://[a-z0-9]{20}\.supabase\.co/storage/v1/object/(public|sign|authenticated)/profile-photos/([^?]+)(\?.*)?$', '\2')
+    else null end
+$function$;
+CREATE OR REPLACE FUNCTION public.photo_path_valid(p text, uid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select p is not null and uid is not null and char_length(p) <= 120
+     and p ~ ('^' || uid::text || '/avatar(-[a-z0-9]{6,20})?\.(webp|jpg|jpeg|png)$')
+$function$;
+CREATE OR REPLACE FUNCTION public.photo_url_valid(p_url text, p_uid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+  select
+    p_url is not null
+    and p_uid is not null
+    and char_length(p_url) between 80 and 300
+    and p_url ~ '^https://[a-z0-9]{20}\.supabase\.co/storage/v1/object/public/profile-photos/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/avatar\.(webp|jpg|jpeg|png)$'
+    and split_part(substr(p_url, 9), '.', 1) = split_part(split_part(coalesce(auth.jwt() ->> 'iss', ''), '//', 2), '.', 1)
+    and p_url like '%/profile-photos/' || p_uid::text || '/avatar.%';
+$function$;
+CREATE OR REPLACE FUNCTION public.plays_explained_trg()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if tg_op = 'UPDATE' and new.explained_member_id is not distinct from old.explained_member_id then
+    return new;
+  end if;
+  if (tg_op = 'INSERT' and new.explained_member_id is not null)
+     or (tg_op = 'UPDATE' and new.explained_member_id is distinct from old.explained_member_id) then
+    if not public.is_staff() then
+      if tg_op = 'INSERT' then new.explained_member_id := null;
+      else raise exception 'Solo lo staff può indicare chi ha spiegato il gioco' using errcode='42501';
+      end if;
+    end if;
+  end if;
+  if new.explained_member_id is not null
+     and not exists (select 1 from public.members m where m.id = new.explained_member_id) then
+    raise exception 'Socio non trovato';
+  end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.plays_gdr_ok(v jsonb)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select v is null or (
+    jsonb_typeof(v)='object'
+    and char_length(coalesce(v->>'sistema','')) <= 100
+    and coalesce(v->>'sistema','') !~ '[<>]'
+    and char_length(coalesce(v->>'avventura','')) <= 120
+    and coalesce(v->>'avventura','') !~ '[<>]'
+    and (coalesce(v->>'sessione','') = '' or (v->>'sessione') in ('one-shot','campagna'))
+    and (v->>'sessione_n' is null or (jsonb_typeof(v->'sessione_n')='number' and (v->>'sessione_n')::int between 1 and 999)
+         or (v->>'sessione_n') ~ '^[0-9]{1,3}$')
+    and (coalesce(v->>'esito','') = '' or (v->>'esito') in ('conclusa','in_corso'))
+    and char_length(coalesce(v->>'esito_nota','')) <= 200
+    and coalesce(v->>'esito_nota','') !~ '[<>]'
+    and char_length(coalesce(v->>'master_name','')) <= 60
+    and coalesce(v->>'master_name','') !~ '[<>]'
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.plays_players_ok(p jsonb)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select public.plays_scores_ok(p) and coalesce(bool_and(
+    char_length(coalesce(x->>'character','')) <= 40
+    and coalesce(x->>'character','') !~ '[<>]'
+  ), true)
+  from jsonb_array_elements(case when jsonb_typeof(p)='array' then p else '[]'::jsonb end) x;
+$function$;
+CREATE OR REPLACE FUNCTION public.plays_scores_ok(p jsonb)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(bool_and(x->>'score' is null or x->>'score'='' or (x->>'score' ~ '^-?[0-9]+([.,][0-9]+)?$' and abs(replace(x->>'score',',','.')::numeric)<=99999)),true)
+  from jsonb_array_elements(case when jsonb_typeof(p)='array' then p else '[]'::jsonb end) x $function$;
+CREATE OR REPLACE FUNCTION public.plays_scoring_check()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+  if new.scoring is null then
+    new.scoring := 'points';
+  end if;
+  if new.scoring not in ('points', 'winloss') then
+    raise exception 'Esito non valido.';
+  end if;
+  if new.scoring = 'winloss' then
+    if coalesce(new.coop, false) then
+      raise exception 'La modalita cooperativa non usa la sola vittoria o sconfitta.';
+    end if;
+    if exists (
+      select 1
+        from jsonb_array_elements(
+          case when jsonb_typeof(new.players) = 'array' then new.players else '[]'::jsonb end
+        ) x
+       where x->>'score' is not null and x->>'score' <> ''
+    ) then
+      raise exception 'Nelle partite senza punteggio i punti devono restare vuoti.';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.plays_sfida_check()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare s sfide; ok boolean;
+begin
+  if new.sfida_id is null then return new; end if;
+  if tg_op='UPDATE' and new.sfida_id is distinct from old.sfida_id and not public.is_staff() then new.sfida_id:=null; return new; end if;
+  select * into s from sfide where id=new.sfida_id;
+  ok := found
+    and new.game_id = any(s.proposti)
+    and not coalesce(new.coop,false)
+    and s.member_ids <@ array(select x->>'memberId' from jsonb_array_elements(coalesce(new.players,'[]'::jsonb)) x where x->>'memberId' is not null)
+    and new.date between (s.created_at at time zone 'Europe/Rome')::date and (s.created_at at time zone 'Europe/Rome')::date+7
+    and (tg_op='UPDATE' or s.created_by=auth.uid() or public.is_staff())
+    and (public.is_staff() or exists(select 1 from members m where m.user_id=auth.uid() and m.id=any(s.member_ids)))
+    and not exists(select 1 from plays p where p.sfida_id=new.sfida_id and p.id<>new.id);
+  if not ok then new.sfida_id:=null; end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.plays_teams_check()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+declare
+  n int;
+  bad boolean;
+begin
+  if new.teams is null then
+    if exists (
+      select 1
+        from jsonb_array_elements(
+          case when jsonb_typeof(new.players) = 'array' then new.players else '[]'::jsonb end
+        ) x
+       where x->>'teamId' is not null and x->>'teamId' <> ''
+    ) then
+      raise exception 'Una partita individuale non puo avere giocatori assegnati a una squadra.';
+    end if;
+    return new;
+  end if;
+
+  if jsonb_typeof(new.teams) <> 'array' then
+    raise exception 'Elenco squadre non valido.';
+  end if;
+
+  n := jsonb_array_length(new.teams);
+  if n < 2 or n > 8 then
+    raise exception 'Servono da 2 a 8 squadre.';
+  end if;
+
+  if coalesce(new.coop, false) or coalesce(new.play_kind, 'board') = 'gdr' then
+    raise exception 'La modalita cooperativa e le sessioni GDR non usano le squadre.';
+  end if;
+
+  if exists (
+    select 1 from jsonb_array_elements(new.teams) t
+     where t->>'id' is null or t->>'id' !~ '^[a-z0-9]{1,16}$'
+        or t->>'name' is null
+        or char_length(btrim(t->>'name')) < 1
+        or char_length(btrim(t->>'name')) > 30
+        or (t->>'name') ~ '[<>]'
+  ) then
+    raise exception 'Nome o codice squadra non valido.';
+  end if;
+
+  if exists (
+    select 1 from (
+      select t->>'id' as id, count(*) as c
+        from jsonb_array_elements(new.teams) t
+       group by 1
+    ) s where s.c > 1
+  ) then
+    raise exception 'Codice squadra duplicato.';
+  end if;
+
+  if new.scoring = 'winloss' and exists (
+    select 1 from jsonb_array_elements(new.teams) t
+     where t->>'score' is not null and t->>'score' <> ''
+  ) then
+    raise exception 'Nelle partite senza punteggio i punti delle squadre devono restare vuoti.';
+  end if;
+
+  if exists (
+    select 1 from jsonb_array_elements(new.teams) t
+     where t->>'score' is not null and t->>'score' <> ''
+       and not (t->>'score' ~ '^-?[0-9]+([.,][0-9]+)?$' and abs(replace(t->>'score', ',', '.')::numeric) <= 99999)
+  ) then
+    raise exception 'Punteggio di squadra non valido.';
+  end if;
+
+  if exists (
+    select 1
+      from jsonb_array_elements(
+        case when jsonb_typeof(new.players) = 'array' then new.players else '[]'::jsonb end
+      ) x
+     where x->>'teamId' is null or x->>'teamId' = ''
+        or not exists (
+          select 1 from jsonb_array_elements(new.teams) t
+           where t->>'id' = x->>'teamId'
+        )
+  ) then
+    raise exception 'Ogni giocatore deve appartenere a una squadra.';
+  end if;
+
+  if exists (
+    select 1 from jsonb_array_elements(new.teams) t
+     where not exists (
+       select 1
+         from jsonb_array_elements(
+           case when jsonb_typeof(new.players) = 'array' then new.players else '[]'::jsonb end
+         ) x
+        where x->>'teamId' = t->>'id'
+     )
+  ) then
+    raise exception 'Ogni squadra deve avere almeno un giocatore.';
+  end if;
+
+  return new;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.poll_aggiungi_opzione(p_id uuid, p jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  me text := public.cp_me();
+  r public.polls;
+  lab text;
+  i uuid;
+  n int;
+begin
+  perform public.require_privacy_ok();
+  if me is null then raise exception 'Solo i soci possono aggiungere un''opzione'; end if;
+  perform public.poll_chiudi_scaduti();
+  select * into r from public.polls where id=p_id for update;
+  if r.id is null or r.status <> 'aperto' then raise exception 'Questo sondaggio non accetta nuove opzioni'; end if;
+  if not r.allow_add and not public.is_staff() then raise exception 'In questo sondaggio solo lo staff può aggiungere opzioni'; end if;
+  select count(*) into n from public.poll_options where poll_id=p_id;
+  if n >= 24 then raise exception 'Al massimo 24 opzioni'; end if;
+  lab := public.poll_clean(p->>'label', 80);
+  if lab is null then raise exception 'Scrivi il testo dell''opzione'; end if;
+  insert into public.poll_options(poll_id, label, sort, game_id, bgg_id, thumb, added_by)
+  values (
+    p_id, lab, n+1,
+    nullif(left(coalesce(p->>'game_id',''), 40), ''),
+    case when (p->>'bgg_id') ~ '^\d{1,8}$' then (p->>'bgg_id')::int end,
+    case when coalesce(p->>'thumb','') ~ '^https://cf\.geekdo-images\.com/[A-Za-z0-9_./%=:()-]+$' then left(p->>'thumb',400) end,
+    me
+  ) returning id into i;
+  return i;
+end $function$;
+CREATE OR REPLACE FUNCTION public.poll_azione(p_id uuid, p_azione text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r public.polls;
+begin
+  perform public.require_privacy_ok();
+  if not public.is_staff() then raise exception 'Solo lo staff può gestire i sondaggi'; end if;
+  select * into r from public.polls where id=p_id for update;
+  if r.id is null then raise exception 'Sondaggio non trovato'; end if;
+  if p_azione='apri' then
+    if r.status not in ('bozza','chiuso') then raise exception 'Questo sondaggio non si può aprire'; end if;
+    if r.typ <> 'voto' and (select count(*) from public.poll_options where poll_id=p_id) < 2 then
+      raise exception 'Aggiungi almeno due opzioni prima di pubblicare'; end if;
+    if r.closes_at is not null and r.closes_at <= now() then raise exception 'La scadenza deve essere nel futuro'; end if;
+    update public.polls set status='aperto', published_at=coalesce(published_at, now()), closed_at=null, updated_at=now() where id=p_id;
+    if r.notify_on then perform public.poll_notify(p_id, 'uscita'); end if;
+  elsif p_azione='chiudi' then
+    if r.status <> 'aperto' then raise exception 'Solo un sondaggio aperto si può chiudere'; end if;
+    update public.polls set status='chiuso', closed_at=now(), updated_at=now() where id=p_id;
+  elsif p_azione='archivia' then
+    if r.status not in ('chiuso','aperto') then raise exception 'Si possono archiviare solo i sondaggi aperti o chiusi'; end if;
+    update public.polls set status='archiviato', closed_at=coalesce(closed_at, now()), updated_at=now() where id=p_id;
+  elsif p_azione='elimina' then
+    delete from public.polls where id=p_id;
+  else raise exception 'Azione non valida';
+  end if;
+end $function$;
+CREATE OR REPLACE FUNCTION public.poll_can_see(p polls, p_me text, p_staff boolean, p_voted boolean)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select p_staff
+      or p.results_vis = 'subito'
+      or (p.results_vis = 'dopo_voto' and (p_voted or p.status in ('chiuso','archiviato')))
+      or (p.results_vis = 'chiusura' and p.status in ('chiuso','archiviato'));
+$function$;
+CREATE OR REPLACE FUNCTION public.poll_chiudi_scaduti()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare n int;
+begin
+  update public.polls
+     set status='chiuso', closed_at=coalesce(closed_at, now()), updated_at=now()
+   where status='aperto' and closes_at is not null and closes_at <= now();
+  get diagnostics n = row_count;
+  return n;
+end $function$;
+CREATE OR REPLACE FUNCTION public.poll_choices_ok(p_typ text, p_max integer, p_opts uuid[], p_choices jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+AS $function$
+declare ids uuid[]; e uuid; k text; v text; n int; seen uuid[] := '{}';
+begin
+  if p_choices is null or jsonb_typeof(p_choices) <> 'object' then return false; end if;
+  if p_typ = 'singola' or p_typ = 'gioco' then
+    if jsonb_typeof(p_choices->'id') is null then return false; end if;
+    begin e := (p_choices->>'id')::uuid; exception when others then return false; end;
+    return e = any(p_opts) and (p_choices - 'id') = '{}'::jsonb;
+  elsif p_typ = 'multipla' then
+    if jsonb_typeof(p_choices->'ids') <> 'array' then return false; end if;
+    n := jsonb_array_length(p_choices->'ids');
+    if n < 1 or n > greatest(1, coalesce(p_max, 2)) then return false; end if;
+    for e in select (x#>>'{}')::uuid from jsonb_array_elements(p_choices->'ids') x
+    loop
+      if e is null or not (e = any(p_opts)) or e = any(seen) then return false; end if;
+      seen := seen || e;
+    end loop;
+    return (p_choices - 'ids') = '{}'::jsonb;
+  elsif p_typ = 'date' then
+    if jsonb_typeof(p_choices->'map') <> 'object' then return false; end if;
+    if (select count(*) from jsonb_object_keys(p_choices->'map')) <> coalesce(array_length(p_opts,1),0) then return false; end if;
+    for k, v in select key, value#>>'{}' from jsonb_each(p_choices->'map')
+    loop
+      begin e := k::uuid; exception when others then return false; end;
+      if not (e = any(p_opts)) then return false; end if;
+      if v not in ('si','forse','no') then return false; end if;
+    end loop;
+    return (p_choices - 'map') = '{}'::jsonb;
+  elsif p_typ = 'voto' then
+    n := case when jsonb_typeof(p_choices->'n')='number' then (p_choices->>'n')::int end;
+    if n is null or n < 1 or n > 5 then return false; end if;
+    if p_choices ? 'commento' then
+      if jsonb_typeof(p_choices->'commento') <> 'string' then return false; end if;
+      if char_length(p_choices->>'commento') > 200 then return false; end if;
+    end if;
+    return (p_choices - 'n' - 'commento') = '{}'::jsonb;
+  elsif p_typ = 'classifica' then
+    if jsonb_typeof(p_choices->'ord') <> 'array' then return false; end if;
+    n := jsonb_array_length(p_choices->'ord');
+    if n <> coalesce(array_length(p_opts,1),0) or n < 2 then return false; end if;
+    for e in select (x#>>'{}')::uuid from jsonb_array_elements(p_choices->'ord') x
+    loop
+      if e is null or not (e = any(p_opts)) or e = any(seen) then return false; end if;
+      seen := seen || e;
+    end loop;
+    return (p_choices - 'ord') = '{}'::jsonb;
+  end if;
+  return false;
+end $function$;
+CREATE OR REPLACE FUNCTION public.poll_clean(t text, n integer)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select nullif(left(btrim(regexp_replace(coalesce(t,''),'[\u0000-\u001f<>]','','g')), n), '');
+$function$;
+CREATE OR REPLACE FUNCTION public.poll_collega_desideri(p_id uuid, p_option uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  me text := public.cp_me();
+  r public.polls;
+  o public.poll_options;
+  i uuid;
+  payload jsonb;
+begin
+  perform public.require_privacy_ok();
+  if not public.is_staff() then raise exception 'Solo lo staff può collegare il risultato alla lista desideri'; end if;
+  if me is null then raise exception 'Account non collegato a una scheda socio'; end if;
+  select * into r from public.polls where id=p_id;
+  if r.id is null or r.typ <> 'gioco' or r.status not in ('chiuso','archiviato') then
+    raise exception 'Si può collegare solo un sondaggio «Scegli il gioco» già chiuso'; end if;
+  select * into o from public.poll_options where id=p_option and poll_id=p_id;
+  if o.id is null then raise exception 'Opzione non trovata'; end if;
+  if o.bgg_id is null then raise exception 'Per proporlo nella lista desideri serve un gioco con identificativo BoardGameGeek'; end if;
+  payload := jsonb_build_object(
+    'bgg_id', o.bgg_id,
+    'nome', o.label,
+    'thumb', o.thumb,
+    'perche', 'Primo o scelto dal sondaggio «' || r.title || '»'
+  );
+  -- des_proponi solleva eccezioni già chiare (già in collezione / già in lista)
+  i := public.des_proponi(payload);
+  return i;
+end $function$;
+CREATE OR REPLACE FUNCTION public.poll_lista()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  me text := public.cp_me();
+  st boolean := public.is_staff();
+  has_act boolean := false;
+  rows jsonb := '[]'::jsonb;
+  r public.polls;
+  voted boolean;
+  see boolean;
+  opts jsonb;
+  totals jsonb;
+  names jsonb;
+  n_ok int;
+  n_all int;
+begin
+  if me is null and not st then raise exception 'Solo i soci possono vedere i sondaggi'; end if;
+  perform public.poll_tick();
+  has_act := exists(
+    select 1 from public.polls p
+     where p.status='aperto' and (p.closes_at is null or p.closes_at > now())
+  );
+  select count(*)::int into n_all from public.members m where m.active;
+  for r in
+    select * from public.polls p
+     where (st)
+        or (p.status='aperto' and (p.closes_at is null or p.closes_at > now()))
+        or (p.status='chiuso' and has_act)
+     order by (p.status='aperto' and p.pinned) desc, p.published_at desc nulls last, p.created_at desc
+  loop
+    voted := me is not null and exists(select 1 from public.poll_participants t where t.poll_id=r.id and t.member_id=me);
+    see := public.poll_can_see(r, me, st, voted);
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id',o.id,'label',o.label,'sort',o.sort,'game_id',o.game_id,'bgg_id',o.bgg_id,'thumb',o.thumb
+    ) order by o.sort, o.created_at), '[]') into opts
+    from public.poll_options o where o.poll_id=r.id;
+    totals := null; names := null;
+    if see then
+      if r.typ in ('singola','gioco') then
+        select coalesce(jsonb_object_agg(x.k, x.c), '{}') into totals from (
+          select b.choices->>'id' k, count(*)::int c from public.poll_ballots b
+           where b.poll_id=r.id group by 1) x;
+        if not r.anonymous then
+          select coalesce(jsonb_object_agg(x.k, x.ids), '{}') into names from (
+            select b.choices->>'id' k, jsonb_agg(b.member_id order by b.member_id) ids
+              from public.poll_ballots b where b.poll_id=r.id and b.member_id is not null group by 1) x;
+        end if;
+      elsif r.typ='multipla' then
+        select coalesce(jsonb_object_agg(x.k, x.c), '{}') into totals from (
+          select e#>>'{}' k, count(*)::int c from public.poll_ballots b,
+            jsonb_array_elements(b.choices->'ids') e where b.poll_id=r.id group by 1) x;
+      elsif r.typ='date' then
+        select coalesce(jsonb_object_agg(x.k, jsonb_build_object('si',x.si,'forse',x.forse,'no',x.no)), '{}') into totals from (
+          select key k,
+            count(*) filter (where value#>>'{}'='si')::int si,
+            count(*) filter (where value#>>'{}'='forse')::int forse,
+            count(*) filter (where value#>>'{}'='no')::int no
+          from public.poll_ballots b, jsonb_each(b.choices->'map')
+          where b.poll_id=r.id group by 1) x;
+      elsif r.typ='voto' then
+        select jsonb_build_object(
+          'media', (select round(avg((choices->>'n')::numeric),1) from public.poll_ballots where poll_id=r.id),
+          'n', (select count(*)::int from public.poll_ballots where poll_id=r.id),
+          'dist', coalesce((select jsonb_object_agg(v,c) from (
+            select choices->>'n' v, count(*)::int c from public.poll_ballots where poll_id=r.id group by 1) s), '{}')
+        ) into totals;
+      elsif r.typ='classifica' then
+        select coalesce(jsonb_object_agg(x.k, x.pts), '{}') into totals from (
+          select e.val#>>'{}' k, sum(n - ord)::int pts
+            from public.poll_ballots b,
+              jsonb_array_elements(b.choices->'ord') with ordinality as e(val, ord),
+              lateral (select jsonb_array_length(b.choices->'ord') n) z
+           where b.poll_id=r.id group by 1) x;
+      end if;
+    end if;
+    select count(*)::int into n_ok from public.poll_participants t where t.poll_id=r.id;
+    rows := rows || jsonb_build_array(jsonb_build_object(
+      'id', r.id, 'title', r.title, 'help', r.help, 'typ', r.typ, 'status', r.status,
+      'closes_at', r.closes_at, 'results_vis', r.results_vis, 'anonymous', r.anonymous,
+      'allow_add', r.allow_add, 'pinned', r.pinned, 'xp', r.xp,
+      'badge_icon', r.badge_icon, 'badge_name', r.badge_name, 'max_choices', r.max_choices,
+      'created_at', r.created_at, 'published_at', r.published_at, 'closed_at', r.closed_at,
+      'options', opts, 'voted', voted, 'can_see', see,
+      'totals', case when see then totals else null end,
+      'names', case when see and not r.anonymous then names else null end,
+      'n_voted', n_ok, 'n_members', n_all
+    ));
+  end loop;
+  return jsonb_build_object(
+    'me', me, 'staff', st, 'admin', public.is_admin(),
+    'has_active', has_act,
+    'notices', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', n.id, 'poll_id', n.poll_id, 'kind', n.kind, 'title', p.title, 'created_at', n.created_at
+      ) order by n.created_at desc)
+      from public.poll_notices n join public.polls p on p.id=n.poll_id
+      where me is not null and n.member_id=me and n.read_at is null), '[]'),
+    'badges', coalesce((select jsonb_agg(jsonb_build_object('icon', g.icon, 'name', g.name, 'poll_id', g.poll_id))
+      from public.poll_badge_grant g where me is not null and g.member_id=me), '[]'),
+    'polls', rows
+  );
+end $function$;
+CREATE OR REPLACE FUNCTION public.poll_me()
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select public.cp_me();
+$function$;
+CREATE OR REPLACE FUNCTION public.poll_notifiche_lette(p_id uuid DEFAULT NULL::uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me text := public.cp_me();
+begin
+  perform public.require_privacy_ok();
+  if me is null then return; end if;
+  update public.poll_notices set read_at=now()
+   where member_id=me and read_at is null
+     and (p_id is null or poll_id=p_id);
+end $function$;
+CREATE OR REPLACE FUNCTION public.poll_notify(p_id uuid, p_kind text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  insert into public.poll_notices(poll_id, member_id, kind)
+  select p_id, m.id, p_kind
+    from public.members m
+   where m.active and m.user_id is not null
+     and (p_kind <> 'promemoria' or not exists (
+        select 1 from public.poll_participants t where t.poll_id=p_id and t.member_id=m.id))
+  on conflict (poll_id, member_id, kind) do nothing;
+end $function$;
+CREATE OR REPLACE FUNCTION public.poll_salva(p jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  me text := public.cp_me();
+  i uuid;
+  t text; h text; typ text; vis text;
+  opts jsonb; o jsonb; oid uuid;
+  sort int := 0;
+  st0 text;
+begin
+  perform public.require_privacy_ok();
+  if not public.is_staff() then raise exception 'Solo lo staff può creare o modificare un sondaggio'; end if;
+  if me is null then raise exception 'Account non collegato a una scheda socio'; end if;
+  if p is null or jsonb_typeof(p) <> 'object' or octet_length(p::text) > 20000 then raise exception 'Dati non validi'; end if;
+  t := public.poll_clean(p->>'title', 80);
+  if t is null then raise exception 'Scrivi un titolo (massimo 80 caratteri)'; end if;
+  h := public.poll_clean(p->>'help', 280);
+  typ := p->>'typ';
+  if typ is null or typ not in ('singola','multipla','date','gioco','voto','classifica') then
+    raise exception 'Tipo di sondaggio non valido'; end if;
+  vis := coalesce(nullif(p->>'results_vis',''), 'dopo_voto');
+  if vis not in ('subito','dopo_voto','chiusura') then raise exception 'Visibilità dei risultati non valida'; end if;
+  if p ? 'id' and nullif(p->>'id','') is not null then
+    begin i := (p->>'id')::uuid; exception when others then raise exception 'Sondaggio non valido'; end;
+    select status into st0 from public.polls where id=i for update;
+    if st0 is null then raise exception 'Sondaggio non trovato'; end if;
+    if st0 in ('chiuso','archiviato') then raise exception 'Non si può modificare un sondaggio chiuso o archiviato'; end if;
+    update public.polls set
+      title=t, help=h, typ=typ, results_vis=vis,
+      anonymous=coalesce((p->>'anonymous')::boolean, false),
+      allow_add=coalesce((p->>'allow_add')::boolean, false),
+      pinned=coalesce((p->>'pinned')::boolean, false),
+      notify_on=coalesce((p->>'notify_on')::boolean, true),
+      remind_hours=case when (p->>'remind_hours') ~ '^\d{1,3}$' and (p->>'remind_hours')::int between 0 and 168 then (p->>'remind_hours')::int else 24 end,
+      xp=case when (p->>'xp') ~ '^\d{1,2}$' and (p->>'xp')::int between 0 and 50 then (p->>'xp')::int else 0 end,
+      badge_icon=public.poll_clean(p->>'badge_icon', 16),
+      badge_name=public.poll_clean(p->>'badge_name', 40),
+      max_choices=case when typ='multipla' and (p->>'max_choices') ~ '^\d$' and (p->>'max_choices')::int between 1 and 8 then (p->>'max_choices')::int else 2 end,
+      closes_at=case when nullif(p->>'closes_at','') is null then null else (p->>'closes_at')::timestamptz end,
+      updated_at=now()
+    where id=i;
+    if typ <> 'voto' then
+      delete from public.poll_options where poll_id=i
+        and not exists (select 1 from public.poll_participants t where t.poll_id=i);
+      if not exists(select 1 from public.poll_participants t where t.poll_id=i) then
+        delete from public.poll_options where poll_id=i;
+      end if;
+    end if;
+  else
+    insert into public.polls(title, help, typ, status, results_vis, anonymous, allow_add, pinned, notify_on,
+      remind_hours, xp, badge_icon, badge_name, max_choices, closes_at, created_by)
+    values (t, h, typ, 'bozza', vis,
+      coalesce((p->>'anonymous')::boolean, false),
+      coalesce((p->>'allow_add')::boolean, false),
+      coalesce((p->>'pinned')::boolean, false),
+      coalesce((p->>'notify_on')::boolean, true),
+      case when (p->>'remind_hours') ~ '^\d{1,3}$' and (p->>'remind_hours')::int between 0 and 168 then (p->>'remind_hours')::int else 24 end,
+      case when (p->>'xp') ~ '^\d{1,2}$' and (p->>'xp')::int between 0 and 50 then (p->>'xp')::int else 0 end,
+      public.poll_clean(p->>'badge_icon', 16),
+      public.poll_clean(p->>'badge_name', 40),
+      case when typ='multipla' and (p->>'max_choices') ~ '^\d$' and (p->>'max_choices')::int between 1 and 8 then (p->>'max_choices')::int else 2 end,
+      case when nullif(p->>'closes_at','') is null then null else (p->>'closes_at')::timestamptz end,
+      me)
+    returning id into i;
+  end if;
+  if typ <> 'voto' then
+    if exists(select 1 from public.poll_participants t where t.poll_id=i) then
+      null; -- non si sostituiscono le opzioni dopo i primi voti
+    else
+      opts := case when jsonb_typeof(p->'options')='array' then p->'options' else '[]' end;
+      if jsonb_array_length(opts) > 24 then raise exception 'Al massimo 24 opzioni'; end if;
+      if typ <> 'voto' and jsonb_array_length(opts) < 2 then raise exception 'Aggiungi almeno due opzioni'; end if;
+      sort := 0;
+      for o in select value from jsonb_array_elements(opts)
+      loop
+        sort := sort + 1;
+        insert into public.poll_options(poll_id, label, sort, game_id, bgg_id, thumb, added_by)
+        values (
+          i,
+          public.poll_clean(o->>'label', 80),
+          sort,
+          nullif(left(coalesce(o->>'game_id',''), 40), ''),
+          case when (o->>'bgg_id') ~ '^\d{1,8}$' then (o->>'bgg_id')::int end,
+          case when coalesce(o->>'thumb','') ~ '^https://cf\.geekdo-images\.com/[A-Za-z0-9_./%=:()-]+$' then left(o->>'thumb',400) end,
+          me
+        );
+        if public.poll_clean(o->>'label', 80) is null then raise exception 'Ogni opzione deve avere un testo'; end if;
+      end loop;
+    end if;
+  end if;
+  if typ in ('singola','multipla','date','gioco','classifica') and not exists(select 1 from public.poll_options where poll_id=i) then
+    raise exception 'Aggiungi almeno due opzioni';
+  end if;
+  return i;
+end $function$;
+CREATE OR REPLACE FUNCTION public.poll_tick()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r record;
+begin
+  perform public.poll_chiudi_scaduti();
+  for r in
+    select id, remind_hours, closes_at from public.polls
+     where status='aperto' and remind_hours > 0 and closes_at is not null
+       and now() >= closes_at - make_interval(hours => remind_hours)
+  loop
+    perform public.poll_notify(r.id, 'promemoria');
+  end loop;
+end $function$;
+CREATE OR REPLACE FUNCTION public.poll_vota(p_id uuid, p_choices jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  me text := public.cp_me();
+  r public.polls;
+  opts uuid[];
+  already boolean := false;
+  ch jsonb;
+begin
+  perform public.require_privacy_ok();
+  if me is null then raise exception 'Solo i soci possono votare'; end if;
+  if p_choices is null or jsonb_typeof(p_choices) <> 'object' or octet_length(p_choices::text) > 4000 then
+    raise exception 'Voto non valido'; end if;
+  perform public.poll_chiudi_scaduti();
+  select * into r from public.polls where id=p_id for update;
+  if r.id is null or r.status <> 'aperto' or (r.closes_at is not null and r.closes_at <= now()) then
+    raise exception 'Questo sondaggio non è aperto'; end if;
+  select coalesce(array_agg(id), '{}') into opts from public.poll_options where poll_id=p_id;
+  -- pulizia commento voto
+  if r.typ='voto' and p_choices ? 'commento' then
+    p_choices := jsonb_set(p_choices, '{commento}', to_jsonb(left(regexp_replace(coalesce(p_choices->>'commento',''),'[\u0000-\u001f<>]','','g'), 200)));
+    if btrim(p_choices->>'commento') = '' then p_choices := p_choices - 'commento'; end if;
+  end if;
+  if not public.poll_choices_ok(r.typ, r.max_choices, opts, p_choices) then
+    raise exception 'Il voto non rispetta le regole di questo sondaggio'; end if;
+  already := exists(select 1 from public.poll_participants t where t.poll_id=p_id and t.member_id=me);
+  if already and r.anonymous then
+    raise exception 'Nei sondaggi anonimi il voto non si può cambiare'; end if;
+  if already and not r.anonymous then
+    delete from public.poll_ballots where poll_id=p_id and member_id=me;
+    insert into public.poll_ballots(poll_id, member_id, choices, created_at)
+    values (p_id, me, p_choices, now());
+    update public.poll_participants set voted_at=now() where poll_id=p_id and member_id=me;
+  else
+    insert into public.poll_participants(poll_id, member_id) values (p_id, me)
+      on conflict do nothing;
+    if r.anonymous then
+      insert into public.poll_ballots(poll_id, member_id, choices, created_at)
+      values (p_id, null, p_choices, date_trunc('day', now()));
+    else
+      insert into public.poll_ballots(poll_id, member_id, choices, created_at)
+      values (p_id, me, p_choices, now());
+    end if;
+    if r.xp > 0 then
+      insert into public.poll_xp_grant(poll_id, member_id, xp) values (p_id, me, r.xp)
+        on conflict do nothing;
+    end if;
+    if r.badge_icon is not null and r.badge_name is not null then
+      insert into public.poll_badge_grant(poll_id, member_id, icon, name)
+      values (p_id, me, r.badge_icon, r.badge_name)
+        on conflict do nothing;
+    end if;
+  end if;
+  -- marca lette le notifiche di questo sondaggio
+  update public.poll_notices set read_at=coalesce(read_at, now())
+   where poll_id=p_id and member_id=me;
+  return jsonb_build_object('ok', true, 'xp', case when already then 0 else r.xp end,
+    'badge', case when already then null else r.badge_name end);
+end $function$;
+CREATE OR REPLACE FUNCTION public.privacy_accept()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare ver text;
+        acc timestamptz;
+        uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'Accesso richiesto' using errcode = '42501';
+  end if;
+  ver := public.privacy_current_version();
+  if ver is null then
+    raise exception 'Nessuna informativa in vigore';
+  end if;
+  select c.accepted_at into acc
+    from public.privacy_consents c
+   where c.user_id = uid and c.version = ver;
+  if acc is not null then
+    return jsonb_build_object('ok', true, 'version', ver, 'accepted_at', acc);
+  end if;
+  insert into public.privacy_consents(user_id, version, accepted_at)
+  values (uid, ver, now())
+  on conflict (user_id, version) do nothing;
+  select c.accepted_at into acc
+    from public.privacy_consents c
+   where c.user_id = uid and c.version = ver;
+  return jsonb_build_object('ok', true, 'version', ver, 'accepted_at', acc);
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.privacy_current_version()
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select nullif(btrim(value->>'version'), '')
+    from public.app_settings
+   where key = 'privacy'
+   limit 1;
+$function$;
+CREATE OR REPLACE FUNCTION public.privacy_is_ok()
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare ver text;
+begin
+  if auth.uid() is null then
+    return false;
+  end if;
+  ver := public.privacy_current_version();
+  if ver is null then
+    return true; -- nessuna informativa in vigore
+  end if;
+  return exists (
+    select 1 from public.privacy_consents c
+     where c.user_id = auth.uid() and c.version = ver
+  );
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.privacy_settings_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if tg_op = 'DELETE' then
+    if old.key = 'privacy' then
+      raise exception 'L''informativa privacy non si elimina da qui' using errcode = '42501';
+    end if;
+    return old;
+  end if;
+  if new.key = 'privacy' then
+    if current_setting('pergioco.privacy_write', true) is distinct from 'on' then
+      raise exception 'L''informativa si modifica solo da Configurazione' using errcode = '42501';
+    end if;
+    if not public.privacy_valid(new.value) then
+      raise exception 'Informativa privacy non valida';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.privacy_status()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare ver text;
+        acc timestamptz;
+begin
+  if auth.uid() is null then
+    return jsonb_build_object('ok', false, 'autenticato', false, 'in_vigore', false, 'version', null, 'accepted_at', null);
+  end if;
+  ver := public.privacy_current_version();
+  if ver is null then
+    return jsonb_build_object('ok', true, 'autenticato', true, 'in_vigore', false, 'version', null, 'accepted_at', null);
+  end if;
+  select c.accepted_at into acc
+    from public.privacy_consents c
+   where c.user_id = auth.uid() and c.version = ver;
+  return jsonb_build_object(
+    'ok', acc is not null,
+    'autenticato', true,
+    'in_vigore', true,
+    'version', ver,
+    'accepted_at', acc
+  );
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.privacy_testo()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v jsonb;
+begin
+  select value into v from public.app_settings where key = 'privacy' limit 1;
+  if v is null then
+    return jsonb_build_object('in_vigore', false, 'version', null, 'text', '', 'titolare', '');
+  end if;
+  return jsonb_build_object(
+    'in_vigore', true,
+    'version', v->>'version',
+    'text', v->>'text',
+    'titolare', coalesce(v->>'titolare','')
+  );
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.privacy_valid(v jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+begin
+  if v is null or jsonb_typeof(v) <> 'object' then return false; end if;
+  if jsonb_typeof(v->'version') is distinct from 'string' then return false; end if;
+  if jsonb_typeof(v->'text') is distinct from 'string' then return false; end if;
+  if not (v->>'version') ~ '^[A-Za-z0-9._-]{1,20}$' then return false; end if;
+  if length(v->>'text') < 1 or length(v->>'text') > 20000 then return false; end if;
+  if v ? 'titolare' and jsonb_typeof(v->'titolare') is distinct from 'string' then return false; end if;
+  if length(coalesce(v->>'titolare','')) > 200 then return false; end if;
+  return true;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.rate_game(p_game text, p_voto integer, p_commento text DEFAULT NULL::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mid text;
+begin
+  perform public.require_privacy_ok();
+ select id into mid from members where user_id=auth.uid() and active order by created_at limit 1;
+ if mid is null then raise exception 'Il tuo account non è collegato a un socio'; end if;
+ if p_voto is null then delete from game_ratings where member_id=mid and game_id=p_game; return; end if;
+ if p_voto<1 or p_voto>10 then raise exception 'Il voto va da 1 a 10'; end if;
+ if not exists(select 1 from plays where game_id=p_game and players @> jsonb_build_array(jsonb_build_object('memberId',mid))) then
+  raise exception 'Puoi votare solo i giochi che hai giocato'; end if;
+ insert into game_ratings(member_id,game_id,voto,commento) values(mid,p_game,p_voto,nullif(left(btrim(coalesce(p_commento,'')),200),''))
+ on conflict(member_id,game_id) do update set voto=excluded.voto,commento=excluded.commento,updated_at=now();
+end $function$;
+CREATE OR REPLACE FUNCTION public.rating_moderate(p_member text, p_game text, p_delete boolean DEFAULT false)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok();
+ if not public.is_staff() then raise exception 'Solo staff'; end if;
+ if p_delete then delete from game_ratings where member_id=p_member and game_id=p_game;
+ else update game_ratings set commento=null,updated_at=now() where member_id=p_member and game_id=p_game; end if;
+end $function$;
+CREATE OR REPLACE FUNCTION public.rc_avatar_ok(p text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select p is null or p in (
+    'custode-arco','esploratore-e','re-dei-meeple','inventore','golem-dadi',
+    'cartografa','cavaliere','maga','ladra','drago','pirata','alchimista',
+    'base-meeple-navy','base-meeple-oro','base-meeple-teal'
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.rc_base_avatar(p text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select p in ('base-meeple-navy','base-meeple-oro','base-meeple-teal');
+$function$;
+CREATE OR REPLACE FUNCTION public.rc_colore_ok(p text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select p is null or p in (
+    '#14254a','#c4921a','#2a4785','#1e7a43','#8b1e3f','#0e6b8a','#3d2c8a','#a34b12'
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.rc_icona_ok(p text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select p is null or p in (
+    'socio-fondatore-b','pioniere','tester','dado-5','dado-5-past',
+    'coppa','d20','pergamena','clessidra','lanterna'
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.rc_past_president_trg()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if tg_op = 'INSERT' and new.ricompensa_id = 'presidente' then
+    insert into public.socio_ricompense(member_id, ricompensa_id, assegnata_da, auto)
+    values (new.member_id, 'past-president', new.assegnata_da, true)
+    on conflict (member_id, ricompensa_id) do nothing;
+  end if;
+  return new;
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.rc_solo_admin(p_id text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select p_id in ('presidente','past-president');
+$function$;
+CREATE OR REPLACE FUNCTION public.record_assoluti()
+ RETURNS TABLE(k text, member_id text, v integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select * from (
+    select 'presenze'::text, p.member_id, count(*)::int from evento_pren p join eventi e on e.id=p.evento_id
+      where p.presente and p.member_id is not null and not e.annullato group by p.member_id
+    union all select 'voti', member_id, count(*)::int from desideri_voti group by member_id
+    union all select 'spiego', member_id, count(*)::int from desideri_spiego group by member_id
+    union all select 'avverati', proposto_da, count(*)::int from desideri where proposto_da is not null
+      and (stato='arrivato' or (stato='archiviato' and game_id is not null)) group by proposto_da
+    union all select 'coppe', campione, count(*)::int from coppe where campione is not null and stato<>'bozza' group by campione
+    union all select 'coppa_vinti', i.vincitore, count(*)::int from coppa_incontri i join coppe c on c.id=i.coppa_id
+      where i.vincitore is not null and c.stato<>'bozza' group by i.vincitore
+  ) x(k, member_id, v)
+  where auth.uid() is not null and x.member_id in (select id from members where active);
+$function$;
+CREATE OR REPLACE FUNCTION public.require_active_member()
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mid text;
+begin
+  if public.is_staff() then
+    select id into mid from public.members
+     where user_id = auth.uid() and user_id is not null
+     order by id limit 1;
+    return mid;
+  end if;
+  if public.is_deactivated_user() then
+    raise exception 'Account disattivato. Per rinnovare la tessera associativa, contatta lo staff.'
+      using errcode='42501';
+  end if;
+  select id into mid from public.members
+   where user_id = auth.uid() and user_id is not null
+     and active is true
+     and coalesce(sospeso, false) is not true
+   order by id limit 1;
+  if mid is null then
+    if exists (
+      select 1 from public.members
+      where user_id = auth.uid() and user_id is not null and coalesce(sospeso, false)
+    ) then
+      raise exception 'Il tuo account è sospeso: puoi consultare l''app, ma in questo periodo non puoi fare questa azione.'
+        using errcode='42501';
+    end if;
+    raise exception 'Account non collegato a un socio' using errcode='42501';
+  end if;
+  return mid;
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.require_privacy_ok()
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if auth.uid() is null then
+    raise exception 'Accesso richiesto' using errcode = '42501';
+  end if;
+  if not public.privacy_is_ok() then
+    raise exception 'Per continuare devi accettare l''informativa privacy' using errcode = '42501';
+  end if;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.reset_password_with_code(p_code text, p_email text, p_password text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'auth'
+AS $function$
+declare mc public.member_codes; uid uuid;
+begin
+  if length(coalesce(p_password, '')) < 8 then raise exception 'La password deve avere almeno 8 caratteri'; end if;
+  select * into mc from public.member_codes where code = public.norm_code(p_code) and used_at is null;
+  if not found then raise exception 'Codice non valido o già usato'; end if;
+  select u.id into uid from public.members m join auth.users u on u.id = m.user_id
+   where m.id = mc.member_id and lower(u.email) = lower(trim(p_email));
+  if uid is null then raise exception 'Codice ed email non corrispondono'; end if;
+  update auth.users set encrypted_password = crypt(p_password, gen_salt('bf')), updated_at = now() where id = uid;
+  update public.member_codes set used_at = now(), used_for = 'nuova password' where member_id = mc.member_id;
+end $function$;
+CREATE OR REPLACE FUNCTION public.ricompensa_assegna(p_member text, p_ricompensa text, p_on boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null or not public.is_staff() then
+    raise exception 'Solo admin o moderatori' using errcode='42501';
+  end if;
+  if p_member is null or p_member !~ '^[A-Za-z0-9_-]{1,64}$' then raise exception 'Socio non valido'; end if;
+  if p_ricompensa is null or p_ricompensa !~ '^[a-z0-9-]{2,40}$' then raise exception 'Ricompensa non valida'; end if;
+  if public.rc_solo_admin(p_ricompensa) and not public.is_admin() then
+    raise exception 'Solo gli admin possono assegnare o revocare questa ricompensa' using errcode='42501';
+  end if;
+  if not exists (select 1 from public.members where id=p_member) then raise exception 'Socio non trovato'; end if;
+  if not exists (select 1 from public.ricompense where id=p_ricompensa) then raise exception 'Ricompensa non trovata'; end if;
+  if coalesce(p_on, true) then
+    insert into public.socio_ricompense(member_id, ricompensa_id, assegnata_da, auto)
+    values (p_member, p_ricompensa, auth.uid(), false)
+    on conflict (member_id, ricompensa_id) do nothing;
+  else
+    delete from public.socio_ricompense where member_id=p_member and ricompensa_id=p_ricompensa;
+    delete from public.socio_ricompensa_scelte where member_id=p_member and ricompensa_id=p_ricompensa;
+  end if;
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.ricompensa_elimina(p_id text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null or not public.is_staff() then
+    raise exception 'Solo admin o moderatori' using errcode='42501';
+  end if;
+  if p_id is null or p_id !~ '^[a-z0-9-]{2,40}$' then raise exception 'Identificativo non valido'; end if;
+  if public.rc_solo_admin(p_id) and not public.is_admin() then
+    raise exception 'Solo gli admin possono modificare questa ricompensa' using errcode='42501';
+  end if;
+  delete from public.ricompense where id=p_id;
+  if not found then raise exception 'Ricompensa non trovata'; end if;
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.ricompensa_salva(p jsonb)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_id text;
+  v_nome text;
+  v_titolo text;
+  v_icona text;
+  v_colore text;
+  v_cornice text;
+  v_sfondo text;
+  v_avatar text[];
+  v_vis boolean;
+  v_modo text;
+  v_param jsonb;
+  v_pri integer;
+  v_av text;
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null or not public.is_staff() then
+    raise exception 'Solo admin o moderatori' using errcode='42501';
+  end if;
+  if public.rc_solo_admin(lower(btrim(coalesce(p->>'id','')))) and not public.is_admin() then
+    raise exception 'Solo gli admin possono modificare questa ricompensa' using errcode='42501';
+  end if;
+  if p is null or jsonb_typeof(p)<>'object' then
+    raise exception 'Dati non validi';
+  end if;
+  v_id := lower(btrim(coalesce(p->>'id','')));
+  if v_id is null or v_id !~ '^[a-z0-9-]{2,40}$' then
+    raise exception 'Identificativo non valido';
+  end if;
+  v_nome := left(btrim(coalesce(p->>'nome','')), 60);
+  if char_length(v_nome) not between 2 and 60 then
+    raise exception 'Nome non valido';
+  end if;
+  v_titolo := nullif(left(btrim(coalesce(p->>'titolo','')), 60), '');
+  v_icona := nullif(btrim(coalesce(p->>'icona','')), '');
+  if not public.rc_icona_ok(v_icona) then raise exception 'Icona non valida'; end if;
+  v_colore := nullif(lower(btrim(coalesce(p->>'colore',''))), '');
+  if not public.rc_colore_ok(v_colore) then raise exception 'Colore non valido'; end if;
+  v_cornice := nullif(btrim(coalesce(p->>'cornice','')), '');
+  if v_cornice is not null and v_cornice not in ('oro','navy','doppio','alloro') then
+    raise exception 'Cornice non valida';
+  end if;
+  v_sfondo := nullif(btrim(coalesce(p->>'sfondo','')), '');
+  if v_sfondo is not null and v_sfondo not in ('navy-gold','navy','gold','teal','verde','bordeaux','viola') then
+    raise exception 'Sfondo non valido';
+  end if;
+  v_avatar := array[]::text[];
+  if p ? 'avatar' and jsonb_typeof(p->'avatar')='array' then
+    if jsonb_array_length(p->'avatar')>8 then raise exception 'Troppi avatar'; end if;
+    for v_av in select jsonb_array_elements_text(p->'avatar') loop
+      v_av := btrim(v_av);
+      if not public.rc_avatar_ok(v_av) then raise exception 'Avatar non valido'; end if;
+      if not (v_av = any(v_avatar)) then v_avatar := v_avatar || v_av; end if;
+    end loop;
+  end if;
+  v_vis := coalesce((p->>'visibile')::boolean, true);
+  v_modo := coalesce(nullif(btrim(p->>'modo'),''), 'manuale');
+  if v_modo not in ('manuale','tessera_entro','ruolo') then raise exception 'Modo non valido'; end if;
+  v_param := coalesce(p->'modo_param', '{}'::jsonb);
+  if jsonb_typeof(v_param)<>'object' then raise exception 'Parametri non validi'; end if;
+  if v_modo='tessera_entro' then
+    if coalesce(v_param->>'entro','') !~ '^\d{4}-\d{2}-\d{2}$' then
+      raise exception 'Data di scadenza non valida';
+    end if;
+  end if;
+  v_pri := coalesce(nullif(p->>'priorita','')::int, 0);
+  if v_pri not between 0 and 1000 then raise exception 'Priorità non valida'; end if;
+
+  insert into public.ricompense(id,nome,titolo,icona,colore_nome,cornice,sfondo,avatar_sbloccati,visibile,modo,modo_param,priorita)
+  values (v_id,v_nome,v_titolo,v_icona,v_colore,v_cornice,v_sfondo,v_avatar,v_vis,v_modo,v_param,v_pri)
+  on conflict (id) do update set
+    nome=excluded.nome, titolo=excluded.titolo, icona=excluded.icona,
+    colore_nome=excluded.colore_nome, cornice=excluded.cornice, sfondo=excluded.sfondo,
+    avatar_sbloccati=excluded.avatar_sbloccati, visibile=excluded.visibile,
+    modo=excluded.modo, modo_param=excluded.modo_param, priorita=excluded.priorita;
+  return v_id;
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.ricompensa_scegli(p_tipo text, p_ricompensa text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mid text;
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null then raise exception 'Devi prima accedere' using errcode='42501'; end if;
+  select id into mid from public.members where user_id=auth.uid();
+  if mid is null then raise exception 'Account non collegato a nessuna scheda socio'; end if;
+  if p_tipo is null or p_tipo not in ('titolo','colore','icona','cornice','sfondo','avatar') then
+    raise exception 'Tipo non valido';
+  end if;
+  if p_ricompensa is null or btrim(p_ricompensa)='' then
+    delete from public.socio_ricompensa_scelte where member_id=mid and tipo=p_tipo;
+    return;
+  end if;
+  if p_ricompensa !~ '^[a-z0-9-]{2,40}$' then raise exception 'Ricompensa non valida'; end if;
+  if not exists (
+    select 1 from public.socio_ricompense a
+    join public.ricompense r on r.id=a.ricompensa_id
+    where a.member_id=mid and a.ricompensa_id=p_ricompensa and r.visibile
+  ) then
+    raise exception 'Non hai questa ricompensa';
+  end if;
+  insert into public.socio_ricompensa_scelte(member_id, tipo, ricompensa_id)
+  values (mid, p_tipo, p_ricompensa)
+  on conflict (member_id, tipo) do update set ricompensa_id=excluded.ricompensa_id;
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.ricompense_stato()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if auth.uid() is null then raise exception 'Devi prima accedere' using errcode='42501'; end if;
+  return jsonb_build_object(
+    'catalogo', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', r.id, 'nome', r.nome, 'titolo', r.titolo, 'icona', r.icona,
+        'colore', r.colore_nome, 'cornice', r.cornice, 'sfondo', r.sfondo,
+        'avatar', to_jsonb(r.avatar_sbloccati), 'visibile', r.visibile,
+        'modo', r.modo, 'modo_param', r.modo_param, 'priorita', r.priorita
+      ) order by r.priorita desc, r.nome)
+      from public.ricompense r
+      where r.visibile or public.is_staff()), '[]'::jsonb),
+    'assegnate', coalesce((select jsonb_agg(jsonb_build_object(
+        'member_id', a.member_id, 'ricompensa_id', a.ricompensa_id
+      ))
+      from public.socio_ricompense a
+      join public.ricompense r on r.id=a.ricompensa_id
+      where r.visibile or public.is_staff()), '[]'::jsonb),
+    'scelte', coalesce((select jsonb_agg(jsonb_build_object(
+        'member_id', s.member_id, 'tipo', s.tipo, 'ricompensa_id', s.ricompensa_id
+      ))
+      from public.socio_ricompensa_scelte s
+      join public.ricompense r on r.id=s.ricompensa_id
+      where r.visibile or public.is_staff()), '[]'::jsonb)
+  );
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.ricompense_sync_auto()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  r record;
+  v_entro date;
+  v_escl text[];
+  v_n int := 0;
+  n int;
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null or not public.is_staff() then raise exception 'Solo admin o moderatori' using errcode='42501'; end if;
+  for r in select * from public.ricompense where modo='tessera_entro' loop
+    begin
+      v_entro := (r.modo_param->>'entro')::date;
+    exception when others then
+      continue;
+    end;
+    if v_entro is null then continue; end if;
+    v_escl := array(
+      select jsonb_array_elements_text(coalesce(r.modo_param->'escludi','[]'::jsonb))
+    );
+    insert into public.socio_ricompense(member_id, ricompensa_id, assegnata_da, auto)
+    select distinct ls.member_id, r.id, null::uuid, true
+    from public.libro_soci ls
+    join public.libro_quote q on q.socio_id=ls.id
+    where ls.member_id is not null
+      and ls.member_id ~ '^[A-Za-z0-9_-]{1,64}$'
+      and exists (select 1 from public.members m where m.id=ls.member_id)
+      and (
+        (q.data_pagamento is not null and q.data_pagamento <= v_entro)
+        or (q.data_pagamento is null and q.anno <= extract(year from v_entro)::int)
+      )
+      and not exists (
+        select 1 from public.socio_ricompense x
+        where x.member_id=ls.member_id and x.ricompensa_id = any(v_escl)
+      )
+    on conflict (member_id, ricompensa_id) do nothing;
+    get diagnostics n = row_count;
+    v_n := v_n + n;
+  end loop;
+  return jsonb_build_object('assegnate', v_n);
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.search_members(p_q text)
+ RETURNS TABLE(id text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+  select m.id from public.members m
+  where auth.uid() is not null and length(trim(coalesce(p_q,'')))>=2
+    and extensions.unaccent(lower(concat_ws(' ',m.nome,m.cognome,m.soprannome,m.nome))) like '%'||extensions.unaccent(lower(trim(p_q)))||'%'
+  order by m.active desc, m.nome, m.cognome limit 20 $function$;
+CREATE OR REPLACE FUNCTION public.serata_ci_sono(p_on boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mid text; d date := public.serata_oggi();
+begin
+  perform public.require_privacy_ok();
+  mid := public.require_active_member();
+  if mid is null then raise exception 'Account non collegato a un socio' using errcode = '42501'; end if;
+  if coalesce(p_on, false) then
+    insert into public.serata_presenze(giorno, member_id) values (d, mid) on conflict do nothing;
+  else
+    delete from public.serata_presenze where giorno = d and member_id = mid;
+  end if;
+  delete from public.serata_presenze where giorno < d - 30; -- minimizzazione: niente storico
+  return jsonb_build_object('giorno', d, 'on', coalesce(p_on, false),
+    'n', (select count(*) from public.serata_presenze where giorno = d));
+end $function$;
+CREATE OR REPLACE FUNCTION public.serata_ci_sono_lista()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare d date := public.serata_oggi();
+begin
+  perform public.require_privacy_ok();
+  if not public.can_read_app() then raise exception 'Account disattivato' using errcode = '42501'; end if;
+  return jsonb_build_object('giorno', d, 'ids', coalesce((
+    select jsonb_agg(p.member_id order by p.created_at) from public.serata_presenze p
+      join public.members m on m.id = p.member_id and m.active is true
+     where p.giorno = d), '[]'::jsonb));
+end $function$;
+CREATE OR REPLACE FUNCTION public.serata_oggi()
+ RETURNS date
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+  -- come romeEveningDate() nell'app: fino alle 8 del mattino vale ancora la serata di ieri
+  select ((now() at time zone 'Europe/Rome') - interval '8 hours')::date
+$function$;
+CREATE OR REPLACE FUNCTION public.set_stats_pubbliche(p boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare n int;
+begin
+  perform public.require_privacy_ok();
+ if auth.uid() is null then raise exception 'Accedi'; end if;
+ if p is null then raise exception 'Valore non valido'; end if;
+ update members set stats_pubbliche=p where user_id=auth.uid() and user_id is not null;
+ get diagnostics n=row_count;
+ if n=0 then raise exception 'Il tuo account non è collegato a un socio'; end if; end $function$;
+CREATE OR REPLACE FUNCTION public.sf_valid_ids(a text[], lo integer, hi integer)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select a is not null and coalesce(array_length(a,1),0) between lo and hi and array_position(a,null) is null
+     and not exists(select 1 from unnest(a) x where x !~ '^[A-Za-z0-9_-]{1,60}$')
+     and coalesce(array_length(a,1),0)=(select count(distinct x) from unnest(a) x)
+$function$;
+CREATE OR REPLACE FUNCTION public.sfide_check()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare k text; v jsonb; n int;
+begin
+  if tg_op='UPDATE' then raise exception 'Le sfide non si modificano'; end if;
+  new.created_by:=auth.uid(); new.created_at:=now();
+  if new.created_by is null then raise exception 'Accesso richiesto'; end if;
+  if not public.is_staff() and not exists(select 1 from members m where m.user_id=auth.uid() and m.id=any(new.member_ids)) then
+    raise exception 'Puoi creare solo sfide a cui partecipi'; end if;
+  if (select count(*) from members where id=any(new.member_ids))<>cardinality(new.member_ids) then raise exception 'Socio inesistente'; end if;
+  if (select count(*) from games where id=any(new.proposti) and not coop)<>cardinality(new.proposti) then raise exception 'Gioco non valido'; end if;
+  if (select count(*) from jsonb_object_keys(new.pronostico))<>cardinality(new.member_ids) then raise exception 'Pronostico non valido'; end if;
+  for k,v in select * from jsonb_each(new.pronostico) loop
+    if not (k=any(new.member_ids)) or jsonb_typeof(v)<>'number' or v::numeric<0 or v::numeric>2 then raise exception 'Pronostico non valido'; end if;
+  end loop;
+  select count(*) into n from sfide where created_by=new.created_by and (created_at at time zone 'Europe/Rome')::date=(now() at time zone 'Europe/Rome')::date;
+  if n>=20 then raise exception 'Limite di 20 sfide al giorno raggiunto'; end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.signup_check_code()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mc public.member_codes;
+begin
+  select * into mc from public.member_codes where code = public.norm_code(new.raw_user_meta_data ->> 'code') and used_at is null;
+  if not found then
+    if exists (select 1 from public.admins where lower(email) = lower(new.email)) then return new; end if;
+    raise exception 'Codice non valido o già usato';
+  end if;
+  if exists (select 1 from public.members where id = mc.member_id and user_id is not null) then
+    raise exception 'Questo socio ha già un account: per cambiare password usa "Password dimenticata"'; end if;
+  update public.member_codes set used_at = now(), used_for = 'registrazione' where member_id = mc.member_id;
+  new.raw_user_meta_data := (coalesce(new.raw_user_meta_data, '{}'::jsonb) - 'code') || jsonb_build_object('member_id', mc.member_id);
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.signup_link_member()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if new.raw_user_meta_data ? 'member_id' then
+    update public.members set user_id = new.id where id = new.raw_user_meta_data ->> 'member_id' and user_id is null;
+  end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.socio_in_regola(m text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ select exists(select 1 from public.libro_soci where member_id=m and data_uscita is null and stato_quote='in_regola') $function$;
+CREATE OR REPLACE FUNCTION public.staff_member_residenza(p_member text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r record;
+begin
+  if p_member is null or p_member !~ '^[A-Za-z0-9_-]{1,64}$' then return null; end if;
+  if not public.is_staff() and not exists (
+       select 1 from public.members m where m.id = p_member and m.user_id is not null and m.user_id = auth.uid()
+     ) then
+    raise exception 'Solo lo staff o l''interessato' using errcode='42501';
+  end if;
+  select s.indirizzo, s.cap, s.comune, s.provincia
+    into r
+    from public.libro_soci s
+   where s.member_id = p_member
+   order by s.data_uscita nulls first
+   limit 1;
+  if not found then return null; end if;
+  return jsonb_build_object(
+    'indirizzo', r.indirizzo, 'cap', r.cap, 'comune', r.comune, 'provincia', r.provincia
+  );
+end $function$;
+CREATE OR REPLACE FUNCTION public.staff_meta_pending()
+ RETURNS TABLE(game_id text, status text, attempts smallint)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+ select m.game_id,m.status,m.attempts from public.game_meta m where public.is_staff() and m.status in ('pending','error') $function$;
+CREATE OR REPLACE FUNCTION public.staff_soci_sospesi()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if auth.uid() is null or not public.is_staff() then
+    raise exception 'Solo admin o moderatori' using errcode='42501';
+  end if;
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'id', m.id,
+      'nota', m.sospeso_nota,
+      'dal', m.sospeso_dal,
+      'rientro', m.sospeso_rientro
+    ))
+    from public.members m
+    where m.sospeso), '[]'::jsonb);
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.staff_socio_sospeso(p_id text, p_sospeso boolean, p_nota text, p_rientro date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_nota text;
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null or not public.is_staff() then
+    raise exception 'Solo admin o moderatori' using errcode='42501';
+  end if;
+  if p_id is null or p_id !~ '^[A-Za-z0-9_-]{1,64}$' then raise exception 'Socio non valido'; end if;
+  if not exists (select 1 from public.members where id=p_id) then raise exception 'Socio non trovato'; end if;
+  v_nota := nullif(left(btrim(coalesce(p_nota,'')), 300), '');
+  if coalesce(p_sospeso, false) then
+    update public.members set
+      sospeso=true,
+      sospeso_nota=v_nota,
+      sospeso_dal=coalesce(sospeso_dal, now()),
+      sospeso_rientro=p_rientro
+    where id=p_id;
+  else
+    update public.members set
+      sospeso=false,
+      sospeso_nota=null,
+      sospeso_dal=null,
+      sospeso_rientro=null
+    where id=p_id;
+  end if;
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.strip_signup_code()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if new.raw_user_meta_data ? 'code' then new.raw_user_meta_data := new.raw_user_meta_data - 'code'; end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.table_cancel(p_table text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mine text; t public.tables%rowtype;
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null then raise exception 'Accesso richiesto' using errcode='42501'; end if;
+  select id into mine from public.members where user_id=auth.uid() and active limit 1;
+  if mine is null then raise exception 'Account non collegato a un socio' using errcode='42501'; end if;
+  select * into t from public.tables where id=p_table for update;
+  if not found then raise exception 'Tavolo non trovato' using errcode='P0002'; end if;
+  if t.host_id is distinct from mine then raise exception 'Puoi annullare solo il tavolo che hai aperto' using errcode='42501'; end if;
+  if coalesce(t.status,'open')<>'open' then raise exception 'Il tavolo è già chiuso' using errcode='42501'; end if;
+  delete from public.tables where id=p_table;
+end $function$;
+CREATE OR REPLACE FUNCTION public.table_seat(p_table text, p_action text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mine text; t public.tables%rowtype; pl jsonb;
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null then raise exception 'Accesso richiesto' using errcode='42501'; end if;
+  if p_action not in ('join','leave') then raise exception 'Azione non valida' using errcode='22023'; end if;
+  select id into mine from public.members where user_id=auth.uid() and active limit 1;
+  if mine is null then raise exception 'Account non collegato a un socio' using errcode='42501'; end if;
+  select * into t from public.tables where id=p_table for update;
+  if not found then raise exception 'Tavolo non trovato' using errcode='P0002'; end if;
+  if coalesce(t.status,'open')<>'open' then raise exception 'Il tavolo è chiuso' using errcode='42501'; end if;
+  pl:=coalesce(t.players,'[]'::jsonb);
+  if p_action='join' then
+    if t.date < (now() at time zone 'Europe/Rome')::date then raise exception 'Il tavolo è passato' using errcode='42501'; end if;
+    if exists(select 1 from jsonb_array_elements(pl) x where x->>'memberId'=mine) then return pl; end if;
+    if jsonb_array_length(pl) >= t.seats then raise exception 'Tavolo pieno' using errcode='42501'; end if;
+    pl:=pl||jsonb_build_array(jsonb_build_object('memberId',mine));
+  else
+    if t.host_id is not distinct from mine and not public.is_staff() then
+      raise exception 'Non puoi lasciare il tavolo che hai aperto: annullalo' using errcode='42501';
+    end if;
+    pl:=coalesce((select jsonb_agg(x order by o) from jsonb_array_elements(pl) with ordinality a(x,o) where coalesce(x->>'memberId','')<>mine),'[]'::jsonb);
+  end if;
+  update public.tables set players=pl where id=p_table;
+  return pl;
+end $function$;
+CREATE OR REPLACE FUNCTION public.table_type_capacity(p_date date, p_type text)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(
+    (select capacity from public.table_type_caps where date=p_date and type_id=p_type),
+    (select capacity_default from public.table_types where id=p_type and attivo),
+    0);
+$function$;
+CREATE OR REPLACE FUNCTION public.table_type_count(p_date date, p_type text)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select count(*)::int from public.tables
+  where date=p_date and type_id=p_type and coalesce(status,'open')='open';
+$function$;
+CREATE OR REPLACE FUNCTION public.tables_host_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mine text;
+begin
+  if public.is_staff() then return new; end if;
+  select id into mine from public.members where user_id=auth.uid() and active limit 1;
+  if mine is null then raise exception 'Account non collegato a un socio' using errcode='42501'; end if;
+  if jsonb_array_length(coalesce(new.players,'[]'::jsonb)) > coalesce(new.seats,99) then raise exception 'Tavolo pieno' using errcode='42501'; end if;
+  if tg_op='INSERT' then
+    if new.host_id is distinct from mine then raise exception 'Puoi ospitare solo come te stesso' using errcode='42501'; end if;
+    if not exists(select 1 from jsonb_array_elements(coalesce(new.players,'[]'::jsonb)) x where x->>'memberId'=mine) then raise exception 'Chi apre il tavolo deve giocarci' using errcode='42501'; end if;
+    return new;
+  end if;
+  if new.host_id is distinct from old.host_id then raise exception 'Puoi ospitare solo come te stesso' using errcode='42501'; end if;
+  if old.host_id is distinct from mine and
+     (new.date,new.evening,new.game_id,new.seats,new.start_time,new.note,new.created_at,new.status,new.play_id,
+      new.type_id,new.master_member_id,new.master_name,new.game_name,new.bgg_rpg_id,new.versione)
+     is distinct from
+     (old.date,old.evening,old.game_id,old.seats,old.start_time,old.note,old.created_at,old.status,old.play_id,
+      old.type_id,old.master_member_id,old.master_name,old.game_name,old.bgg_rpg_id,old.versione) then
+    raise exception 'Solo chi ha aperto il tavolo può modificarlo' using errcode='42501';
+  end if;
+  if not exists(select 1 from jsonb_array_elements(coalesce(new.players,'[]'::jsonb)) x where x->>'memberId'=new.host_id) then
+    raise exception 'Non puoi lasciare il tavolo che hai aperto: annullalo' using errcode='42501';
+  end if;
+  if new.play_id is not null and new.play_id is distinct from old.play_id and not exists(select 1 from public.plays where id=new.play_id) then
+    raise exception 'Partita collegata non valida' using errcode='42501';
+  end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.tables_no_past()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if new.date < (now() at time zone 'Europe/Rome')::date then raise exception 'Non puoi aprire tavoli in una data passata' using errcode='22007'; end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.tables_type_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare cap int; cnt int; k text;
+begin
+  if new.type_id is null then new.type_id := 'board'; end if;
+  select kind into k from public.table_types where id=new.type_id and attivo;
+  if k is null then raise exception 'Tipo di tavolo non valido o disattivo' using errcode='22023'; end if;
+  if coalesce(btrim(new.start_time),'') = '' or new.start_time !~ '^[0-2][0-9]:[0-5][0-9]$' then
+    raise exception 'Orario di inizio obbligatorio' using errcode='22023';
+  end if;
+  if new.versione is not null then
+    new.versione := btrim(new.versione);
+    if new.versione = '' then new.versione := null; end if;
+  end if;
+  if new.game_name is not null then
+    new.game_name := btrim(new.game_name);
+    if new.game_name = '' then new.game_name := null; end if;
+  end if;
+  if k = 'board' then
+    if new.game_id is null then raise exception 'Scegli un gioco' using errcode='22023'; end if;
+    new.versione := null;
+  elsif k = 'gdr' then
+    if coalesce(btrim(new.game_name),'') = '' and new.game_id is null then
+      raise exception 'Indica il gioco GDR' using errcode='22023';
+    end if;
+    if new.master_member_id is null and coalesce(btrim(new.master_name),'') = '' then
+      new.master_member_id := new.host_id;
+    end if;
+    new.versione := null;
+  elsif k = 'war' then
+    new.game_id := null; new.game_name := null; new.bgg_rpg_id := null;
+    new.master_member_id := null; new.master_name := null;
+  elsif k = 'custom' then
+    new.game_id := null;
+  end if;
+  if tg_op = 'INSERT' or (tg_op='UPDATE' and (new.date,new.type_id,new.status) is distinct from (old.date,old.type_id,old.status)) then
+    if coalesce(new.status,'open') = 'open' then
+      cap := public.table_type_capacity(new.date, new.type_id);
+      select count(*) into cnt from public.tables
+        where date=new.date and type_id=new.type_id and coalesce(status,'open')='open'
+          and (tg_op='INSERT' or id is distinct from old.id);
+      if cnt >= cap then
+        raise exception 'Tipo pieno per questa serata' using errcode='P0001';
+      end if;
+    end if;
+  end if;
+  return new;
+end $function$;
+CREATE OR REPLACE FUNCTION public.tavoli_cfg_valid(v jsonb)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select v is not null and jsonb_typeof(v)='object'
+    and (v->>'ora_default') ~ '^[0-2][0-9]:[0-5][0-9]$'
+    and jsonb_typeof(v->'pieno_msg')='string'
+    and char_length(btrim(v->>'pieno_msg')) between 10 and 280
+    and (v->>'pieno_msg') !~ '[<>]'
+    and jsonb_typeof(coalesce(v->'whatsapp_url','""'::jsonb))='string'
+    and char_length(coalesce(v->>'whatsapp_url','')) <= 200
+    and (coalesce(v->>'whatsapp_url','') = '' or (v->>'whatsapp_url') ~ '^https://(chat\.whatsapp\.com|wa\.me)/');
+$function$;
+CREATE OR REPLACE FUNCTION public.testi_valid(v jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+declare k text; s text; lim jsonb:='{
+ "gp_period":[1,40],"gp_all":[1,40],"gp_range":[1,40],"gp_member":[1,40],"gp_from":[1,40],"gp_to":[1,40],
+ "santo":[2,40],"festa":[0,5],"antero":[2,20],"anteri":[2,20],"coppa_breve":[2,30],"coppa_plur":[2,30],
+ "coppa_intro":[0,400],"coppa_regole_tavoli":[0,600],"coppa_regole_1v1":[0,600],"ente_nome":[2,80],
+ "ente_cf":[0,16],"collezione":[2,40],"gm_tutto":[2,20],"gm_gdt":[2,20],"gm_gdr":[2,20],"g8_oggi":[2,30],
+ "g8_prox":[2,30],"g8_tav1":[2,20],"g8_tavn":[2,20],"g8_lib1":[2,30],"g8_libn":[2,30],"g8_pieni":[2,40],
+ "lv_invito":[5,60],"lv_come":[2,40],"lv_max":[2,40],"ibgg_titolo":[2,60],"ibgg_sub":[2,80],
+ "ibgg_viaFile":[2,40],"ibgg_viaUser":[2,40],"ibgg_viaUserSoon":[2,40],"ibgg_viaUserHelp":[2,120],
+ "ibgg_viaUserGo":[2,40],"ibgg_viaUserWait":[2,80],"ibgg_viaUserErr":[2,80],"ibgg_attrib":[2,60],
+ "ibgg_anteprima":[2,40],"ibgg_mostra":[2,20],"ibgg_tutto":[2,20],"ibgg_importa":[2,60],"ibgg_esito":[2,40],
+ "ibgg_viaUserCheck":[2,40],"ibgg_viaUserOk":[2,60],"ibgg_viaUserMissing":[2,80],"ibgg_viaUserRecent":[2,40],
+ "ibgg_viaUserRemove":[2,40],"ibgg_src":[2,40],"irpg_src":[2,40],"irpg_titolo":[2,60],"irpg_sub":[2,80],
+ "irpg_viaUser":[2,40],"irpg_viaUserHelp":[2,160],"irpg_viaUserWait":[2,80],"irpg_viaUserErr":[2,80],
+ "irpg_viaUserMissing":[2,80],"irpg_attrib":[2,60],"irpg_fileHelp":[2,160],"irpg_viaFileSub":[2,80],
+ "irpg_viaUserSub":[2,80],"tt_pieno":[10,280],"tt_wa":[0,200],"tt_ora":[5,5],"tt_ora_lab":[2,40],
+ "tt_gest":[2,40],"tt_tipi":[2,40],"tt_cap":[2,40],"tt_master":[2,40],"tt_gioco":[2,40],"tt_nota":[2,40],
+ "tt_posti":[2,40],"tt_versione":[2,40],"tt_versione_ph":[2,80],"tt_filtro":[2,40],"tt_tutto":[2,20],
+ "tt_reg_gdr":[2,50],"tt_reg_altro":[2,50],"tt_sistema":[2,40],"tt_avventura":[2,40],"tt_sessione":[2,40],
+ "tt_oneshot":[2,30],"tt_campagna":[2,30],"tt_sess_n":[2,30],"tt_esito":[2,30],"tt_conclusa":[2,40],
+ "tt_incorso":[2,30],"tt_esito_nota":[2,40],"tt_pg":[2,30],"tt_nome_partita":[2,30]
+}';
+begin
+  if v is null or jsonb_typeof(v)<>'object' then return false; end if;
+  for k in select jsonb_object_keys(v) loop
+    if not lim ? k then return false; end if;
+    if jsonb_typeof(v->k)<>'string' then return false; end if;
+    s:=v->>k;
+    if char_length(btrim(s)) not between (lim->k->>0)::int and (lim->k->>1)::int then return false; end if;
+    if s ~ '[<>]' then return false; end if;
+    if k not in ('coppa_intro','coppa_regole_tavoli','coppa_regole_1v1','tt_pieno') and s ~ '["&]' then return false; end if;
+    if k='ente_cf' and s !~ '^[A-Za-z0-9]*$' then return false; end if;
+    if k='festa' and btrim(s) !~ '^((0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]))?$' then return false; end if;
+  end loop;
+  return true;
+end $function$;
+CREATE OR REPLACE FUNCTION public.txt_arr_ok(a text[], maxn integer, maxlen integer)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select a is null or (cardinality(a) <= maxn and not exists(select 1 from unnest(a) x where x is null or btrim(x)='' or not public.txt_ok(x,maxlen))) $function$;
+CREATE OR REPLACE FUNCTION public.txt_ok(t text, maxlen integer)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select t is null or (char_length(t) <= maxlen and t !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F]')
+$function$;
+CREATE OR REPLACE FUNCTION public.update_my_profile(p_soprannome text, p_avatar text, p_color text, p_fav_game_id text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null then raise exception 'Devi prima accedere'; end if;
+  update public.members set
+    soprannome = nullif(left(trim(coalesce(p_soprannome, '')), 40), ''),
+    avatar = nullif(left(coalesce(p_avatar, ''), 16), ''),
+    color = case when p_color ~ '^#[0-9a-fA-F]{6}$' then p_color else null end,
+    fav_game_id = nullif(p_fav_game_id, '')
+  where user_id = auth.uid();
+  if not found then raise exception 'Account non collegato a nessuna scheda socio'; end if;
+end $function$;
+CREATE OR REPLACE FUNCTION public.update_my_profile(p_soprannome text, p_avatar text, p_color text, p_fav_game_id text, p_photo_url text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_photo text; v_av text; mid text;
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null then raise exception 'Devi prima accedere'; end if;
+  select id into mid from public.members where user_id = auth.uid();
+  if mid is null then raise exception 'Account non collegato a nessuna scheda socio'; end if;
+  v_av := nullif(left(coalesce(p_avatar, ''), 16), '');
+  if v_av is not null and public.rc_avatar_ok(v_av) and not public.rc_base_avatar(v_av) then
+    if not exists (select 1 from public.socio_ricompense a join public.ricompense r on r.id = a.ricompensa_id
+                    where a.member_id = mid and r.visibile and v_av = any(r.avatar_sbloccati)) then
+      raise exception 'Avatar non sbloccato';
+    end if;
+  end if;
+  if p_photo_url is null or btrim(p_photo_url) = '' then
+    v_photo := null;
+  else
+    v_photo := public.photo_path_norm(btrim(p_photo_url));
+    if v_photo is null or not public.photo_path_valid(v_photo, auth.uid()) then raise exception 'Foto non valida'; end if;
+    if not exists (select 1 from storage.objects o where o.bucket_id = 'profile-photos' and o.name = v_photo) then
+      raise exception 'Foto non trovata: ricaricala';
+    end if;
+  end if;
+  update public.members set
+    soprannome = nullif(left(trim(coalesce(p_soprannome, '')), 40), ''),
+    avatar = v_av,
+    color = case when p_color ~ '^#[0-9a-fA-F]{6}$' then p_color else null end,
+    fav_game_id = nullif(p_fav_game_id, ''),
+    photo_url = v_photo
+  where id = mid;
+end $function$;
+CREATE OR REPLACE FUNCTION public.wrapped_set(p_attivo boolean, p_anno integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok();
+  if not public.is_staff() then raise exception 'Solo lo staff può attivare il Wrapped'; end if;
+  if p_attivo is null or p_anno is null or p_anno < 2020 or p_anno > extract(year from now())::int then
+    raise exception 'Anno non valido'; end if;
+  insert into public.app_settings(key, value)
+    values ('wrapped', jsonb_build_object('attivo', p_attivo, 'anno', p_anno))
+    on conflict (key) do update set value = excluded.value;
+  return public.wrapped_stato();
+end $function$;
+CREATE OR REPLACE FUNCTION public.wrapped_stato()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v jsonb; st boolean := public.is_staff(); me text := public.cp_me();
+begin
+  if auth.uid() is null then raise exception 'Accesso richiesto'; end if;
+  select value into v from public.app_settings where key = 'wrapped';
+  return jsonb_build_object(
+    'attivo', coalesce((v->>'attivo')::boolean, false),
+    'anno', coalesce((v->>'anno')::int, extract(year from now())::int),
+    'me', me, 'staff', st);
+end $function$;
+CREATE OR REPLACE FUNCTION public.xp_for_level(n integer)
+ RETURNS integer
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$ select 15*(n-1)*(n-1)+35*(n-1) $function$;
+
+-- ---- vincoli (chiavi, unicità, controlli, chiavi esterne) ----
+do $i$ begin if not exists (select 1 from pg_constraint where conname='admins_email_len_chk' and conrelid='public.admins'::regclass) then
+  alter table public.admins add constraint admins_email_len_chk CHECK (txt_ok(email, 254));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='admins_pkey' and conrelid='public.admins'::regclass) then
+  alter table public.admins add constraint admins_pkey PRIMARY KEY (email);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='antero_albo_emoji_ok' and conrelid='public.antero_albo'::regclass) then
+  alter table public.antero_albo add constraint antero_albo_emoji_ok CHECK (((emoji IS NULL) OR ((char_length(emoji) >= 1) AND (char_length(emoji) <= 16) AND (emoji !~ '[\u0001-\u007f]'::text))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='antero_albo_nome_check' and conrelid='public.antero_albo'::regclass) then
+  alter table public.antero_albo add constraint antero_albo_nome_check CHECK (((char_length(nome) >= 1) AND (char_length(nome) <= 40)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='antero_albo_pkey' and conrelid='public.antero_albo'::regclass) then
+  alter table public.antero_albo add constraint antero_albo_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='antero_albo_scelte_check' and conrelid='public.antero_albo'::regclass) then
+  alter table public.antero_albo add constraint antero_albo_scelte_check CHECK (((scelte >= 0) AND (scelte <= 1000)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='antero_mecc_emoji_solo_emoji' and conrelid='public.antero_meccaniche'::regclass) then
+  alter table public.antero_meccaniche add constraint antero_mecc_emoji_solo_emoji CHECK (((emoji IS NULL) OR ((char_length(emoji) >= 1) AND (char_length(emoji) <= 16) AND (emoji !~ '[\u0001-\u1fff\u2100-\u214f]'::text) AND (emoji !~ '[[:alpha:][:digit:][:space:][:cntrl:]]'::text) AND (emoji ~ '^[\u2190-\u2bff\u3030\u303d\u3297\u3299\U0001F000-\U0001FAFF]'::text))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='antero_meccaniche_nome_check' and conrelid='public.antero_meccaniche'::regclass) then
+  alter table public.antero_meccaniche add constraint antero_meccaniche_nome_check CHECK (((nome = btrim(nome)) AND (char_length(nome) >= 1) AND (char_length(nome) <= 40) AND (nome !~ '[<>"`\\{}]'::text) AND (nome !~ '[[:cntrl:]]'::text) AND (upper(nome) <> 'ANTERO'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='antero_meccaniche_ordine_check' and conrelid='public.antero_meccaniche'::regclass) then
+  alter table public.antero_meccaniche add constraint antero_meccaniche_ordine_check CHECK (((ordine >= 0) AND (ordine <= 100000)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='antero_meccaniche_pkey' and conrelid='public.antero_meccaniche'::regclass) then
+  alter table public.antero_meccaniche add constraint antero_meccaniche_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='app_settings_bgg_recent_users_chk' and conrelid='public.app_settings'::regclass) then
+  alter table public.app_settings add constraint app_settings_bgg_recent_users_chk CHECK (((key <> 'bgg_recent_users'::text) OR bgg_recent_users_valid(value)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='app_settings_brand_chk' and conrelid='public.app_settings'::regclass) then
+  alter table public.app_settings add constraint app_settings_brand_chk CHECK (((key <> 'brand'::text) OR brand_valid(value)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='app_settings_gdr_rec_chk' and conrelid='public.app_settings'::regclass) then
+  alter table public.app_settings add constraint app_settings_gdr_rec_chk CHECK (((key <> 'gdr_rec'::text) OR gdr_rec_valid(value)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='app_settings_moduli_chk' and conrelid='public.app_settings'::regclass) then
+  alter table public.app_settings add constraint app_settings_moduli_chk CHECK (((key <> 'moduli'::text) OR moduli_valid(value)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='app_settings_pkey' and conrelid='public.app_settings'::regclass) then
+  alter table public.app_settings add constraint app_settings_pkey PRIMARY KEY (key);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='app_settings_privacy_valid' and conrelid='public.app_settings'::regclass) then
+  alter table public.app_settings add constraint app_settings_privacy_valid CHECK (((key <> 'privacy'::text) OR privacy_valid(value)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='app_settings_tavoli_cfg_chk' and conrelid='public.app_settings'::regclass) then
+  alter table public.app_settings add constraint app_settings_tavoli_cfg_chk CHECK (((key <> 'tavoli_cfg'::text) OR tavoli_cfg_valid(value)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='app_settings_testi_chk' and conrelid='public.app_settings'::regclass) then
+  alter table public.app_settings add constraint app_settings_testi_chk CHECK (((key <> 'testi'::text) OR testi_valid(value)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='bgg_api_cache_pkey' and conrelid='public.bgg_api_cache'::regclass) then
+  alter table public.bgg_api_cache add constraint bgg_api_cache_pkey PRIMARY KEY (key);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_finale_coppa_id_pos_key' and conrelid='public.coppa_finale'::regclass) then
+  alter table public.coppa_finale add constraint coppa_finale_coppa_id_pos_key UNIQUE (coppa_id, pos);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_finale_pkey' and conrelid='public.coppa_finale'::regclass) then
+  alter table public.coppa_finale add constraint coppa_finale_pkey PRIMARY KEY (coppa_id, member_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_finale_pos_check' and conrelid='public.coppa_finale'::regclass) then
+  alter table public.coppa_finale add constraint coppa_finale_pos_check CHECK ((pos >= 1));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ci_ab' and conrelid='public.coppa_incontri'::regclass) then
+  alter table public.coppa_incontri add constraint ci_ab CHECK ((a <> b));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ci_bye' and conrelid='public.coppa_incontri'::regclass) then
+  alter table public.coppa_incontri add constraint ci_bye CHECK (((b IS NULL) = (game_id IS NULL)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ci_bye_win' and conrelid='public.coppa_incontri'::regclass) then
+  alter table public.coppa_incontri add constraint ci_bye_win CHECK (((b IS NOT NULL) OR (vincitore = a)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ci_vinc' and conrelid='public.coppa_incontri'::regclass) then
+  alter table public.coppa_incontri add constraint ci_vinc CHECK (((vincitore IS NULL) OR (vincitore = a) OR (vincitore = b)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_incontri_pkey' and conrelid='public.coppa_incontri'::regclass) then
+  alter table public.coppa_incontri add constraint coppa_incontri_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_incontri_turno_check' and conrelid='public.coppa_incontri'::regclass) then
+  alter table public.coppa_incontri add constraint coppa_incontri_turno_check CHECK (((turno >= 1) AND (turno <= 5)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_iscritti_pkey' and conrelid='public.coppa_iscritti'::regclass) then
+  alter table public.coppa_iscritti add constraint coppa_iscritti_pkey PRIMARY KEY (coppa_id, member_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_tavoli_membri_check' and conrelid='public.coppa_tavoli'::regclass) then
+  alter table public.coppa_tavoli add constraint coppa_tavoli_membri_check CHECK (((cardinality(membri) >= 1) AND (cardinality(membri) <= 4) AND (array_position(membri, NULL::text) IS NULL)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_tavoli_pkey' and conrelid='public.coppa_tavoli'::regclass) then
+  alter table public.coppa_tavoli add constraint coppa_tavoli_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_tavoli_turno_check' and conrelid='public.coppa_tavoli'::regclass) then
+  alter table public.coppa_tavoli add constraint coppa_tavoli_turno_check CHECK (((turno >= 1) AND (turno <= 5)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ct_bye' and conrelid='public.coppa_tavoli'::regclass) then
+  alter table public.coppa_tavoli add constraint ct_bye CHECK (((cardinality(membri) = 1) = (game_id IS NULL)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ct_pos' and conrelid='public.coppa_tavoli'::regclass) then
+  alter table public.coppa_tavoli add constraint ct_pos CHECK (((posizioni IS NULL) OR ((jsonb_typeof(posizioni) = 'object'::text) AND (octet_length((posizioni)::text) <= 600))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_campione_chk' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_campione_chk CHECK (((stato = 'concluso'::text) = (concluso_at IS NOT NULL)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_date_chk' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_date_chk CHECK ((((data_inizio IS NULL) OR ((data_inizio >= '2024-01-01'::date) AND (data_inizio <= '2100-12-31'::date))) AND ((data_fine IS NULL) OR ((data_fine >= '2024-01-01'::date) AND (data_fine <= '2100-12-31'::date))) AND ((data_inizio IS NULL) OR (data_fine IS NULL) OR ((data_fine >= data_inizio) AND (data_fine <= (data_inizio + 366)))) AND (cardinality(scadenze) <= 5)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_edizione_check' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_edizione_check CHECK (((edizione >= 1) AND (edizione <= 999)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_edizione_key' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_edizione_key UNIQUE (edizione);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_formato_check' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_formato_check CHECK ((formato = ANY (ARRAY['1v1'::text, '4p'::text, 'tavoli'::text, 'misto'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_pkey' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_pool_check' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_pool_check CHECK ((cardinality(pool) <= 60));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_stato_check' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_stato_check CHECK ((stato = ANY (ARRAY['bozza'::text, 'iscrizioni'::text, 'in_corso'::text, 'concluso'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_turni_check' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_turni_check CHECK (((turni >= 1) AND (turni <= 5)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_turno_check' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_turno_check CHECK (((turno >= 0) AND (turno <= 5)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_turno_max' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_turno_max CHECK ((turno <= turni));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='des_minmax' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint des_minmax CHECK (((min_p IS NULL) OR (max_p IS NULL) OR (min_p <= max_p)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_anno_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_anno_check CHECK (((anno >= 1800) AND (anno <= 2100)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_bgg_id_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_bgg_id_check CHECK (((bgg_id >= 1) AND (bgg_id <= 99999999)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_categorie_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_categorie_check CHECK (((cardinality(categorie) <= 10) AND (array_position(categorie, NULL::text) IS NULL)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_durata_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_durata_check CHECK (((durata >= 1) AND (durata <= 1440)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_max_p_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_max_p_check CHECK (((max_p >= 1) AND (max_p <= 30)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_min_p_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_min_p_check CHECK (((min_p >= 1) AND (min_p <= 20)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_nome_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_nome_check CHECK (((char_length(btrim(nome)) >= 1) AND (char_length(btrim(nome)) <= 120) AND (nome !~ '[<>]'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_perche_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_perche_check CHECK (((perche IS NULL) OR (char_length(perche) <= 200)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_peso_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_peso_check CHECK (((peso >= (1)::numeric) AND (peso <= (5)::numeric)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_pkey' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_stato_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_stato_check CHECK ((stato = ANY (ARRAY['proposto'::text, 'valutazione'::text, 'ordinato'::text, 'arrivato'::text, 'archiviato'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_thumb_check' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_thumb_check CHECK (((thumb IS NULL) OR ((char_length(thumb) <= 400) AND (thumb ~ '^https://cf\.geekdo-images\.com/[A-Za-z0-9_./%=:()-]+$'::text))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_periodi_pkey' and conrelid='public.desideri_periodi'::regclass) then
+  alter table public.desideri_periodi add constraint desideri_periodi_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='dp_fine' and conrelid='public.desideri_periodi'::regclass) then
+  alter table public.desideri_periodi add constraint dp_fine CHECK (((fine IS NULL) OR (fine > inizio)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_spiego_pkey' and conrelid='public.desideri_spiego'::regclass) then
+  alter table public.desideri_spiego add constraint desideri_spiego_pkey PRIMARY KEY (desiderio_id, member_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_voti_pkey' and conrelid='public.desideri_voti'::regclass) then
+  alter table public.desideri_voti add constraint desideri_voti_pkey PRIMARY KEY (periodo_id, desiderio_id, member_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_caparra_check' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_caparra_check CHECK (((caparra IS NULL) OR (caparra >= (0)::numeric)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_check' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_check CHECK ((chiusura <= inizio));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_descrizione_len_chk' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_descrizione_len_chk CHECK (txt_ok(descrizione, 3000));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_immagine_check' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_immagine_check CHECK (((immagine IS NULL) OR (immagine ~ '^https://'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_immagine_https_chk' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_immagine_https_chk CHECK (((immagine IS NULL) OR (immagine ~* '^https://[^\s"''<>]+$'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_immagine_len_chk' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_immagine_len_chk CHECK (txt_ok(immagine, 500));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_importi_max_chk' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_importi_max_chk CHECK (((COALESCE(quota, (0)::numeric) <= (10000)::numeric) AND (COALESCE(caparra, (0)::numeric) <= (10000)::numeric)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_luogo_len_chk' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_luogo_len_chk CHECK (txt_ok(luogo, 150));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_max_ospiti_chk' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_max_ospiti_chk CHECK (((max_ospiti >= 0) AND (max_ospiti <= 10)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_pkey' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_posti_check' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_posti_check CHECK (((posti >= 1) AND (posti <= 1000)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_quota_check' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_quota_check CHECK (((quota IS NULL) OR (quota >= (0)::numeric)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_quota_ospiti_chk' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_quota_ospiti_chk CHECK (((quota_ospiti IS NULL) OR ((quota_ospiti >= (0)::numeric) AND (quota_ospiti <= (10000)::numeric) AND (quota_ospiti = round(quota_ospiti, 2)))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_titolo_check' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_titolo_check CHECK (((length(titolo) >= 1) AND (length(titolo) <= 120)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_titolo_len_chk' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_titolo_len_chk CHECK (txt_ok(titolo, 120));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_audit_pkey' and conrelid='public.evento_audit'::regclass) then
+  alter table public.evento_audit add constraint evento_audit_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_caparra_chk' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_caparra_chk CHECK (((caparra_importo IS NULL) OR ((caparra_importo >= (0)::numeric) AND (caparra_importo <= (10000)::numeric))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_caparra_da_len_chk' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_caparra_da_len_chk CHECK (txt_ok(caparra_da, 254));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_caparra_importo_chk' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_caparra_importo_chk CHECK (((caparra_importo IS NULL) OR ((caparra_importo >= (0)::numeric) AND (caparra_importo <= (10000)::numeric) AND (caparra_importo = round(caparra_importo, 2))))) NOT VALID;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_caparra_mod_da_len' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_caparra_mod_da_len CHECK ((char_length(caparra_mod_da) <= 254));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_ospite_check' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_ospite_check CHECK (((ospite IS NULL) OR ((length(ospite) >= 1) AND (length(ospite) <= 80))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_ospite_len_chk' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_ospite_len_chk CHECK (txt_ok(ospite, 80));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_ospiti_nomi_chk' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_ospiti_nomi_chk CHECK (ev_nomi_ok(ospiti_nomi));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_pkey' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_stato_check' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_stato_check CHECK ((stato = ANY (ARRAY['confermata'::text, 'in_attesa_conferma'::text, 'attesa'::text, 'annullata'::text, 'rifiutata'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_attempts_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_attempts_check CHECK (((attempts >= 0) AND (attempts <= 100)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_best_players_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_best_players_check CHECK (((cardinality(best_players) <= 20) AND (1 <= ALL (best_players)) AND (100 >= ALL (best_players))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_bgg_avg_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_bgg_avg_check CHECK (((bgg_avg >= (0)::numeric) AND (bgg_avg <= (10)::numeric)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_bgg_id_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_bgg_id_check CHECK (((bgg_id >= 1) AND (bgg_id <= 99999999)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_bgg_rank_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_bgg_rank_check CHECK (((bgg_rank >= 1) AND (bgg_rank <= 1000000)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_categories_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_categories_check CHECK ((cardinality(categories) <= 40));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_interaction_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_interaction_check CHECK (((interaction >= 0) AND (interaction <= 2)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_lang_dep_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_lang_dep_check CHECK (((lang_dep >= 0) AND (lang_dep <= 4)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_last_error_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_last_error_check CHECK ((char_length(last_error) <= 300));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_luck_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_luck_check CHECK (((luck >= 0) AND (luck <= 2)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_mechanics_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_mechanics_check CHECK ((cardinality(mechanics) <= 60));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_min_age_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_min_age_check CHECK (((min_age >= 0) AND (min_age <= 99)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_pkey' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_pkey PRIMARY KEY (game_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_rec_players_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_rec_players_check CHECK (((cardinality(rec_players) <= 20) AND (1 <= ALL (rec_players)) AND (100 >= ALL (rec_players))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_status_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'ok'::text, 'error'::text, 'nobgg'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_subdomains_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_subdomains_check CHECK ((cardinality(subdomains) <= 10));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_weight_check' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_weight_check CHECK (((weight >= (1)::numeric) AND (weight <= (5)::numeric)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_ratings_commento_check' and conrelid='public.game_ratings'::regclass) then
+  alter table public.game_ratings add constraint game_ratings_commento_check CHECK ((char_length(commento) <= 200));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_ratings_commento_len_chk' and conrelid='public.game_ratings'::regclass) then
+  alter table public.game_ratings add constraint game_ratings_commento_len_chk CHECK (txt_ok(commento, 200));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_ratings_pkey' and conrelid='public.game_ratings'::regclass) then
+  alter table public.game_ratings add constraint game_ratings_pkey PRIMARY KEY (member_id, game_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_ratings_voto_check' and conrelid='public.game_ratings'::regclass) then
+  alter table public.game_ratings add constraint game_ratings_voto_check CHECK (((voto >= 1) AND (voto <= 10)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='games_bgg_chk' and conrelid='public.games'::regclass) then
+  alter table public.games add constraint games_bgg_chk CHECK ((int_arr_ok(best_players, 1, 100, 20) AND int_arr_ok(rec_players, 1, 100, 20) AND ((play_time IS NULL) OR ((play_time >= 0) AND (play_time <= 1440))) AND txt_arr_ok(categories, 20, 60) AND txt_arr_ok(mechanics, 40, 60) AND ((year IS NULL) OR ((year >= 1800) AND (year <= 2100))) AND ((bgg_id IS NULL) OR ((bgg_id >= 1) AND (bgg_id <= 99999999)))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='games_id_fmt_chk' and conrelid='public.games'::regclass) then
+  alter table public.games add constraint games_id_fmt_chk CHECK ((id ~ '^[A-Za-z0-9_-]{1,64}$'::text));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='games_kind_chk' and conrelid='public.games'::regclass) then
+  alter table public.games add constraint games_kind_chk CHECK ((kind = ANY (ARRAY['gdt'::text, 'gdr'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='games_name_len_chk' and conrelid='public.games'::regclass) then
+  alter table public.games add constraint games_name_len_chk CHECK (txt_ok(name, 100));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='games_name_nonempty_chk' and conrelid='public.games'::regclass) then
+  alter table public.games add constraint games_name_nonempty_chk CHECK ((btrim(name) <> ''::text));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='games_num_chk' and conrelid='public.games'::regclass) then
+  alter table public.games add constraint games_num_chk CHECK (((min_players >= 1) AND (min_players <= 100) AND (max_players >= min_players) AND (max_players <= 100) AND (min_time >= 0) AND (min_time <= 1440) AND (max_time >= min_time) AND (max_time <= 1440) AND (age >= 0) AND (age <= 99)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='games_pkey' and conrelid='public.games'::regclass) then
+  alter table public.games add constraint games_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='games_rpg_chk' and conrelid='public.games'::regclass) then
+  alter table public.games add constraint games_rpg_chk CHECK ((txt_arr_ok(rpg_system, 10, 100) AND txt_arr_ok(rpg_genre, 20, 60) AND txt_arr_ok(rpg_publisher, 10, 100) AND txt_arr_ok(rpg_lang, 10, 40) AND ((kind = 'gdr'::text) OR ((cardinality(rpg_system) = 0) AND (cardinality(rpg_genre) = 0) AND (cardinality(rpg_publisher) = 0) AND (cardinality(rpg_lang) = 0)))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='games_thumb_http_chk' and conrelid='public.games'::regclass) then
+  alter table public.games add constraint games_thumb_http_chk CHECK (((thumb IS NULL) OR (thumb ~* '^https?://[^\s"''<>]+$'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='games_thumb_len_chk' and conrelid='public.games'::regclass) then
+  alter table public.games add constraint games_thumb_len_chk CHECK (txt_ok(thumb, 500));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_audit_action_check' and conrelid='public.libro_audit'::regclass) then
+  alter table public.libro_audit add constraint libro_audit_action_check CHECK ((action = ANY (ARRAY['create'::text, 'update'::text, 'delete'::text, 'export'::text, 'import'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_audit_dettaglio_len_chk' and conrelid='public.libro_audit'::regclass) then
+  alter table public.libro_audit add constraint libro_audit_dettaglio_len_chk CHECK (txt_ok(dettaglio, 2000));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_audit_pkey' and conrelid='public.libro_audit'::regclass) then
+  alter table public.libro_audit add constraint libro_audit_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_import_report_pkey' and conrelid='public.libro_import_report'::regclass) then
+  alter table public.libro_import_report add constraint libro_import_report_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_import_report_size_chk' and conrelid='public.libro_import_report'::regclass) then
+  alter table public.libro_import_report add constraint libro_import_report_size_chk CHECK ((length((report)::text) <= 2000000));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_quote_anno_check' and conrelid='public.libro_quote'::regclass) then
+  alter table public.libro_quote add constraint libro_quote_anno_check CHECK (((anno >= 2000) AND (anno <= 2100)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_quote_importo_check' and conrelid='public.libro_quote'::regclass) then
+  alter table public.libro_quote add constraint libro_quote_importo_check CHECK ((importo >= (0)::numeric));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_quote_importo_max_chk' and conrelid='public.libro_quote'::regclass) then
+  alter table public.libro_quote add constraint libro_quote_importo_max_chk CHECK (((importo IS NULL) OR (importo <= (100000)::numeric)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_quote_pkey' and conrelid='public.libro_quote'::regclass) then
+  alter table public.libro_quote add constraint libro_quote_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_quote_socio_id_anno_key' and conrelid='public.libro_quote'::regclass) then
+  alter table public.libro_quote add constraint libro_quote_socio_id_anno_key UNIQUE (socio_id, anno);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_cap_check' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_cap_check CHECK (((cap IS NULL) OR (cap ~ '^[0-9]{5}$'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_codice_fiscale_check' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_codice_fiscale_check CHECK (((codice_fiscale IS NULL) OR (codice_fiscale ~ '^[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPR-T][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_codice_fiscale_key' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_codice_fiscale_key UNIQUE (codice_fiscale);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_codice_fiscale_len_chk' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_codice_fiscale_len_chk CHECK (txt_ok(codice_fiscale, 16));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_cognome_len_chk' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_cognome_len_chk CHECK (txt_ok(cognome, 60));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_comune_len_chk' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_comune_len_chk CHECK (txt_ok(comune, 100));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_indirizzo_len_chk' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_indirizzo_len_chk CHECK (txt_ok(indirizzo, 200));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_luogo_nascita_len_chk' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_luogo_nascita_len_chk CHECK (txt_ok(luogo_nascita, 100));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_motivo_uscita_len_chk' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_motivo_uscita_len_chk CHECK (txt_ok(motivo_uscita, 300));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_nome_len_chk' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_nome_len_chk CHECK (txt_ok(nome, 60));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_numero_tessera_key' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_numero_tessera_key UNIQUE (numero_tessera);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_numero_tessera_len_chk' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_numero_tessera_len_chk CHECK (txt_ok(numero_tessera, 30));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_pkey' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_provincia_check' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_provincia_check CHECK (((provincia IS NULL) OR (provincia ~ '^[A-Z]{2}$'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_provincia_len_chk' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_provincia_len_chk CHECK (txt_ok(provincia, 2));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_stato_quote_check' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_stato_quote_check CHECK ((stato_quote = ANY (ARRAY['in_regola'::text, 'non_in_regola'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_volontari_assicurazione_len_chk' and conrelid='public.libro_volontari'::regclass) then
+  alter table public.libro_volontari add constraint libro_volontari_assicurazione_len_chk CHECK (txt_ok(assicurazione, 200));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_volontari_attivita_len_chk' and conrelid='public.libro_volontari'::regclass) then
+  alter table public.libro_volontari add constraint libro_volontari_attivita_len_chk CHECK (txt_ok(attivita, 300));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_volontari_codice_fiscale_check' and conrelid='public.libro_volontari'::regclass) then
+  alter table public.libro_volontari add constraint libro_volontari_codice_fiscale_check CHECK (((codice_fiscale IS NULL) OR (codice_fiscale ~ '^[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPR-T][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_volontari_codice_fiscale_key' and conrelid='public.libro_volontari'::regclass) then
+  alter table public.libro_volontari add constraint libro_volontari_codice_fiscale_key UNIQUE (codice_fiscale);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_volontari_codice_fiscale_len_chk' and conrelid='public.libro_volontari'::regclass) then
+  alter table public.libro_volontari add constraint libro_volontari_codice_fiscale_len_chk CHECK (txt_ok(codice_fiscale, 16));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_volontari_cognome_len_chk' and conrelid='public.libro_volontari'::regclass) then
+  alter table public.libro_volontari add constraint libro_volontari_cognome_len_chk CHECK (txt_ok(cognome, 60));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_volontari_nome_len_chk' and conrelid='public.libro_volontari'::regclass) then
+  alter table public.libro_volontari add constraint libro_volontari_nome_len_chk CHECK (txt_ok(nome, 60));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_volontari_pkey' and conrelid='public.libro_volontari'::regclass) then
+  alter table public.libro_volontari add constraint libro_volontari_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='member_codes_code_key' and conrelid='public.member_codes'::regclass) then
+  alter table public.member_codes add constraint member_codes_code_key UNIQUE (code);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='member_codes_pkey' and conrelid='public.member_codes'::regclass) then
+  alter table public.member_codes add constraint member_codes_pkey PRIMARY KEY (member_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='member_profile_gioco_pkey' and conrelid='public.member_profile_gioco'::regclass) then
+  alter table public.member_profile_gioco add constraint member_profile_gioco_pkey PRIMARY KEY (member_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='mpg_frequenza_chk' and conrelid='public.member_profile_gioco'::regclass) then
+  alter table public.member_profile_gioco add constraint mpg_frequenza_chk CHECK ((frequenza = ANY (ARRAY['raro'::text, 'spesso'::text, 'vet'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='mpg_giochi_chk' and conrelid='public.member_profile_gioco'::regclass) then
+  alter table public.member_profile_gioco add constraint mpg_giochi_chk CHECK (pg_valid_game_ids(giochi_conosciuti));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='mpg_preferenza_chk' and conrelid='public.member_profile_gioco'::regclass) then
+  alter table public.member_profile_gioco add constraint mpg_preferenza_chk CHECK ((preferenza = ANY (ARRAY['strat'::text, 'mix'::text, 'luck'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_avatar_len_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_avatar_len_chk CHECK (txt_ok(avatar, 16));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_cognome_len_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_cognome_len_chk CHECK (txt_ok(cognome, 60));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_color_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_color_chk CHECK (((color IS NULL) OR (color ~ '^#[0-9a-fA-F]{6}$'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_fav_game_id_len_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_fav_game_id_len_chk CHECK (txt_ok(fav_game_id, 64));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_id_fmt_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_id_fmt_chk CHECK ((id ~ '^[A-Za-z0-9_-]{1,64}$'::text));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_nome_len_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_nome_len_chk CHECK (txt_ok(nome, 60));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_nome_nonempty_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_nome_nonempty_chk CHECK ((btrim(nome) <> ''::text));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_photo_path_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_photo_path_chk CHECK (((photo_url IS NULL) OR ((user_id IS NOT NULL) AND (char_length(photo_url) <= 120) AND (photo_url ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/avatar(-[a-z0-9]{6,20})?\.(webp|jpg|jpeg|png)$'::text) AND (split_part(photo_url, '/'::text, 1) = (user_id)::text))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_pkey' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_soprannome_len_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_soprannome_len_chk CHECK (txt_ok(soprannome, 40));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_sospeso_nota_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_sospeso_nota_chk CHECK (((sospeso_nota IS NULL) OR ((char_length(sospeso_nota) >= 1) AND (char_length(sospeso_nota) <= 300))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_tessera_len_chk' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_tessera_len_chk CHECK (((tessera IS NULL) OR ((char_length(btrim(tessera)) >= 1) AND (char_length(btrim(tessera)) <= 30))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_user_id_key' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_user_id_key UNIQUE (user_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='moderators_email_len_chk' and conrelid='public.moderators'::regclass) then
+  alter table public.moderators add constraint moderators_email_len_chk CHECK (txt_ok(email, 254));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='moderators_pkey' and conrelid='public.moderators'::regclass) then
+  alter table public.moderators add constraint moderators_pkey PRIMARY KEY (email);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_duration_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_duration_chk CHECK (((duration IS NULL) OR ((duration >= 1) AND (duration <= 1440))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_evening_len_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_evening_len_chk CHECK (txt_ok(evening, 20));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_explained_member_id_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_explained_member_id_chk CHECK (((explained_member_id IS NULL) OR (explained_member_id ~ '^[A-Za-z0-9_-]{1,64}$'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_game_name_len' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_game_name_len CHECK (((game_name IS NULL) OR ((char_length(game_name) >= 1) AND (char_length(game_name) <= 100) AND (game_name !~ '[<>]'::text))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_gdr_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_gdr_chk CHECK (plays_gdr_ok(gdr));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_id_fmt_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_id_fmt_chk CHECK ((id ~ '^[A-Za-z0-9_-]{1,64}$'::text));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_note_len_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_note_len_chk CHECK (txt_ok(note, 1000));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_pkey' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_play_kind_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_play_kind_chk CHECK (((play_kind IS NULL) OR (play_kind = ANY (ARRAY['board'::text, 'gdr'::text, 'war'::text, 'custom'::text]))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_players_extra_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_players_extra_chk CHECK (plays_players_ok(players));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_players_size_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_players_size_chk CHECK (((players IS NULL) OR ((jsonb_typeof(players) = 'array'::text) AND (length((players)::text) <= 20000))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_scenario_len_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_scenario_len_chk CHECK (txt_ok(scenario, 100));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_scores_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_scores_chk CHECK (plays_scores_ok(players));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_scoring_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_scoring_chk CHECK ((scoring = ANY (ARRAY['points'::text, 'winloss'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_title_chk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_title_chk CHECK ((((COALESCE(play_kind, 'board'::text) = 'board'::text) AND (game_id IS NOT NULL)) OR ((COALESCE(play_kind, 'board'::text) <> 'board'::text) AND (((char_length(btrim(COALESCE(game_name, ''::text))) >= 1) AND (char_length(btrim(COALESCE(game_name, ''::text))) <= 100)) OR ((char_length(btrim(COALESCE(versione, ''::text))) >= 1) AND (char_length(btrim(COALESCE(versione, ''::text))) <= 60))))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_versione_len' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_versione_len CHECK (((versione IS NULL) OR ((char_length(versione) >= 1) AND (char_length(versione) <= 60) AND (versione !~ '[<>]'::text))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_badge_grant_icon_check' and conrelid='public.poll_badge_grant'::regclass) then
+  alter table public.poll_badge_grant add constraint poll_badge_grant_icon_check CHECK (((char_length(icon) >= 1) AND (char_length(icon) <= 16)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_badge_grant_name_check' and conrelid='public.poll_badge_grant'::regclass) then
+  alter table public.poll_badge_grant add constraint poll_badge_grant_name_check CHECK (((char_length(name) >= 1) AND (char_length(name) <= 40)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_badge_grant_pkey' and conrelid='public.poll_badge_grant'::regclass) then
+  alter table public.poll_badge_grant add constraint poll_badge_grant_pkey PRIMARY KEY (poll_id, member_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_ballots_pkey' and conrelid='public.poll_ballots'::regclass) then
+  alter table public.poll_ballots add constraint poll_ballots_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_notices_kind_check' and conrelid='public.poll_notices'::regclass) then
+  alter table public.poll_notices add constraint poll_notices_kind_check CHECK ((kind = ANY (ARRAY['uscita'::text, 'promemoria'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_notices_pkey' and conrelid='public.poll_notices'::regclass) then
+  alter table public.poll_notices add constraint poll_notices_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_notices_poll_id_member_id_kind_key' and conrelid='public.poll_notices'::regclass) then
+  alter table public.poll_notices add constraint poll_notices_poll_id_member_id_kind_key UNIQUE (poll_id, member_id, kind);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_options_bgg_chk' and conrelid='public.poll_options'::regclass) then
+  alter table public.poll_options add constraint poll_options_bgg_chk CHECK (((bgg_id IS NULL) OR ((bgg_id >= 1) AND (bgg_id <= 99999999))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_options_label_chk' and conrelid='public.poll_options'::regclass) then
+  alter table public.poll_options add constraint poll_options_label_chk CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 80)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_options_pkey' and conrelid='public.poll_options'::regclass) then
+  alter table public.poll_options add constraint poll_options_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_options_thumb_chk' and conrelid='public.poll_options'::regclass) then
+  alter table public.poll_options add constraint poll_options_thumb_chk CHECK (((thumb IS NULL) OR ((char_length(thumb) <= 400) AND (thumb ~ '^https://cf\.geekdo-images\.com/[A-Za-z0-9_./%=:()-]+$'::text))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_participants_pkey' and conrelid='public.poll_participants'::regclass) then
+  alter table public.poll_participants add constraint poll_participants_pkey PRIMARY KEY (poll_id, member_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_xp_grant_pkey' and conrelid='public.poll_xp_grant'::regclass) then
+  alter table public.poll_xp_grant add constraint poll_xp_grant_pkey PRIMARY KEY (poll_id, member_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_xp_grant_xp_check' and conrelid='public.poll_xp_grant'::regclass) then
+  alter table public.poll_xp_grant add constraint poll_xp_grant_xp_check CHECK (((xp >= 1) AND (xp <= 50)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_badge_icon_chk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_badge_icon_chk CHECK (((badge_icon IS NULL) OR ((char_length(badge_icon) >= 1) AND (char_length(badge_icon) <= 16))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_badge_name_chk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_badge_name_chk CHECK (((badge_name IS NULL) OR ((char_length(badge_name) >= 1) AND (char_length(badge_name) <= 40))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_help_chk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_help_chk CHECK (((help IS NULL) OR (char_length(help) <= 280)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_max_chk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_max_chk CHECK (((max_choices >= 1) AND (max_choices <= 8)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_pkey' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_remind_chk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_remind_chk CHECK (((remind_hours >= 0) AND (remind_hours <= 168)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_status_chk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_status_chk CHECK ((status = ANY (ARRAY['bozza'::text, 'aperto'::text, 'chiuso'::text, 'archiviato'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_title_chk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_title_chk CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 80)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_typ_chk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_typ_chk CHECK ((typ = ANY (ARRAY['singola'::text, 'multipla'::text, 'date'::text, 'gioco'::text, 'voto'::text, 'classifica'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_vis_chk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_vis_chk CHECK ((results_vis = ANY (ARRAY['subito'::text, 'dopo_voto'::text, 'chiusura'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_xp_chk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_xp_chk CHECK (((xp >= 0) AND (xp <= 50)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='privacy_consents_pkey' and conrelid='public.privacy_consents'::regclass) then
+  alter table public.privacy_consents add constraint privacy_consents_pkey PRIMARY KEY (user_id, version);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='privacy_consents_version_ok' and conrelid='public.privacy_consents'::regclass) then
+  alter table public.privacy_consents add constraint privacy_consents_version_ok CHECK ((version ~ '^[A-Za-z0-9._-]{1,20}$'::text));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_avatar_chk' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_avatar_chk CHECK (((cardinality(avatar_sbloccati) <= 8) AND ((cardinality(avatar_sbloccati) = 0) OR (avatar_sbloccati <@ ARRAY['custode-arco'::text, 'esploratore-e'::text, 're-dei-meeple'::text, 'inventore'::text, 'golem-dadi'::text, 'cartografa'::text, 'cavaliere'::text, 'maga'::text, 'ladra'::text, 'drago'::text, 'pirata'::text, 'alchimista'::text, 'base-meeple-navy'::text, 'base-meeple-oro'::text, 'base-meeple-teal'::text]))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_colore_chk' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_colore_chk CHECK (((colore_nome IS NULL) OR (colore_nome ~ '^#[0-9a-fA-F]{6}$'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_cornice_chk' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_cornice_chk CHECK (((cornice IS NULL) OR (cornice = ANY (ARRAY['oro'::text, 'navy'::text, 'doppio'::text, 'alloro'::text]))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_icona_chk' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_icona_chk CHECK (((icona IS NULL) OR (icona ~ '^[a-z0-9-]{2,40}$'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_id_chk' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_id_chk CHECK ((id ~ '^[a-z0-9-]{2,40}$'::text));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_modo_chk' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_modo_chk CHECK ((modo = ANY (ARRAY['manuale'::text, 'tessera_entro'::text, 'ruolo'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_nome_chk' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_nome_chk CHECK (((char_length(btrim(nome)) >= 2) AND (char_length(btrim(nome)) <= 60)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_pkey' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_priorita_chk' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_priorita_chk CHECK (((priorita >= 0) AND (priorita <= 1000)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_sfondo_chk' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_sfondo_chk CHECK (((sfondo IS NULL) OR (sfondo = ANY (ARRAY['navy-gold'::text, 'navy'::text, 'gold'::text, 'teal'::text, 'verde'::text, 'bordeaux'::text, 'viola'::text]))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='ricompense_titolo_chk' and conrelid='public.ricompense'::regclass) then
+  alter table public.ricompense add constraint ricompense_titolo_chk CHECK (((titolo IS NULL) OR ((char_length(btrim(titolo)) >= 1) AND (char_length(btrim(titolo)) <= 60))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='serata_presenze_giorno_chk' and conrelid='public.serata_presenze'::regclass) then
+  alter table public.serata_presenze add constraint serata_presenze_giorno_chk CHECK (((giorno >= '2026-01-01'::date) AND (giorno <= '2100-01-01'::date)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='serata_presenze_pkey' and conrelid='public.serata_presenze'::regclass) then
+  alter table public.serata_presenze add constraint serata_presenze_pkey PRIMARY KEY (giorno, member_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='sfide_members_chk' and conrelid='public.sfide'::regclass) then
+  alter table public.sfide add constraint sfide_members_chk CHECK (sf_valid_ids(member_ids, 2, 20));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='sfide_pkey' and conrelid='public.sfide'::regclass) then
+  alter table public.sfide add constraint sfide_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='sfide_pron_chk' and conrelid='public.sfide'::regclass) then
+  alter table public.sfide add constraint sfide_pron_chk CHECK ((jsonb_typeof(pronostico) = 'object'::text));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='sfide_proposti_chk' and conrelid='public.sfide'::regclass) then
+  alter table public.sfide add constraint sfide_proposti_chk CHECK (sf_valid_ids(proposti, 1, 3));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='sfide_scelto_chk' and conrelid='public.sfide'::regclass) then
+  alter table public.sfide add constraint sfide_scelto_chk CHECK (((scelto IS NULL) OR (scelto = ANY (proposti))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='socio_rc_scelte_tipo_chk' and conrelid='public.socio_ricompensa_scelte'::regclass) then
+  alter table public.socio_ricompensa_scelte add constraint socio_rc_scelte_tipo_chk CHECK ((tipo = ANY (ARRAY['titolo'::text, 'colore'::text, 'icona'::text, 'cornice'::text, 'sfondo'::text, 'avatar'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='socio_ricompensa_scelte_pkey' and conrelid='public.socio_ricompensa_scelte'::regclass) then
+  alter table public.socio_ricompensa_scelte add constraint socio_ricompensa_scelte_pkey PRIMARY KEY (member_id, tipo);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='socio_ricompense_pkey' and conrelid='public.socio_ricompense'::regclass) then
+  alter table public.socio_ricompense add constraint socio_ricompense_pkey PRIMARY KEY (member_id, ricompensa_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='table_type_caps_capacity_check' and conrelid='public.table_type_caps'::regclass) then
+  alter table public.table_type_caps add constraint table_type_caps_capacity_check CHECK (((capacity >= 0) AND (capacity <= 100)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='table_type_caps_pkey' and conrelid='public.table_type_caps'::regclass) then
+  alter table public.table_type_caps add constraint table_type_caps_pkey PRIMARY KEY (date, type_id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='table_types_capacity_default_check' and conrelid='public.table_types'::regclass) then
+  alter table public.table_types add constraint table_types_capacity_default_check CHECK (((capacity_default >= 0) AND (capacity_default <= 100)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='table_types_icona_check' and conrelid='public.table_types'::regclass) then
+  alter table public.table_types add constraint table_types_icona_check CHECK (((char_length(icona) >= 1) AND (char_length(icona) <= 8)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='table_types_id_check' and conrelid='public.table_types'::regclass) then
+  alter table public.table_types add constraint table_types_id_check CHECK ((id ~ '^[a-z0-9_]{2,32}$'::text));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='table_types_kind_check' and conrelid='public.table_types'::regclass) then
+  alter table public.table_types add constraint table_types_kind_check CHECK ((kind = ANY (ARRAY['board'::text, 'gdr'::text, 'war'::text, 'custom'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='table_types_nome_check' and conrelid='public.table_types'::regclass) then
+  alter table public.table_types add constraint table_types_nome_check CHECK (((char_length(btrim(nome)) >= 2) AND (char_length(btrim(nome)) <= 40) AND (nome !~ '[<>]'::text)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='table_types_pkey' and conrelid='public.table_types'::regclass) then
+  alter table public.table_types add constraint table_types_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_evening_len_chk' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_evening_len_chk CHECK (txt_ok(evening, 20));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_game_name_len' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_game_name_len CHECK (((game_name IS NULL) OR ((char_length(game_name) >= 1) AND (char_length(game_name) <= 100) AND (game_name !~ '[<>]'::text))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_id_fmt_chk' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_id_fmt_chk CHECK ((id ~ '^[A-Za-z0-9_-]{1,64}$'::text));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_master_name_len' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_master_name_len CHECK (((master_name IS NULL) OR ((char_length(master_name) >= 1) AND (char_length(master_name) <= 60) AND (master_name !~ '[<>]'::text))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_note_len_chk' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_note_len_chk CHECK (txt_ok(note, 300));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_pkey' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_pkey PRIMARY KEY (id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_players_size_chk' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_players_size_chk CHECK (((players IS NULL) OR ((jsonb_typeof(players) = 'array'::text) AND (length((players)::text) <= 20000))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_seats_chk' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_seats_chk CHECK (((seats >= 1) AND (seats <= 100)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_start_time_len_chk' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_start_time_len_chk CHECK (txt_ok(start_time, 5));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_status_check' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_status_check CHECK ((status = ANY (ARRAY['open'::text, 'closed'::text])));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_versione_len' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_versione_len CHECK (((versione IS NULL) OR ((char_length(versione) >= 1) AND (char_length(versione) <= 60) AND (versione !~ '[<>]'::text))));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='antero_albo_meccanica_id_fkey' and conrelid='public.antero_albo'::regclass) then
+  alter table public.antero_albo add constraint antero_albo_meccanica_id_fkey FOREIGN KEY (meccanica_id) REFERENCES antero_meccaniche(id) ON DELETE SET NULL;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_finale_coppa_id_fkey' and conrelid='public.coppa_finale'::regclass) then
+  alter table public.coppa_finale add constraint coppa_finale_coppa_id_fkey FOREIGN KEY (coppa_id) REFERENCES coppe(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_finale_member_id_fkey' and conrelid='public.coppa_finale'::regclass) then
+  alter table public.coppa_finale add constraint coppa_finale_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_incontri_a_fkey' and conrelid='public.coppa_incontri'::regclass) then
+  alter table public.coppa_incontri add constraint coppa_incontri_a_fkey FOREIGN KEY (a) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_incontri_b_fkey' and conrelid='public.coppa_incontri'::regclass) then
+  alter table public.coppa_incontri add constraint coppa_incontri_b_fkey FOREIGN KEY (b) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_incontri_coppa_id_fkey' and conrelid='public.coppa_incontri'::regclass) then
+  alter table public.coppa_incontri add constraint coppa_incontri_coppa_id_fkey FOREIGN KEY (coppa_id) REFERENCES coppe(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_incontri_game_id_fkey' and conrelid='public.coppa_incontri'::regclass) then
+  alter table public.coppa_incontri add constraint coppa_incontri_game_id_fkey FOREIGN KEY (game_id) REFERENCES games(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_iscritti_coppa_id_fkey' and conrelid='public.coppa_iscritti'::regclass) then
+  alter table public.coppa_iscritti add constraint coppa_iscritti_coppa_id_fkey FOREIGN KEY (coppa_id) REFERENCES coppe(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_iscritti_member_id_fkey' and conrelid='public.coppa_iscritti'::regclass) then
+  alter table public.coppa_iscritti add constraint coppa_iscritti_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_tavoli_coppa_id_fkey' and conrelid='public.coppa_tavoli'::regclass) then
+  alter table public.coppa_tavoli add constraint coppa_tavoli_coppa_id_fkey FOREIGN KEY (coppa_id) REFERENCES coppe(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppa_tavoli_game_id_fkey' and conrelid='public.coppa_tavoli'::regclass) then
+  alter table public.coppa_tavoli add constraint coppa_tavoli_game_id_fkey FOREIGN KEY (game_id) REFERENCES games(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='coppe_campione_fkey' and conrelid='public.coppe'::regclass) then
+  alter table public.coppe add constraint coppe_campione_fkey FOREIGN KEY (campione) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_game_id_fkey' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_game_id_fkey FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE SET NULL;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_proposto_da_fkey' and conrelid='public.desideri'::regclass) then
+  alter table public.desideri add constraint desideri_proposto_da_fkey FOREIGN KEY (proposto_da) REFERENCES members(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='dp_vinc' and conrelid='public.desideri_periodi'::regclass) then
+  alter table public.desideri_periodi add constraint dp_vinc FOREIGN KEY (vincitore) REFERENCES desideri(id) ON DELETE SET NULL;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_spiego_desiderio_id_fkey' and conrelid='public.desideri_spiego'::regclass) then
+  alter table public.desideri_spiego add constraint desideri_spiego_desiderio_id_fkey FOREIGN KEY (desiderio_id) REFERENCES desideri(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_spiego_member_id_fkey' and conrelid='public.desideri_spiego'::regclass) then
+  alter table public.desideri_spiego add constraint desideri_spiego_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_voti_desiderio_id_fkey' and conrelid='public.desideri_voti'::regclass) then
+  alter table public.desideri_voti add constraint desideri_voti_desiderio_id_fkey FOREIGN KEY (desiderio_id) REFERENCES desideri(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_voti_member_id_fkey' and conrelid='public.desideri_voti'::regclass) then
+  alter table public.desideri_voti add constraint desideri_voti_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='desideri_voti_periodo_id_fkey' and conrelid='public.desideri_voti'::regclass) then
+  alter table public.desideri_voti add constraint desideri_voti_periodo_id_fkey FOREIGN KEY (periodo_id) REFERENCES desideri_periodi(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_evento_id_fkey' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_evento_id_fkey FOREIGN KEY (evento_id) REFERENCES eventi(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_member_id_fkey' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE SET NULL;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_meta_game_id_fkey' and conrelid='public.game_meta'::regclass) then
+  alter table public.game_meta add constraint game_meta_game_id_fkey FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_ratings_game_id_fkey' and conrelid='public.game_ratings'::regclass) then
+  alter table public.game_ratings add constraint game_ratings_game_id_fkey FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='game_ratings_member_id_fkey' and conrelid='public.game_ratings'::regclass) then
+  alter table public.game_ratings add constraint game_ratings_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_quote_socio_id_fkey' and conrelid='public.libro_quote'::regclass) then
+  alter table public.libro_quote add constraint libro_quote_socio_id_fkey FOREIGN KEY (socio_id) REFERENCES libro_soci(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_soci_member_id_fkey' and conrelid='public.libro_soci'::regclass) then
+  alter table public.libro_soci add constraint libro_soci_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE SET NULL;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='libro_volontari_socio_id_fkey' and conrelid='public.libro_volontari'::regclass) then
+  alter table public.libro_volontari add constraint libro_volontari_socio_id_fkey FOREIGN KEY (socio_id) REFERENCES libro_soci(id) ON DELETE SET NULL;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='member_codes_member_id_fkey' and conrelid='public.member_codes'::regclass) then
+  alter table public.member_codes add constraint member_codes_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON UPDATE CASCADE ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='member_profile_gioco_member_id_fkey' and conrelid='public.member_profile_gioco'::regclass) then
+  alter table public.member_profile_gioco add constraint member_profile_gioco_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='members_user_id_fkey' and conrelid='public.members'::regclass) then
+  alter table public.members add constraint members_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_game_id_fkey' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_game_id_fkey FOREIGN KEY (game_id) REFERENCES games(id) ON UPDATE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_sfida_id_fkey' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_sfida_id_fkey FOREIGN KEY (sfida_id) REFERENCES sfide(id) ON DELETE SET NULL;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='plays_type_fk' and conrelid='public.plays'::regclass) then
+  alter table public.plays add constraint plays_type_fk FOREIGN KEY (type_id) REFERENCES table_types(id) ON UPDATE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_badge_grant_member_id_fkey' and conrelid='public.poll_badge_grant'::regclass) then
+  alter table public.poll_badge_grant add constraint poll_badge_grant_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_badge_grant_poll_id_fkey' and conrelid='public.poll_badge_grant'::regclass) then
+  alter table public.poll_badge_grant add constraint poll_badge_grant_poll_id_fkey FOREIGN KEY (poll_id) REFERENCES polls(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_ballots_member_id_fkey' and conrelid='public.poll_ballots'::regclass) then
+  alter table public.poll_ballots add constraint poll_ballots_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_ballots_poll_id_fkey' and conrelid='public.poll_ballots'::regclass) then
+  alter table public.poll_ballots add constraint poll_ballots_poll_id_fkey FOREIGN KEY (poll_id) REFERENCES polls(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_notices_member_id_fkey' and conrelid='public.poll_notices'::regclass) then
+  alter table public.poll_notices add constraint poll_notices_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_notices_poll_id_fkey' and conrelid='public.poll_notices'::regclass) then
+  alter table public.poll_notices add constraint poll_notices_poll_id_fkey FOREIGN KEY (poll_id) REFERENCES polls(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_options_added_by_fkey' and conrelid='public.poll_options'::regclass) then
+  alter table public.poll_options add constraint poll_options_added_by_fkey FOREIGN KEY (added_by) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_options_poll_id_fkey' and conrelid='public.poll_options'::regclass) then
+  alter table public.poll_options add constraint poll_options_poll_id_fkey FOREIGN KEY (poll_id) REFERENCES polls(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_participants_member_id_fkey' and conrelid='public.poll_participants'::regclass) then
+  alter table public.poll_participants add constraint poll_participants_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_participants_poll_id_fkey' and conrelid='public.poll_participants'::regclass) then
+  alter table public.poll_participants add constraint poll_participants_poll_id_fkey FOREIGN KEY (poll_id) REFERENCES polls(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_xp_grant_member_id_fkey' and conrelid='public.poll_xp_grant'::regclass) then
+  alter table public.poll_xp_grant add constraint poll_xp_grant_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='poll_xp_grant_poll_id_fkey' and conrelid='public.poll_xp_grant'::regclass) then
+  alter table public.poll_xp_grant add constraint poll_xp_grant_poll_id_fkey FOREIGN KEY (poll_id) REFERENCES polls(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='polls_created_by_fk' and conrelid='public.polls'::regclass) then
+  alter table public.polls add constraint polls_created_by_fk FOREIGN KEY (created_by) REFERENCES members(id);
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='serata_presenze_member_id_fkey' and conrelid='public.serata_presenze'::regclass) then
+  alter table public.serata_presenze add constraint serata_presenze_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='socio_ricompensa_scelte_member_id_fkey' and conrelid='public.socio_ricompensa_scelte'::regclass) then
+  alter table public.socio_ricompensa_scelte add constraint socio_ricompensa_scelte_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='socio_ricompensa_scelte_ricompensa_id_fkey' and conrelid='public.socio_ricompensa_scelte'::regclass) then
+  alter table public.socio_ricompensa_scelte add constraint socio_ricompensa_scelte_ricompensa_id_fkey FOREIGN KEY (ricompensa_id) REFERENCES ricompense(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='socio_ricompense_member_id_fkey' and conrelid='public.socio_ricompense'::regclass) then
+  alter table public.socio_ricompense add constraint socio_ricompense_member_id_fkey FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='socio_ricompense_ricompensa_id_fkey' and conrelid='public.socio_ricompense'::regclass) then
+  alter table public.socio_ricompense add constraint socio_ricompense_ricompensa_id_fkey FOREIGN KEY (ricompensa_id) REFERENCES ricompense(id) ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='table_type_caps_type_id_fkey' and conrelid='public.table_type_caps'::regclass) then
+  alter table public.table_type_caps add constraint table_type_caps_type_id_fkey FOREIGN KEY (type_id) REFERENCES table_types(id) ON UPDATE CASCADE ON DELETE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_game_id_fkey' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_game_id_fkey FOREIGN KEY (game_id) REFERENCES games(id) ON UPDATE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_host_id_fkey' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_host_id_fkey FOREIGN KEY (host_id) REFERENCES members(id) ON UPDATE CASCADE;
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='tables_type_fk' and conrelid='public.tables'::regclass) then
+  alter table public.tables add constraint tables_type_fk FOREIGN KEY (type_id) REFERENCES table_types(id) ON UPDATE CASCADE;
+end if; end $i$;
+
+-- ---- indici ----
+create index if not exists antero_albo_created_idx ON public.antero_albo USING btree (created_at DESC);
+create unique index if not exists antero_meccaniche_nome_uq ON public.antero_meccaniche USING btree (lower(nome));
+create index if not exists bgg_api_cache_exp ON public.bgg_api_cache USING btree (expires_at);
+create unique index if not exists ci_no_rivincita ON public.coppa_incontri USING btree (coppa_id, LEAST(a, b), GREATEST(a, b)) WHERE (b IS NOT NULL);
+create unique index if not exists ci_turno_a ON public.coppa_incontri USING btree (coppa_id, turno, a);
+create unique index if not exists ci_turno_b ON public.coppa_incontri USING btree (coppa_id, turno, b) WHERE (b IS NOT NULL);
+create unique index if not exists ci_un_bye ON public.coppa_incontri USING btree (coppa_id, a) WHERE (b IS NULL);
+create index if not exists ct_coppa ON public.coppa_tavoli USING btree (coppa_id, turno);
+create unique index if not exists ct_no_tavolo_uguale ON public.coppa_tavoli USING btree (coppa_id, cp_key(membri)) WHERE (cardinality(membri) >= 2);
+create unique index if not exists ct_un_bye ON public.coppa_tavoli USING btree (coppa_id, (membri[1])) WHERE (cardinality(membri) = 1);
+create unique index if not exists des_bgg_unico ON public.desideri USING btree (bgg_id) WHERE (stato <> 'archiviato'::text);
+create unique index if not exists des_una_attiva ON public.desideri USING btree (proposto_da) WHERE (stato = ANY (ARRAY['proposto'::text, 'valutazione'::text, 'ordinato'::text]));
+create unique index if not exists dp_uno_aperto ON public.desideri_periodi USING btree ((true)) WHERE (chiuso_at IS NULL);
+create unique index if not exists evento_pren_uno ON public.evento_pren USING btree (evento_id, user_id) WHERE (stato = ANY (ARRAY['confermata'::text, 'in_attesa_conferma'::text, 'attesa'::text]));
+create index if not exists game_meta_status_idx ON public.game_meta USING btree (status);
+create index if not exists game_ratings_game ON public.game_ratings USING btree (game_id);
+create unique index if not exists members_tessera_uidx ON public.members USING btree (lower(btrim(tessera))) WHERE ((tessera IS NOT NULL) AND (btrim(tessera) <> ''::text));
+create unique index if not exists moderators_user_id_uidx ON public.moderators USING btree (user_id) WHERE (user_id IS NOT NULL);
+create unique index if not exists plays_sfida_uq ON public.plays USING btree (sfida_id) WHERE (sfida_id IS NOT NULL);
+create index if not exists poll_ballots_poll_idx ON public.poll_ballots USING btree (poll_id);
+create index if not exists poll_options_poll_idx ON public.poll_options USING btree (poll_id, sort);
+create index if not exists sfide_creator_idx ON public.sfide USING btree (created_by, created_at);
+
+-- ---- Row Level Security ----
+alter table public.admins enable row level security;
+alter table public.antero_albo enable row level security;
+alter table public.antero_meccaniche enable row level security;
+alter table public.app_settings enable row level security;
+alter table public.bgg_api_cache enable row level security;
+alter table public.coppa_finale enable row level security;
+alter table public.coppa_incontri enable row level security;
+alter table public.coppa_iscritti enable row level security;
+alter table public.coppa_tavoli enable row level security;
+alter table public.coppe enable row level security;
+alter table public.desideri enable row level security;
+alter table public.desideri_periodi enable row level security;
+alter table public.desideri_spiego enable row level security;
+alter table public.desideri_voti enable row level security;
+alter table public.eventi enable row level security;
+alter table public.evento_audit enable row level security;
+alter table public.evento_pren enable row level security;
+alter table public.game_meta enable row level security;
+alter table public.game_ratings enable row level security;
+alter table public.games enable row level security;
+alter table public.libro_audit enable row level security;
+alter table public.libro_audit force row level security;
+alter table public.libro_import_report enable row level security;
+alter table public.libro_import_report force row level security;
+alter table public.libro_quote enable row level security;
+alter table public.libro_quote force row level security;
+alter table public.libro_soci enable row level security;
+alter table public.libro_soci force row level security;
+alter table public.libro_volontari enable row level security;
+alter table public.libro_volontari force row level security;
+alter table public.member_codes enable row level security;
+alter table public.member_profile_gioco enable row level security;
+alter table public.members enable row level security;
+alter table public.moderators enable row level security;
+alter table public.plays enable row level security;
+alter table public.poll_badge_grant enable row level security;
+alter table public.poll_ballots enable row level security;
+alter table public.poll_notices enable row level security;
+alter table public.poll_options enable row level security;
+alter table public.poll_participants enable row level security;
+alter table public.poll_xp_grant enable row level security;
+alter table public.polls enable row level security;
+alter table public.privacy_consents enable row level security;
+alter table public.privacy_consents force row level security;
+alter table public.ricompense enable row level security;
+alter table public.serata_presenze enable row level security;
+alter table public.sfide enable row level security;
+alter table public.socio_ricompensa_scelte enable row level security;
+alter table public.socio_ricompense enable row level security;
+alter table public.table_type_caps enable row level security;
+alter table public.table_types enable row level security;
+alter table public.tables enable row level security;
+
+-- ---- trigger ----
+drop trigger if exists pergioco_signup_check on auth.users;
+CREATE TRIGGER pergioco_signup_check BEFORE INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.signup_check_code();
+drop trigger if exists pergioco_signup_link on auth.users;
+CREATE TRIGGER pergioco_signup_link AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.signup_link_member();
+drop trigger if exists pergioco_strip_code on auth.users;
+CREATE TRIGGER pergioco_strip_code BEFORE UPDATE ON auth.users FOR EACH ROW EXECUTE FUNCTION public.strip_signup_code();
+drop trigger if exists admins_guard_super on public.admins;
+CREATE TRIGGER admins_guard_super BEFORE DELETE OR UPDATE ON public.admins FOR EACH ROW EXECUTE FUNCTION public.admins_guard_super();
+drop trigger if exists antero_albo_fill on public.antero_albo;
+CREATE TRIGGER antero_albo_fill BEFORE INSERT ON public.antero_albo FOR EACH ROW EXECUTE FUNCTION public.antero_albo_fill();
+drop trigger if exists antero_albo_trim on public.antero_albo;
+CREATE TRIGGER antero_albo_trim AFTER INSERT ON public.antero_albo FOR EACH STATEMENT EXECUTE FUNCTION public.antero_albo_trim();
+drop trigger if exists antero_mecc_norm on public.antero_meccaniche;
+CREATE TRIGGER antero_mecc_norm BEFORE INSERT OR UPDATE ON public.antero_meccaniche FOR EACH ROW EXECUTE FUNCTION public.antero_mecc_norm();
+drop trigger if exists privacy_settings_guard on public.app_settings;
+CREATE TRIGGER privacy_settings_guard BEFORE INSERT OR DELETE OR UPDATE ON public.app_settings FOR EACH ROW EXECUTE FUNCTION public.privacy_settings_guard();
+drop trigger if exists cp_incontro_chk on public.coppa_incontri;
+CREATE TRIGGER cp_incontro_chk BEFORE INSERT OR UPDATE OF a, b, game_id ON public.coppa_incontri FOR EACH ROW EXECUTE FUNCTION public.cp_incontro_chk();
+drop trigger if exists cp_tavolo_chk on public.coppa_tavoli;
+CREATE TRIGGER cp_tavolo_chk BEFORE INSERT OR UPDATE OF membri, game_id ON public.coppa_tavoli FOR EACH ROW EXECUTE FUNCTION public.cp_tavolo_chk();
+drop trigger if exists eventi_guard on public.eventi;
+CREATE TRIGGER eventi_guard BEFORE INSERT OR UPDATE ON public.eventi FOR EACH ROW EXECUTE FUNCTION public.eventi_guard();
+drop trigger if exists eventi_ospiti_sync on public.eventi;
+CREATE TRIGGER eventi_ospiti_sync BEFORE INSERT OR UPDATE ON public.eventi FOR EACH ROW EXECUTE FUNCTION public.eventi_ospiti_sync();
+drop trigger if exists ev_pren_trg on public.evento_pren;
+CREATE TRIGGER ev_pren_trg AFTER UPDATE OF stato ON public.evento_pren FOR EACH ROW EXECUTE FUNCTION public.ev_pren_trg();
+drop trigger if exists evento_pren_ospiti_sync on public.evento_pren;
+CREATE TRIGGER evento_pren_ospiti_sync BEFORE INSERT ON public.evento_pren FOR EACH ROW EXECUTE FUNCTION public.evento_pren_ospiti_sync();
+drop trigger if exists game_meta_check on public.game_meta;
+CREATE TRIGGER game_meta_check BEFORE INSERT OR UPDATE ON public.game_meta FOR EACH ROW EXECUTE FUNCTION public.game_meta_check();
+drop trigger if exists game_meta_on_game on public.games;
+CREATE TRIGGER game_meta_on_game AFTER INSERT OR UPDATE OF bgg_id ON public.games FOR EACH ROW EXECUTE FUNCTION public.game_meta_on_game();
+drop trigger if exists libro_quote_audit on public.libro_quote;
+CREATE TRIGGER libro_quote_audit BEFORE INSERT OR DELETE OR UPDATE ON public.libro_quote FOR EACH ROW EXECUTE FUNCTION public.libro_audit_trg();
+drop trigger if exists libro_soci_assign_tessera on public.libro_soci;
+CREATE TRIGGER libro_soci_assign_tessera BEFORE INSERT OR UPDATE ON public.libro_soci FOR EACH ROW EXECUTE FUNCTION public.libro_soci_assign_tessera();
+drop trigger if exists libro_soci_audit on public.libro_soci;
+CREATE TRIGGER libro_soci_audit BEFORE INSERT OR DELETE OR UPDATE ON public.libro_soci FOR EACH ROW EXECUTE FUNCTION public.libro_audit_trg();
+drop trigger if exists libro_soci_link on public.libro_soci;
+CREATE TRIGGER libro_soci_link BEFORE INSERT OR UPDATE ON public.libro_soci FOR EACH ROW EXECUTE FUNCTION public.libro_soci_link();
+drop trigger if exists libro_volontari_audit on public.libro_volontari;
+CREATE TRIGGER libro_volontari_audit BEFORE INSERT OR DELETE OR UPDATE ON public.libro_volontari FOR EACH ROW EXECUTE FUNCTION public.libro_audit_trg();
+drop trigger if exists mpg_stamp on public.member_profile_gioco;
+CREATE TRIGGER mpg_stamp BEFORE INSERT OR UPDATE ON public.member_profile_gioco FOR EACH ROW EXECUTE FUNCTION public.mpg_stamp();
+drop trigger if exists members_no_dup_trg on public.members;
+CREATE TRIGGER members_no_dup_trg BEFORE INSERT OR UPDATE OF nome, cognome ON public.members FOR EACH ROW EXECUTE FUNCTION public.members_no_dup_trg();
+drop trigger if exists members_photo_off on public.members;
+CREATE TRIGGER members_photo_off BEFORE UPDATE ON public.members FOR EACH ROW EXECUTE FUNCTION public.members_photo_off_trg();
+drop trigger if exists members_tessera_trg on public.members;
+CREATE TRIGGER members_tessera_trg BEFORE INSERT OR UPDATE ON public.members FOR EACH ROW EXECUTE FUNCTION public.members_tessera_trg();
+drop trigger if exists aa_plays_sfida on public.plays;
+CREATE TRIGGER aa_plays_sfida BEFORE INSERT OR UPDATE ON public.plays FOR EACH ROW EXECUTE FUNCTION public.plays_sfida_check();
+drop trigger if exists plays_explained_trg on public.plays;
+CREATE TRIGGER plays_explained_trg BEFORE INSERT OR UPDATE ON public.plays FOR EACH ROW EXECUTE FUNCTION public.plays_explained_trg();
+drop trigger if exists plays_scoring_trg on public.plays;
+CREATE TRIGGER plays_scoring_trg BEFORE INSERT OR UPDATE ON public.plays FOR EACH ROW EXECUTE FUNCTION public.plays_scoring_check();
+drop trigger if exists plays_teams_trg on public.plays;
+CREATE TRIGGER plays_teams_trg BEFORE INSERT OR UPDATE ON public.plays FOR EACH ROW EXECUTE FUNCTION public.plays_teams_check();
+drop trigger if exists zz_plays_evening on public.plays;
+CREATE TRIGGER zz_plays_evening BEFORE INSERT OR UPDATE ON public.plays FOR EACH ROW EXECUTE FUNCTION public.evening_from_date();
+drop trigger if exists sfide_check on public.sfide;
+CREATE TRIGGER sfide_check BEFORE INSERT OR UPDATE ON public.sfide FOR EACH ROW EXECUTE FUNCTION public.sfide_check();
+drop trigger if exists trg_rc_past_president on public.socio_ricompense;
+CREATE TRIGGER trg_rc_past_president AFTER INSERT ON public.socio_ricompense FOR EACH ROW EXECUTE FUNCTION public.rc_past_president_trg();
+drop trigger if exists tables_host_guard on public.tables;
+CREATE TRIGGER tables_host_guard BEFORE INSERT OR UPDATE ON public.tables FOR EACH ROW EXECUTE FUNCTION public.tables_host_guard();
+drop trigger if exists tables_no_past on public.tables;
+CREATE TRIGGER tables_no_past BEFORE INSERT ON public.tables FOR EACH ROW EXECUTE FUNCTION public.tables_no_past();
+drop trigger if exists tables_type_guard on public.tables;
+CREATE TRIGGER tables_type_guard BEFORE INSERT OR UPDATE ON public.tables FOR EACH ROW EXECUTE FUNCTION public.tables_type_guard();
+drop trigger if exists zz_tables_evening on public.tables;
+CREATE TRIGGER zz_tables_evening BEFORE INSERT OR UPDATE ON public.tables FOR EACH ROW EXECUTE FUNCTION public.evening_from_date();
+
+-- ---- policy RLS ----
+drop policy if exists accesso_non_disattivato on public.admins;
+create policy accesso_non_disattivato on public.admins as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists admins_read on public.admins;
+create policy admins_read on public.admins as permissive for select to authenticated
+  using (is_admin());
+drop policy if exists privacy_consenso_del on public.admins;
+create policy privacy_consenso_del on public.admins as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.admins;
+create policy privacy_consenso_ins on public.admins as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.admins;
+create policy privacy_consenso_upd on public.admins as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.antero_albo;
+create policy accesso_non_disattivato on public.antero_albo as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists antero_albo_admin on public.antero_albo;
+create policy antero_albo_admin on public.antero_albo as permissive for all to authenticated
+  using (is_staff())
+  with check (is_staff());
+drop policy if exists privacy_consenso_del on public.antero_albo;
+create policy privacy_consenso_del on public.antero_albo as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.antero_albo;
+create policy privacy_consenso_ins on public.antero_albo as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.antero_albo;
+create policy privacy_consenso_upd on public.antero_albo as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.antero_meccaniche;
+create policy accesso_non_disattivato on public.antero_meccaniche as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists antero_mecc_admin on public.antero_meccaniche;
+create policy antero_mecc_admin on public.antero_meccaniche as permissive for all to authenticated
+  using (is_staff())
+  with check (is_staff());
+drop policy if exists antero_mecc_delete on public.antero_meccaniche;
+create policy antero_mecc_delete on public.antero_meccaniche as permissive for delete to authenticated
+  using (is_staff());
+drop policy if exists privacy_consenso_del on public.antero_meccaniche;
+create policy privacy_consenso_del on public.antero_meccaniche as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.antero_meccaniche;
+create policy privacy_consenso_ins on public.antero_meccaniche as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.antero_meccaniche;
+create policy privacy_consenso_upd on public.antero_meccaniche as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.app_settings;
+create policy accesso_non_disattivato on public.app_settings as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists app_settings_admin_write on public.app_settings;
+create policy app_settings_admin_write on public.app_settings as permissive for all to authenticated
+  using (is_admin())
+  with check (is_admin());
+drop policy if exists app_settings_read on public.app_settings;
+create policy app_settings_read on public.app_settings as permissive for select to authenticated
+  using (true);
+drop policy if exists privacy_consenso_del on public.app_settings;
+create policy privacy_consenso_del on public.app_settings as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.app_settings;
+create policy privacy_consenso_ins on public.app_settings as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.app_settings;
+create policy privacy_consenso_upd on public.app_settings as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.bgg_api_cache;
+create policy accesso_non_disattivato on public.bgg_api_cache as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.bgg_api_cache;
+create policy privacy_consenso_del on public.bgg_api_cache as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.bgg_api_cache;
+create policy privacy_consenso_ins on public.bgg_api_cache as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.bgg_api_cache;
+create policy privacy_consenso_upd on public.bgg_api_cache as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.coppa_finale;
+create policy accesso_non_disattivato on public.coppa_finale as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists cpf_read on public.coppa_finale;
+create policy cpf_read on public.coppa_finale as permissive for select to authenticated
+  using ((EXISTS ( SELECT 1
+   FROM coppe c
+  WHERE ((c.id = coppa_finale.coppa_id) AND ((c.stato <> 'bozza'::text) OR is_staff())))));
+drop policy if exists privacy_consenso_del on public.coppa_finale;
+create policy privacy_consenso_del on public.coppa_finale as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.coppa_finale;
+create policy privacy_consenso_ins on public.coppa_finale as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.coppa_finale;
+create policy privacy_consenso_upd on public.coppa_finale as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.coppa_incontri;
+create policy accesso_non_disattivato on public.coppa_incontri as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists cpm_read on public.coppa_incontri;
+create policy cpm_read on public.coppa_incontri as permissive for select to authenticated
+  using ((EXISTS ( SELECT 1
+   FROM coppe c
+  WHERE ((c.id = coppa_incontri.coppa_id) AND ((c.stato <> 'bozza'::text) OR is_staff())))));
+drop policy if exists privacy_consenso_del on public.coppa_incontri;
+create policy privacy_consenso_del on public.coppa_incontri as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.coppa_incontri;
+create policy privacy_consenso_ins on public.coppa_incontri as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.coppa_incontri;
+create policy privacy_consenso_upd on public.coppa_incontri as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.coppa_iscritti;
+create policy accesso_non_disattivato on public.coppa_iscritti as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists cpi_read on public.coppa_iscritti;
+create policy cpi_read on public.coppa_iscritti as permissive for select to authenticated
+  using ((EXISTS ( SELECT 1
+   FROM coppe c
+  WHERE ((c.id = coppa_iscritti.coppa_id) AND ((c.stato <> 'bozza'::text) OR is_staff())))));
+drop policy if exists privacy_consenso_del on public.coppa_iscritti;
+create policy privacy_consenso_del on public.coppa_iscritti as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.coppa_iscritti;
+create policy privacy_consenso_ins on public.coppa_iscritti as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.coppa_iscritti;
+create policy privacy_consenso_upd on public.coppa_iscritti as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.coppa_tavoli;
+create policy accesso_non_disattivato on public.coppa_tavoli as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists cpt_read on public.coppa_tavoli;
+create policy cpt_read on public.coppa_tavoli as permissive for select to authenticated
+  using ((EXISTS ( SELECT 1
+   FROM coppe c
+  WHERE ((c.id = coppa_tavoli.coppa_id) AND ((c.stato <> 'bozza'::text) OR is_staff())))));
+drop policy if exists privacy_consenso_del on public.coppa_tavoli;
+create policy privacy_consenso_del on public.coppa_tavoli as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.coppa_tavoli;
+create policy privacy_consenso_ins on public.coppa_tavoli as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.coppa_tavoli;
+create policy privacy_consenso_upd on public.coppa_tavoli as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.coppe;
+create policy accesso_non_disattivato on public.coppe as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists coppe_read on public.coppe;
+create policy coppe_read on public.coppe as permissive for select to authenticated
+  using (((stato <> 'bozza'::text) OR is_staff()));
+drop policy if exists privacy_consenso_del on public.coppe;
+create policy privacy_consenso_del on public.coppe as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.coppe;
+create policy privacy_consenso_ins on public.coppe as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.coppe;
+create policy privacy_consenso_upd on public.coppe as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.desideri;
+create policy accesso_non_disattivato on public.desideri as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists des_read on public.desideri;
+create policy des_read on public.desideri as permissive for select to authenticated
+  using (((EXISTS ( SELECT m.id
+   FROM members m
+  WHERE ((m.user_id = auth.uid()) AND (m.user_id IS NOT NULL) AND m.active))) OR is_staff()));
+drop policy if exists privacy_consenso_del on public.desideri;
+create policy privacy_consenso_del on public.desideri as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.desideri;
+create policy privacy_consenso_ins on public.desideri as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.desideri;
+create policy privacy_consenso_upd on public.desideri as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.desideri_periodi;
+create policy accesso_non_disattivato on public.desideri_periodi as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists dp_read on public.desideri_periodi;
+create policy dp_read on public.desideri_periodi as permissive for select to authenticated
+  using (((EXISTS ( SELECT m.id
+   FROM members m
+  WHERE ((m.user_id = auth.uid()) AND (m.user_id IS NOT NULL) AND m.active))) OR is_staff()));
+drop policy if exists privacy_consenso_del on public.desideri_periodi;
+create policy privacy_consenso_del on public.desideri_periodi as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.desideri_periodi;
+create policy privacy_consenso_ins on public.desideri_periodi as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.desideri_periodi;
+create policy privacy_consenso_upd on public.desideri_periodi as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.desideri_spiego;
+create policy accesso_non_disattivato on public.desideri_spiego as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists ds_read on public.desideri_spiego;
+create policy ds_read on public.desideri_spiego as permissive for select to authenticated
+  using ((member_id IN ( SELECT m.id
+   FROM members m
+  WHERE ((m.user_id = auth.uid()) AND (m.user_id IS NOT NULL) AND m.active))));
+drop policy if exists privacy_consenso_del on public.desideri_spiego;
+create policy privacy_consenso_del on public.desideri_spiego as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.desideri_spiego;
+create policy privacy_consenso_ins on public.desideri_spiego as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.desideri_spiego;
+create policy privacy_consenso_upd on public.desideri_spiego as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.desideri_voti;
+create policy accesso_non_disattivato on public.desideri_voti as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists dv_read on public.desideri_voti;
+create policy dv_read on public.desideri_voti as permissive for select to authenticated
+  using ((member_id IN ( SELECT m.id
+   FROM members m
+  WHERE ((m.user_id = auth.uid()) AND (m.user_id IS NOT NULL) AND m.active))));
+drop policy if exists privacy_consenso_del on public.desideri_voti;
+create policy privacy_consenso_del on public.desideri_voti as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.desideri_voti;
+create policy privacy_consenso_ins on public.desideri_voti as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.desideri_voti;
+create policy privacy_consenso_upd on public.desideri_voti as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.eventi;
+create policy accesso_non_disattivato on public.eventi as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists eventi_read on public.eventi;
+create policy eventi_read on public.eventi as permissive for select to authenticated
+  using ((is_staff() OR (inizio > (now() - '12:00:00'::interval))));
+drop policy if exists eventi_staff on public.eventi;
+create policy eventi_staff on public.eventi as permissive for all to authenticated
+  using (is_staff())
+  with check (is_staff());
+drop policy if exists privacy_consenso_del on public.eventi;
+create policy privacy_consenso_del on public.eventi as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.eventi;
+create policy privacy_consenso_ins on public.eventi as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.eventi;
+create policy privacy_consenso_upd on public.eventi as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.evento_audit;
+create policy accesso_non_disattivato on public.evento_audit as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists audit_read on public.evento_audit;
+create policy audit_read on public.evento_audit as permissive for select to authenticated
+  using (is_staff());
+drop policy if exists privacy_consenso_del on public.evento_audit;
+create policy privacy_consenso_del on public.evento_audit as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.evento_audit;
+create policy privacy_consenso_ins on public.evento_audit as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.evento_audit;
+create policy privacy_consenso_upd on public.evento_audit as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.evento_pren;
+create policy accesso_non_disattivato on public.evento_pren as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists pren_read on public.evento_pren;
+create policy pren_read on public.evento_pren as permissive for select to authenticated
+  using ((is_staff() OR (user_id = auth.uid())));
+drop policy if exists privacy_consenso_del on public.evento_pren;
+create policy privacy_consenso_del on public.evento_pren as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.evento_pren;
+create policy privacy_consenso_ins on public.evento_pren as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.evento_pren;
+create policy privacy_consenso_upd on public.evento_pren as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.game_meta;
+create policy accesso_non_disattivato on public.game_meta as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists game_meta_admin on public.game_meta;
+create policy game_meta_admin on public.game_meta as permissive for all to authenticated
+  using (is_admin())
+  with check (is_admin());
+drop policy if exists game_meta_read on public.game_meta;
+create policy game_meta_read on public.game_meta as permissive for select to authenticated
+  using (true);
+drop policy if exists privacy_consenso_del on public.game_meta;
+create policy privacy_consenso_del on public.game_meta as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.game_meta;
+create policy privacy_consenso_ins on public.game_meta as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.game_meta;
+create policy privacy_consenso_upd on public.game_meta as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.game_ratings;
+create policy accesso_non_disattivato on public.game_ratings as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists game_ratings_read on public.game_ratings;
+create policy game_ratings_read on public.game_ratings as permissive for select to authenticated
+  using (true);
+drop policy if exists privacy_consenso_del on public.game_ratings;
+create policy privacy_consenso_del on public.game_ratings as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.game_ratings;
+create policy privacy_consenso_ins on public.game_ratings as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.game_ratings;
+create policy privacy_consenso_upd on public.game_ratings as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.games;
+create policy accesso_non_disattivato on public.games as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists games_admin_delete on public.games;
+create policy games_admin_delete on public.games as permissive for delete to authenticated
+  using (is_admin());
+drop policy if exists games_admin_update on public.games;
+create policy games_admin_update on public.games as permissive for update to authenticated
+  using (is_admin())
+  with check (is_admin());
+drop policy if exists games_read on public.games;
+create policy games_read on public.games as permissive for select to authenticated
+  using (true);
+drop policy if exists games_staff_insert on public.games;
+create policy games_staff_insert on public.games as permissive for insert to authenticated
+  with check (is_staff());
+drop policy if exists privacy_consenso_del on public.games;
+create policy privacy_consenso_del on public.games as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.games;
+create policy privacy_consenso_ins on public.games as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.games;
+create policy privacy_consenso_upd on public.games as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.libro_audit;
+create policy accesso_non_disattivato on public.libro_audit as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists libro_audit_admin on public.libro_audit;
+create policy libro_audit_admin on public.libro_audit as permissive for select to authenticated
+  using (is_admin());
+drop policy if exists privacy_consenso_del on public.libro_audit;
+create policy privacy_consenso_del on public.libro_audit as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.libro_audit;
+create policy privacy_consenso_ins on public.libro_audit as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.libro_audit;
+create policy privacy_consenso_upd on public.libro_audit as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.libro_import_report;
+create policy accesso_non_disattivato on public.libro_import_report as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists libro_import_report_admin on public.libro_import_report;
+create policy libro_import_report_admin on public.libro_import_report as permissive for all to authenticated
+  using (is_admin())
+  with check (is_admin());
+drop policy if exists privacy_consenso_del on public.libro_import_report;
+create policy privacy_consenso_del on public.libro_import_report as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.libro_import_report;
+create policy privacy_consenso_ins on public.libro_import_report as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.libro_import_report;
+create policy privacy_consenso_upd on public.libro_import_report as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.libro_quote;
+create policy accesso_non_disattivato on public.libro_quote as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists libro_quote_del on public.libro_quote;
+create policy libro_quote_del on public.libro_quote as permissive for delete to authenticated
+  using (is_admin());
+drop policy if exists libro_quote_ins on public.libro_quote;
+create policy libro_quote_ins on public.libro_quote as permissive for insert to authenticated
+  with check (is_admin());
+drop policy if exists libro_quote_read on public.libro_quote;
+create policy libro_quote_read on public.libro_quote as permissive for select to authenticated
+  using (is_staff());
+drop policy if exists libro_quote_upd on public.libro_quote;
+create policy libro_quote_upd on public.libro_quote as permissive for update to authenticated
+  using (is_admin())
+  with check (is_admin());
+drop policy if exists privacy_consenso_del on public.libro_quote;
+create policy privacy_consenso_del on public.libro_quote as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.libro_quote;
+create policy privacy_consenso_ins on public.libro_quote as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.libro_quote;
+create policy privacy_consenso_upd on public.libro_quote as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.libro_soci;
+create policy accesso_non_disattivato on public.libro_soci as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists libro_soci_del on public.libro_soci;
+create policy libro_soci_del on public.libro_soci as permissive for delete to authenticated
+  using (is_admin());
+drop policy if exists libro_soci_ins on public.libro_soci;
+create policy libro_soci_ins on public.libro_soci as permissive for insert to authenticated
+  with check (is_admin());
+drop policy if exists libro_soci_read on public.libro_soci;
+create policy libro_soci_read on public.libro_soci as permissive for select to authenticated
+  using (is_staff());
+drop policy if exists libro_soci_upd on public.libro_soci;
+create policy libro_soci_upd on public.libro_soci as permissive for update to authenticated
+  using (is_admin())
+  with check (is_admin());
+drop policy if exists privacy_consenso_del on public.libro_soci;
+create policy privacy_consenso_del on public.libro_soci as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.libro_soci;
+create policy privacy_consenso_ins on public.libro_soci as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.libro_soci;
+create policy privacy_consenso_upd on public.libro_soci as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.libro_volontari;
+create policy accesso_non_disattivato on public.libro_volontari as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists libro_volontari_del on public.libro_volontari;
+create policy libro_volontari_del on public.libro_volontari as permissive for delete to authenticated
+  using (is_admin());
+drop policy if exists libro_volontari_ins on public.libro_volontari;
+create policy libro_volontari_ins on public.libro_volontari as permissive for insert to authenticated
+  with check (is_admin());
+drop policy if exists libro_volontari_read on public.libro_volontari;
+create policy libro_volontari_read on public.libro_volontari as permissive for select to authenticated
+  using (is_staff());
+drop policy if exists libro_volontari_upd on public.libro_volontari;
+create policy libro_volontari_upd on public.libro_volontari as permissive for update to authenticated
+  using (is_admin())
+  with check (is_admin());
+drop policy if exists privacy_consenso_del on public.libro_volontari;
+create policy privacy_consenso_del on public.libro_volontari as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.libro_volontari;
+create policy privacy_consenso_ins on public.libro_volontari as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.libro_volontari;
+create policy privacy_consenso_upd on public.libro_volontari as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.member_codes;
+create policy accesso_non_disattivato on public.member_codes as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.member_codes;
+create policy privacy_consenso_del on public.member_codes as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.member_codes;
+create policy privacy_consenso_ins on public.member_codes as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.member_codes;
+create policy privacy_consenso_upd on public.member_codes as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.member_profile_gioco;
+create policy accesso_non_disattivato on public.member_profile_gioco as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists mpg_del on public.member_profile_gioco;
+create policy mpg_del on public.member_profile_gioco as permissive for delete to authenticated
+  using (is_staff());
+drop policy if exists mpg_ins on public.member_profile_gioco;
+create policy mpg_ins on public.member_profile_gioco as permissive for insert to authenticated
+  with check ((auth.uid() IS NOT NULL));
+drop policy if exists mpg_read on public.member_profile_gioco;
+create policy mpg_read on public.member_profile_gioco as permissive for select to authenticated
+  using (true);
+drop policy if exists mpg_upd on public.member_profile_gioco;
+create policy mpg_upd on public.member_profile_gioco as permissive for update to authenticated
+  using ((auth.uid() IS NOT NULL))
+  with check ((auth.uid() IS NOT NULL));
+drop policy if exists privacy_consenso_del on public.member_profile_gioco;
+create policy privacy_consenso_del on public.member_profile_gioco as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.member_profile_gioco;
+create policy privacy_consenso_ins on public.member_profile_gioco as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.member_profile_gioco;
+create policy privacy_consenso_upd on public.member_profile_gioco as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.members;
+create policy accesso_non_disattivato on public.members as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists members_admin_write on public.members;
+create policy members_admin_write on public.members as permissive for all to authenticated
+  using (is_admin())
+  with check (is_admin());
+drop policy if exists members_mod_insert on public.members;
+create policy members_mod_insert on public.members as permissive for insert to authenticated
+  with check ((is_moderator() AND (user_id IS NULL)));
+drop policy if exists members_read on public.members;
+create policy members_read on public.members as permissive for select to authenticated
+  using (true);
+drop policy if exists privacy_consenso_del on public.members;
+create policy privacy_consenso_del on public.members as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.members;
+create policy privacy_consenso_ins on public.members as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.members;
+create policy privacy_consenso_upd on public.members as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.moderators;
+create policy accesso_non_disattivato on public.moderators as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.moderators;
+create policy privacy_consenso_del on public.moderators as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.moderators;
+create policy privacy_consenso_ins on public.moderators as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.moderators;
+create policy privacy_consenso_upd on public.moderators as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.plays;
+create policy accesso_non_disattivato on public.plays as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists plays_admin_delete on public.plays;
+create policy plays_admin_delete on public.plays as permissive for delete to authenticated
+  using (is_admin());
+drop policy if exists plays_admin_update on public.plays;
+create policy plays_admin_update on public.plays as permissive for update to authenticated
+  using (is_admin())
+  with check (is_admin());
+drop policy if exists plays_insert_self on public.plays;
+create policy plays_insert_self on public.plays as permissive for insert to authenticated
+  with check ((is_staff() OR (is_active_member() AND (EXISTS ( SELECT 1
+   FROM members m
+  WHERE ((m.user_id = auth.uid()) AND member_can_act(m.id) AND (plays.players @> jsonb_build_array(jsonb_build_object('memberId', m.id)))))))));
+drop policy if exists plays_read on public.plays;
+create policy plays_read on public.plays as permissive for select to authenticated
+  using (true);
+drop policy if exists privacy_consenso_del on public.plays;
+create policy privacy_consenso_del on public.plays as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.plays;
+create policy privacy_consenso_ins on public.plays as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.plays;
+create policy privacy_consenso_upd on public.plays as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.poll_badge_grant;
+create policy accesso_non_disattivato on public.poll_badge_grant as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.poll_badge_grant;
+create policy privacy_consenso_del on public.poll_badge_grant as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.poll_badge_grant;
+create policy privacy_consenso_ins on public.poll_badge_grant as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.poll_badge_grant;
+create policy privacy_consenso_upd on public.poll_badge_grant as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.poll_ballots;
+create policy accesso_non_disattivato on public.poll_ballots as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.poll_ballots;
+create policy privacy_consenso_del on public.poll_ballots as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.poll_ballots;
+create policy privacy_consenso_ins on public.poll_ballots as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.poll_ballots;
+create policy privacy_consenso_upd on public.poll_ballots as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.poll_notices;
+create policy accesso_non_disattivato on public.poll_notices as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.poll_notices;
+create policy privacy_consenso_del on public.poll_notices as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.poll_notices;
+create policy privacy_consenso_ins on public.poll_notices as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.poll_notices;
+create policy privacy_consenso_upd on public.poll_notices as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.poll_options;
+create policy accesso_non_disattivato on public.poll_options as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.poll_options;
+create policy privacy_consenso_del on public.poll_options as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.poll_options;
+create policy privacy_consenso_ins on public.poll_options as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.poll_options;
+create policy privacy_consenso_upd on public.poll_options as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.poll_participants;
+create policy accesso_non_disattivato on public.poll_participants as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.poll_participants;
+create policy privacy_consenso_del on public.poll_participants as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.poll_participants;
+create policy privacy_consenso_ins on public.poll_participants as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.poll_participants;
+create policy privacy_consenso_upd on public.poll_participants as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.poll_xp_grant;
+create policy accesso_non_disattivato on public.poll_xp_grant as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.poll_xp_grant;
+create policy privacy_consenso_del on public.poll_xp_grant as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.poll_xp_grant;
+create policy privacy_consenso_ins on public.poll_xp_grant as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.poll_xp_grant;
+create policy privacy_consenso_upd on public.poll_xp_grant as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.polls;
+create policy accesso_non_disattivato on public.polls as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.polls;
+create policy privacy_consenso_del on public.polls as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.polls;
+create policy privacy_consenso_ins on public.polls as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.polls;
+create policy privacy_consenso_upd on public.polls as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists privacy_consents_select on public.privacy_consents;
+create policy privacy_consents_select on public.privacy_consents as permissive for select to authenticated
+  using (((user_id = auth.uid()) OR is_staff()));
+drop policy if exists accesso_non_disattivato on public.ricompense;
+create policy accesso_non_disattivato on public.ricompense as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.ricompense;
+create policy privacy_consenso_del on public.ricompense as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.ricompense;
+create policy privacy_consenso_ins on public.ricompense as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.ricompense;
+create policy privacy_consenso_upd on public.ricompense as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.sfide;
+create policy accesso_non_disattivato on public.sfide as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.sfide;
+create policy privacy_consenso_del on public.sfide as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.sfide;
+create policy privacy_consenso_ins on public.sfide as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.sfide;
+create policy privacy_consenso_upd on public.sfide as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists sfide_del on public.sfide;
+create policy sfide_del on public.sfide as permissive for delete to authenticated
+  using (is_staff());
+drop policy if exists sfide_ins on public.sfide;
+create policy sfide_ins on public.sfide as permissive for insert to authenticated
+  with check ((auth.uid() IS NOT NULL));
+drop policy if exists sfide_read on public.sfide;
+create policy sfide_read on public.sfide as permissive for select to authenticated
+  using (true);
+drop policy if exists accesso_non_disattivato on public.socio_ricompensa_scelte;
+create policy accesso_non_disattivato on public.socio_ricompensa_scelte as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.socio_ricompensa_scelte;
+create policy privacy_consenso_del on public.socio_ricompensa_scelte as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.socio_ricompensa_scelte;
+create policy privacy_consenso_ins on public.socio_ricompensa_scelte as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.socio_ricompensa_scelte;
+create policy privacy_consenso_upd on public.socio_ricompensa_scelte as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.socio_ricompense;
+create policy accesso_non_disattivato on public.socio_ricompense as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.socio_ricompense;
+create policy privacy_consenso_del on public.socio_ricompense as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.socio_ricompense;
+create policy privacy_consenso_ins on public.socio_ricompense as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.socio_ricompense;
+create policy privacy_consenso_upd on public.socio_ricompense as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists accesso_non_disattivato on public.table_type_caps;
+create policy accesso_non_disattivato on public.table_type_caps as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.table_type_caps;
+create policy privacy_consenso_del on public.table_type_caps as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.table_type_caps;
+create policy privacy_consenso_ins on public.table_type_caps as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.table_type_caps;
+create policy privacy_consenso_upd on public.table_type_caps as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists ttc_read on public.table_type_caps;
+create policy ttc_read on public.table_type_caps as permissive for select to authenticated
+  using (true);
+drop policy if exists ttc_write on public.table_type_caps;
+create policy ttc_write on public.table_type_caps as permissive for all to authenticated
+  using (is_staff())
+  with check (is_staff());
+drop policy if exists accesso_non_disattivato on public.table_types;
+create policy accesso_non_disattivato on public.table_types as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.table_types;
+create policy privacy_consenso_del on public.table_types as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.table_types;
+create policy privacy_consenso_ins on public.table_types as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.table_types;
+create policy privacy_consenso_upd on public.table_types as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists tt_read on public.table_types;
+create policy tt_read on public.table_types as permissive for select to authenticated
+  using (true);
+drop policy if exists tt_write on public.table_types;
+create policy tt_write on public.table_types as permissive for all to authenticated
+  using (is_staff())
+  with check (is_staff());
+drop policy if exists accesso_non_disattivato on public.tables;
+create policy accesso_non_disattivato on public.tables as restrictive for all to authenticated
+  using (can_read_app())
+  with check (can_read_app());
+drop policy if exists privacy_consenso_del on public.tables;
+create policy privacy_consenso_del on public.tables as restrictive for delete to authenticated
+  using (privacy_is_ok());
+drop policy if exists privacy_consenso_ins on public.tables;
+create policy privacy_consenso_ins on public.tables as restrictive for insert to authenticated
+  with check (privacy_is_ok());
+drop policy if exists privacy_consenso_upd on public.tables;
+create policy privacy_consenso_upd on public.tables as restrictive for update to authenticated
+  using (privacy_is_ok())
+  with check (privacy_is_ok());
+drop policy if exists tables_admin_delete on public.tables;
+create policy tables_admin_delete on public.tables as permissive for delete to authenticated
+  using (is_admin());
+drop policy if exists tables_host_delete on public.tables;
+create policy tables_host_delete on public.tables as permissive for delete to authenticated
+  using (((COALESCE(status, 'open'::text) = 'open'::text) AND (host_id IN ( SELECT m.id
+   FROM members m
+  WHERE ((m.user_id = auth.uid()) AND member_can_act(m.id))))));
+drop policy if exists tables_insert on public.tables;
+create policy tables_insert on public.tables as permissive for insert to authenticated
+  with check ((is_staff() OR is_active_member()));
+drop policy if exists tables_read on public.tables;
+create policy tables_read on public.tables as permissive for select to authenticated
+  using (true);
+drop policy if exists tables_update on public.tables;
+create policy tables_update on public.tables as permissive for update to authenticated
+  using ((is_staff() OR (host_id IN ( SELECT m.id
+   FROM members m
+  WHERE ((m.user_id = auth.uid()) AND member_can_act(m.id))))))
+  with check ((is_staff() OR (host_id IN ( SELECT m.id
+   FROM members m
+  WHERE ((m.user_id = auth.uid()) AND member_can_act(m.id))))));
+drop policy if exists profile_photos_delete on storage.objects;
+create policy profile_photos_delete on storage.objects as permissive for delete to authenticated
+  using (((bucket_id = 'profile-photos'::text) AND privacy_is_ok() AND (((storage.foldername(name))[1] = (auth.uid())::text) OR (is_admin() AND (NOT photo_in_use(name))))));
+drop policy if exists profile_photos_insert on storage.objects;
+create policy profile_photos_insert on storage.objects as permissive for insert to authenticated
+  with check (((bucket_id = 'profile-photos'::text) AND privacy_is_ok() AND can_read_app() AND (name ~ (('^'::text || (auth.uid())::text) || '/avatar-[a-z0-9]{6,20}\.(webp|jpg|jpeg|png)$'::text))));
+drop policy if exists profile_photos_select on storage.objects;
+create policy profile_photos_select on storage.objects as permissive for select to authenticated
+  using (((bucket_id = 'profile-photos'::text) AND privacy_is_ok() AND (((storage.foldername(name))[1] = (auth.uid())::text) OR (can_read_app() AND photo_in_use(name)))));
+
+-- ---- privilegi: solo authenticated (e service_role); anon revocato tranne le funzioni volute prima dell'accesso ----
+revoke all on table public.admins from public, anon, authenticated, service_role;
+grant all on table public.admins to service_role;
+grant select on table public.admins to authenticated;
+revoke all on table public.antero_albo from public, anon, authenticated, service_role;
+grant all on table public.antero_albo to service_role;
+grant delete, insert, select, update on table public.antero_albo to authenticated;
+revoke all on table public.antero_meccaniche from public, anon, authenticated, service_role;
+grant all on table public.antero_meccaniche to service_role;
+grant delete, insert, select, update on table public.antero_meccaniche to authenticated;
+revoke all on table public.app_settings from public, anon, authenticated, service_role;
+grant all on table public.app_settings to service_role;
+grant delete, insert, select, update on table public.app_settings to authenticated;
+revoke all on table public.bgg_api_cache from public, anon, authenticated, service_role;
+grant all on table public.bgg_api_cache to service_role;
+revoke all on table public.coppa_finale from public, anon, authenticated, service_role;
+grant all on table public.coppa_finale to service_role;
+grant select on table public.coppa_finale to authenticated;
+revoke all on table public.coppa_incontri from public, anon, authenticated, service_role;
+grant all on table public.coppa_incontri to service_role;
+grant select on table public.coppa_incontri to authenticated;
+revoke all on table public.coppa_iscritti from public, anon, authenticated, service_role;
+grant all on table public.coppa_iscritti to service_role;
+grant select on table public.coppa_iscritti to authenticated;
+revoke all on table public.coppa_tavoli from public, anon, authenticated, service_role;
+grant all on table public.coppa_tavoli to service_role;
+grant select on table public.coppa_tavoli to authenticated;
+revoke all on table public.coppe from public, anon, authenticated, service_role;
+grant all on table public.coppe to service_role;
+grant select on table public.coppe to authenticated;
+revoke all on table public.desideri from public, anon, authenticated, service_role;
+grant all on table public.desideri to service_role;
+grant select on table public.desideri to authenticated;
+revoke all on table public.desideri_periodi from public, anon, authenticated, service_role;
+grant all on table public.desideri_periodi to service_role;
+grant select on table public.desideri_periodi to authenticated;
+revoke all on table public.desideri_spiego from public, anon, authenticated, service_role;
+grant all on table public.desideri_spiego to service_role;
+grant select on table public.desideri_spiego to authenticated;
+revoke all on table public.desideri_voti from public, anon, authenticated, service_role;
+grant all on table public.desideri_voti to service_role;
+grant select on table public.desideri_voti to authenticated;
+revoke all on table public.eventi from public, anon, authenticated, service_role;
+grant all on table public.eventi to service_role;
+grant delete, insert, select, update on table public.eventi to authenticated;
+revoke all on table public.evento_audit from public, anon, authenticated, service_role;
+grant all on table public.evento_audit to service_role;
+grant select on table public.evento_audit to authenticated;
+revoke all on table public.evento_pren from public, anon, authenticated, service_role;
+grant all on table public.evento_pren to service_role;
+grant select on table public.evento_pren to authenticated;
+revoke all on table public.game_meta from public, anon, authenticated, service_role;
+grant all on table public.game_meta to service_role;
+grant delete, insert, select, update on table public.game_meta to authenticated;
+revoke all on table public.game_ratings from public, anon, authenticated, service_role;
+grant all on table public.game_ratings to service_role;
+grant select on table public.game_ratings to authenticated;
+revoke all on table public.games from public, anon, authenticated, service_role;
+grant all on table public.games to service_role;
+grant delete, insert, select, update on table public.games to authenticated;
+revoke all on table public.libro_audit from public, anon, authenticated, service_role;
+grant all on table public.libro_audit to service_role;
+grant select on table public.libro_audit to authenticated;
+revoke all on table public.libro_import_report from public, anon, authenticated, service_role;
+grant all on table public.libro_import_report to service_role;
+grant delete, insert, select, update on table public.libro_import_report to authenticated;
+revoke all on table public.libro_quote from public, anon, authenticated, service_role;
+grant all on table public.libro_quote to service_role;
+grant delete, insert, select, update on table public.libro_quote to authenticated;
+revoke all on table public.libro_soci from public, anon, authenticated, service_role;
+grant all on table public.libro_soci to service_role;
+grant delete, insert, select, update on table public.libro_soci to authenticated;
+revoke all on table public.libro_volontari from public, anon, authenticated, service_role;
+grant all on table public.libro_volontari to service_role;
+grant delete, insert, select, update on table public.libro_volontari to authenticated;
+revoke all on table public.member_codes from public, anon, authenticated, service_role;
+grant all on table public.member_codes to service_role;
+revoke all on table public.member_profile_gioco from public, anon, authenticated, service_role;
+grant all on table public.member_profile_gioco to service_role;
+grant delete, insert, select, update on table public.member_profile_gioco to authenticated;
+revoke all on table public.members from public, anon, authenticated, service_role;
+grant all on table public.members to service_role;
+grant delete, insert, update on table public.members to authenticated;
+revoke all on table public.moderators from public, anon, authenticated, service_role;
+grant all on table public.moderators to service_role;
+revoke all on table public.plays from public, anon, authenticated, service_role;
+grant all on table public.plays to service_role;
+grant delete, insert, select, update on table public.plays to authenticated;
+revoke all on table public.poll_badge_grant from public, anon, authenticated, service_role;
+grant all on table public.poll_badge_grant to service_role;
+revoke all on table public.poll_ballots from public, anon, authenticated, service_role;
+grant all on table public.poll_ballots to service_role;
+revoke all on table public.poll_notices from public, anon, authenticated, service_role;
+grant all on table public.poll_notices to service_role;
+revoke all on table public.poll_options from public, anon, authenticated, service_role;
+grant all on table public.poll_options to service_role;
+revoke all on table public.poll_participants from public, anon, authenticated, service_role;
+grant all on table public.poll_participants to service_role;
+revoke all on table public.poll_xp_grant from public, anon, authenticated, service_role;
+grant all on table public.poll_xp_grant to service_role;
+revoke all on table public.polls from public, anon, authenticated, service_role;
+grant all on table public.polls to service_role;
+revoke all on table public.privacy_consents from public, anon, authenticated, service_role;
+grant all on table public.privacy_consents to service_role;
+grant select on table public.privacy_consents to authenticated;
+revoke all on table public.ricompense from public, anon, authenticated, service_role;
+grant all on table public.ricompense to service_role;
+revoke all on table public.serata_presenze from public, anon, authenticated, service_role;
+grant all on table public.serata_presenze to service_role;
+revoke all on table public.sfide from public, anon, authenticated, service_role;
+grant all on table public.sfide to service_role;
+grant delete, insert, select on table public.sfide to authenticated;
+revoke all on table public.socio_ricompensa_scelte from public, anon, authenticated, service_role;
+grant all on table public.socio_ricompensa_scelte to service_role;
+revoke all on table public.socio_ricompense from public, anon, authenticated, service_role;
+grant all on table public.socio_ricompense to service_role;
+revoke all on table public.table_type_caps from public, anon, authenticated, service_role;
+grant all on table public.table_type_caps to service_role;
+grant delete, insert, select, update on table public.table_type_caps to authenticated;
+revoke all on table public.table_types from public, anon, authenticated, service_role;
+grant all on table public.table_types to service_role;
+grant delete, insert, select, update on table public.table_types to authenticated;
+revoke all on table public.tables from public, anon, authenticated, service_role;
+grant all on table public.tables to service_role;
+grant delete, insert, select, update on table public.tables to authenticated;
+grant insert (hidden) on public.games to authenticated;
+grant select (hidden) on public.games to authenticated;
+grant update (hidden) on public.games to authenticated;
+grant select (active) on public.members to authenticated;
+grant select (avatar) on public.members to authenticated;
+grant select (cognome) on public.members to authenticated;
+grant select (color) on public.members to authenticated;
+grant select (created_at) on public.members to authenticated;
+grant select (fav_game_id) on public.members to authenticated;
+grant select (id) on public.members to authenticated;
+grant select (nome) on public.members to authenticated;
+grant select (photo_url) on public.members to authenticated;
+grant select (soprannome) on public.members to authenticated;
+grant select (sospeso) on public.members to authenticated;
+grant select (stats_pubbliche) on public.members to authenticated;
+grant select (user_id) on public.members to authenticated;
+grant insert (scoring) on public.plays to authenticated;
+grant select (scoring) on public.plays to authenticated;
+grant update (scoring) on public.plays to authenticated;
+grant insert (teams) on public.plays to authenticated;
+grant select (teams) on public.plays to authenticated;
+grant update (teams) on public.plays to authenticated;
+revoke all on sequence public.antero_albo_id_seq from public, anon, authenticated, service_role;
+grant all on sequence public.antero_albo_id_seq to service_role;
+revoke all on sequence public.antero_meccaniche_id_seq from public, anon, authenticated, service_role;
+grant all on sequence public.antero_meccaniche_id_seq to service_role;
+revoke all on sequence public.evento_audit_id_seq from public, anon, authenticated, service_role;
+grant all on sequence public.evento_audit_id_seq to service_role;
+grant usage, select on sequence public.evento_audit_id_seq to authenticated;
+revoke all on sequence public.libro_audit_id_seq from public, anon, authenticated, service_role;
+grant all on sequence public.libro_audit_id_seq to service_role;
+grant usage, select on sequence public.libro_audit_id_seq to authenticated;
+revoke all on sequence public.libro_import_report_id_seq from public, anon, authenticated, service_role;
+grant all on sequence public.libro_import_report_id_seq to service_role;
+grant usage, select on sequence public.libro_import_report_id_seq to authenticated;
+revoke all on function public.accesso_stato() from public, anon, authenticated, service_role;
+grant execute on function public.accesso_stato() to authenticated, service_role;
+revoke all on function public.admin_admins() from public, anon, authenticated, service_role;
+grant execute on function public.admin_admins() to authenticated, service_role;
+revoke all on function public.admin_codes() from public, anon, authenticated, service_role;
+grant execute on function public.admin_codes() to authenticated, service_role;
+revoke all on function public.admin_delete_code(p_member_id text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_delete_code(p_member_id text) to authenticated, service_role;
+revoke all on function public.admin_game_remove(p_id text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_game_remove(p_id text) to authenticated, service_role;
+revoke all on function public.admin_game_remove_info(p_id text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_game_remove_info(p_id text) to authenticated, service_role;
+revoke all on function public.admin_member_remove(p_id text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_member_remove(p_id text) to authenticated, service_role;
+revoke all on function public.admin_member_remove_info(p_id text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_member_remove_info(p_id text) to authenticated, service_role;
+revoke all on function public.admin_member_tessere() from public, anon, authenticated, service_role;
+grant execute on function public.admin_member_tessere() to authenticated, service_role;
+revoke all on function public.admin_moderators() from public, anon, authenticated, service_role;
+grant execute on function public.admin_moderators() to authenticated, service_role;
+revoke all on function public.admin_new_code(p_member_id text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_new_code(p_member_id text) to authenticated, service_role;
+revoke all on function public.admin_photo_orphans() from public, anon, authenticated, service_role;
+grant execute on function public.admin_photo_orphans() to authenticated, service_role;
+revoke all on function public.admin_privacy_consensi() from public, anon, authenticated, service_role;
+grant execute on function public.admin_privacy_consensi() to authenticated, service_role;
+revoke all on function public.admin_privacy_set(p_text text, p_titolare text, p_version text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_privacy_set(p_text text, p_titolare text, p_version text) to authenticated, service_role;
+revoke all on function public.admin_set_admin(p_email text, p_on boolean) from public, anon, authenticated, service_role;
+grant execute on function public.admin_set_admin(p_email text, p_on boolean) to authenticated, service_role;
+revoke all on function public.admin_set_admin_member(p_member text, p_on boolean) from public, anon, authenticated, service_role;
+grant execute on function public.admin_set_admin_member(p_member text, p_on boolean) to authenticated, service_role;
+revoke all on function public.admin_set_moderator(p_email text, p_on boolean) from public, anon, authenticated, service_role;
+grant execute on function public.admin_set_moderator(p_email text, p_on boolean) to authenticated, service_role;
+revoke all on function public.admin_set_moderator_member(p_member text, p_on boolean) from public, anon, authenticated, service_role;
+grant execute on function public.admin_set_moderator_member(p_member text, p_on boolean) to authenticated, service_role;
+revoke all on function public.admins_guard_super() from public, anon, authenticated, service_role;
+grant execute on function public.admins_guard_super() to service_role;
+revoke all on function public.antero_albo_fill() from public, anon, authenticated, service_role;
+grant execute on function public.antero_albo_fill() to authenticated, public, service_role;
+revoke all on function public.antero_albo_trim() from public, anon, authenticated, service_role;
+grant execute on function public.antero_albo_trim() to service_role;
+revoke all on function public.antero_mecc_norm() from public, anon, authenticated, service_role;
+grant execute on function public.antero_mecc_norm() to authenticated, public, service_role;
+revoke all on function public.bgg_recent_users_valid(v jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.bgg_recent_users_valid(v jsonb) to authenticated, service_role;
+revoke all on function public.brand_valid(v jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.brand_valid(v jsonb) to authenticated, service_role;
+revoke all on function public.can_read_app() from public, anon, authenticated, service_role;
+grant execute on function public.can_read_app() to authenticated, service_role;
+revoke all on function public.coppa_apri(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_apri(p uuid) to authenticated, service_role;
+revoke all on function public.coppa_avanza(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_avanza(p uuid) to authenticated, service_role;
+revoke all on function public.coppa_avvia(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_avvia(p uuid) to authenticated, service_role;
+revoke all on function public.coppa_config(p uuid, p_turni integer, p_pool text[], p_formato text) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_config(p uuid, p_turni integer, p_pool text[], p_formato text) to authenticated, service_role;
+revoke all on function public.coppa_crea(p_turni integer, p_pool text[], p_formato text) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_crea(p_turni integer, p_pool text[], p_formato text) to authenticated, service_role;
+revoke all on function public.coppa_date(p uuid, p_inizio date, p_fine date, p_scadenze date[]) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_date(p uuid, p_inizio date, p_fine date, p_scadenze date[]) to authenticated, service_role;
+revoke all on function public.coppa_elimina(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_elimina(p uuid) to authenticated, service_role;
+revoke all on function public.coppa_iscrivi(p uuid, p_member text, p_esci boolean) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_iscrivi(p uuid, p_member text, p_esci boolean) to authenticated, service_role;
+revoke all on function public.coppa_lista() from public, anon, authenticated, service_role;
+grant execute on function public.coppa_lista() to authenticated, service_role;
+revoke all on function public.coppa_risultato(p_incontro uuid, p_vincitore text) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_risultato(p_incontro uuid, p_vincitore text) to authenticated, service_role;
+revoke all on function public.coppa_risultato_t(p_tavolo uuid, p_pos jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_risultato_t(p_tavolo uuid, p_pos jsonb) to authenticated, service_role;
+revoke all on function public.coppa_vista(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.coppa_vista(p uuid) to authenticated, service_role;
+revoke all on function public.cp_bt(p uuid, rem text[], inf jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.cp_bt(p uuid, rem text[], inf jsonb) to service_role;
+revoke all on function public.cp_genera(p uuid, t integer) from public, anon, authenticated, service_role;
+grant execute on function public.cp_genera(p uuid, t integer) to service_role;
+revoke all on function public.cp_genera_t(p uuid, t integer) from public, anon, authenticated, service_role;
+grant execute on function public.cp_genera_t(p uuid, t integer) to service_role;
+revoke all on function public.cp_gioco(p uuid, pa text, pb text, va integer, vb integer, t integer) from public, anon, authenticated, service_role;
+grant execute on function public.cp_gioco(p uuid, pa text, pb text, va integer, vb integer, t integer) to service_role;
+revoke all on function public.cp_gioco_t(p uuid, mm text[], inf jsonb, t integer) from public, anon, authenticated, service_role;
+grant execute on function public.cp_gioco_t(p uuid, mm text[], inf jsonb, t integer) to service_role;
+revoke all on function public.cp_incontro_chk() from public, anon, authenticated, service_role;
+grant execute on function public.cp_incontro_chk() to service_role;
+revoke all on function public.cp_key(m text[]) from public, anon, authenticated, service_role;
+grant execute on function public.cp_key(m text[]) to authenticated, service_role;
+revoke all on function public.cp_liberi(p uuid, pa text, pb text) from public, anon, authenticated, service_role;
+grant execute on function public.cp_liberi(p uuid, pa text, pb text) to service_role;
+revoke all on function public.cp_liberi_t(p uuid, mm text[]) from public, anon, authenticated, service_role;
+grant execute on function public.cp_liberi_t(p uuid, mm text[]) to service_role;
+revoke all on function public.cp_me() from public, anon, authenticated, service_role;
+grant execute on function public.cp_me() to service_role;
+revoke all on function public.cp_ordine(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.cp_ordine(p uuid) to service_role;
+revoke all on function public.cp_ordine_t(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.cp_ordine_t(p uuid) to service_role;
+revoke all on function public.cp_pool_ok(p_pool text[], p_formato text) from public, anon, authenticated, service_role;
+grant execute on function public.cp_pool_ok(p_pool text[], p_formato text) to service_role;
+revoke all on function public.cp_pt(s integer, q integer, k integer) from public, anon, authenticated, service_role;
+grant execute on function public.cp_pt(s integer, q integer, k integer) to service_role;
+revoke all on function public.cp_righe(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.cp_righe(p uuid) to service_role;
+revoke all on function public.cp_roman(n integer) from public, anon, authenticated, service_role;
+grant execute on function public.cp_roman(n integer) to service_role;
+revoke all on function public.cp_sizes(n integer, f text) from public, anon, authenticated, service_role;
+grant execute on function public.cp_sizes(n integer, f text) to service_role;
+revoke all on function public.cp_stand(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.cp_stand(p uuid) to service_role;
+revoke all on function public.cp_stand_t(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.cp_stand_t(p uuid) to service_role;
+revoke all on function public.cp_tavolo_chk() from public, anon, authenticated, service_role;
+grant execute on function public.cp_tavolo_chk() to service_role;
+revoke all on function public.cp_tcost(p uuid, mm text[], inf jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.cp_tcost(p uuid, mm text[], inf jsonb) to service_role;
+revoke all on function public.des_arrivato(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.des_arrivato(p uuid) to authenticated, service_role;
+revoke all on function public.des_chiudi_scaduti(p_forza boolean) from public, anon, authenticated, service_role;
+grant execute on function public.des_chiudi_scaduti(p_forza boolean) to service_role;
+revoke all on function public.des_collega(p uuid, p_game text) from public, anon, authenticated, service_role;
+grant execute on function public.des_collega(p uuid, p_game text) to authenticated, service_role;
+revoke all on function public.des_elimina(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.des_elimina(p uuid) to authenticated, service_role;
+revoke all on function public.des_lista() from public, anon, authenticated, service_role;
+grant execute on function public.des_lista() to authenticated, service_role;
+revoke all on function public.des_periodo(p_azione text, p_fine timestamp with time zone) from public, anon, authenticated, service_role;
+grant execute on function public.des_periodo(p_azione text, p_fine timestamp with time zone) to authenticated, service_role;
+revoke all on function public.des_proponi(p jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.des_proponi(p jsonb) to authenticated, service_role;
+revoke all on function public.des_proponi_voto(p jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.des_proponi_voto(p jsonb) to authenticated, service_role;
+revoke all on function public.des_ritira(p uuid) from public, anon, authenticated, service_role;
+grant execute on function public.des_ritira(p uuid) to authenticated, service_role;
+revoke all on function public.des_spiego(p uuid, p_on boolean) from public, anon, authenticated, service_role;
+grant execute on function public.des_spiego(p uuid, p_on boolean) to authenticated, service_role;
+revoke all on function public.des_stato(p uuid, p_stato text) from public, anon, authenticated, service_role;
+grant execute on function public.des_stato(p uuid, p_stato text) to authenticated, service_role;
+revoke all on function public.des_vota(p uuid, p_on boolean) from public, anon, authenticated, service_role;
+grant execute on function public.des_vota(p uuid, p_on boolean) to authenticated, service_role;
+revoke all on function public.ev_log(a text, e uuid, p uuid, d jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.ev_log(a text, e uuid, p uuid, d jsonb) to service_role;
+revoke all on function public.ev_nomi_ok(a text[]) from public, anon, authenticated, service_role;
+grant execute on function public.ev_nomi_ok(a text[]) to authenticated, service_role;
+revoke all on function public.ev_occupati(e uuid) from public, anon, authenticated, service_role;
+grant execute on function public.ev_occupati(e uuid) to authenticated, service_role;
+revoke all on function public.ev_pren_trg() from public, anon, authenticated, service_role;
+grant execute on function public.ev_pren_trg() to authenticated, service_role;
+revoke all on function public.ev_promuovi(e uuid) from public, anon, authenticated, service_role;
+grant execute on function public.ev_promuovi(e uuid) to service_role;
+revoke all on function public.evening_from_date() from public, anon, authenticated, service_role;
+grant execute on function public.evening_from_date() to service_role;
+revoke all on function public.eventi_guard() from public, anon, authenticated, service_role;
+grant execute on function public.eventi_guard() to authenticated, service_role;
+revoke all on function public.eventi_ospiti_sync() from public, anon, authenticated, service_role;
+grant execute on function public.eventi_ospiti_sync() to anon, authenticated, public, service_role;
+revoke all on function public.evento_annulla(p_evento uuid) from public, anon, authenticated, service_role;
+grant execute on function public.evento_annulla(p_evento uuid) to authenticated, service_role;
+revoke all on function public.evento_info(p_evento uuid) from public, anon, authenticated, service_role;
+grant execute on function public.evento_info(p_evento uuid) to authenticated, service_role;
+revoke all on function public.evento_pren_ospiti_sync() from public, anon, authenticated, service_role;
+grant execute on function public.evento_pren_ospiti_sync() to anon, authenticated, public, service_role;
+revoke all on function public.evento_prenota(p_evento uuid, p_ospite text) from public, anon, authenticated, service_role;
+grant execute on function public.evento_prenota(p_evento uuid, p_ospite text) to authenticated, service_role;
+revoke all on function public.evento_prenota(p_evento uuid, p_ospiti text[]) from public, anon, authenticated, service_role;
+grant execute on function public.evento_prenota(p_evento uuid, p_ospiti text[]) to authenticated, service_role;
+revoke all on function public.evento_presenze(p_member text) from public, anon, authenticated, service_role;
+grant execute on function public.evento_presenze(p_member text) to authenticated, service_role;
+revoke all on function public.evento_staff(p_pren uuid, p_azione text, p_importo numeric, p_presente boolean) from public, anon, authenticated, service_role;
+grant execute on function public.evento_staff(p_pren uuid, p_azione text, p_importo numeric, p_presente boolean) to authenticated, service_role;
+revoke all on function public.game_meta_check() from public, anon, authenticated, service_role;
+grant execute on function public.game_meta_check() to authenticated, public, service_role;
+revoke all on function public.game_meta_on_game() from public, anon, authenticated, service_role;
+grant execute on function public.game_meta_on_game() to service_role;
+revoke all on function public.games_import_bgg(p_games jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.games_import_bgg(p_games jsonb) to authenticated, service_role;
+revoke all on function public.gdr_rec_valid(v jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.gdr_rec_valid(v jsonb) to authenticated, service_role;
+revoke all on function public.int_arr_ok(a integer[], lo integer, hi integer, maxn integer) from public, anon, authenticated, service_role;
+grant execute on function public.int_arr_ok(a integer[], lo integer, hi integer, maxn integer) to authenticated, public, service_role;
+revoke all on function public.is_active_member() from public, anon, authenticated, service_role;
+grant execute on function public.is_active_member() to authenticated, service_role;
+revoke all on function public.is_admin() from public, anon, authenticated, service_role;
+grant execute on function public.is_admin() to authenticated, service_role;
+revoke all on function public.is_deactivated_user() from public, anon, authenticated, service_role;
+grant execute on function public.is_deactivated_user() to authenticated, service_role;
+revoke all on function public.is_moderator() from public, anon, authenticated, service_role;
+grant execute on function public.is_moderator() to authenticated, service_role;
+revoke all on function public.is_staff() from public, anon, authenticated, service_role;
+grant execute on function public.is_staff() to authenticated, service_role;
+revoke all on function public.is_superadmin() from public, anon, authenticated, service_role;
+grant execute on function public.is_superadmin() to authenticated, service_role;
+revoke all on function public.level_for_xp(xp integer) from public, anon, authenticated, service_role;
+grant execute on function public.level_for_xp(xp integer) to authenticated, public, service_role;
+revoke all on function public.libro_audit_trg() from public, anon, authenticated, service_role;
+grant execute on function public.libro_audit_trg() to service_role;
+revoke all on function public.libro_log(p_action text, p_tabella text, p_dettaglio text) from public, anon, authenticated, service_role;
+grant execute on function public.libro_log(p_action text, p_tabella text, p_dettaglio text) to authenticated, service_role;
+revoke all on function public.libro_match_members(p_nome text, p_cognome text, p_tessera text) from public, anon, authenticated, service_role;
+grant execute on function public.libro_match_members(p_nome text, p_cognome text, p_tessera text) to authenticated, service_role;
+revoke all on function public.libro_norm(t text) from public, anon, authenticated, service_role;
+grant execute on function public.libro_norm(t text) to authenticated, public, service_role;
+revoke all on function public.libro_soci_assign_tessera() from public, anon, authenticated, service_role;
+grant execute on function public.libro_soci_assign_tessera() to service_role;
+revoke all on function public.libro_soci_link() from public, anon, authenticated, service_role;
+grant execute on function public.libro_soci_link() to service_role;
+revoke all on function public.member_can_act(p_id text) from public, anon, authenticated, service_role;
+grant execute on function public.member_can_act(p_id text) to authenticated, service_role;
+revoke all on function public.member_name_key(n text, c text) from public, anon, authenticated, service_role;
+grant execute on function public.member_name_key(n text, c text) to authenticated, service_role;
+revoke all on function public.member_xp() from public, anon, authenticated, service_role;
+grant execute on function public.member_xp() to authenticated, service_role;
+revoke all on function public.member_xp_base() from public, anon, authenticated, service_role;
+grant execute on function public.member_xp_base() to authenticated, service_role;
+revoke all on function public.member_xp_cp() from public, anon, authenticated, service_role;
+grant execute on function public.member_xp_cp() to service_role;
+revoke all on function public.members_directory() from public, anon, authenticated, service_role;
+grant execute on function public.members_directory() to authenticated, service_role;
+revoke all on function public.members_no_dup_trg() from public, anon, authenticated, service_role;
+grant execute on function public.members_no_dup_trg() to service_role;
+revoke all on function public.members_photo_off_trg() from public, anon, authenticated, service_role;
+grant execute on function public.members_photo_off_trg() to anon, authenticated, public, service_role;
+revoke all on function public.members_tessera_trg() from public, anon, authenticated, service_role;
+grant execute on function public.members_tessera_trg() to service_role;
+revoke all on function public.mod_nome(k text, def text) from public, anon, authenticated, service_role;
+grant execute on function public.mod_nome(k text, def text) to authenticated, service_role;
+revoke all on function public.moduli_valid(v jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.moduli_valid(v jsonb) to authenticated, service_role;
+revoke all on function public.mpg_stamp() from public, anon, authenticated, service_role;
+grant execute on function public.mpg_stamp() to authenticated, public, service_role;
+revoke all on function public.my_tessera() from public, anon, authenticated, service_role;
+grant execute on function public.my_tessera() to authenticated, service_role;
+revoke all on function public.next_tessera() from public, anon, authenticated, service_role;
+grant execute on function public.next_tessera() to authenticated, service_role;
+revoke all on function public.norm_code(c text) from public, anon, authenticated, service_role;
+grant execute on function public.norm_code(c text) to authenticated, service_role;
+revoke all on function public.pg_valid_game_ids(a text[]) from public, anon, authenticated, service_role;
+grant execute on function public.pg_valid_game_ids(a text[]) to authenticated, public, service_role;
+revoke all on function public.photo_in_use(p_name text) from public, anon, authenticated, service_role;
+grant execute on function public.photo_in_use(p_name text) to authenticated, service_role;
+revoke all on function public.photo_path_norm(p text) from public, anon, authenticated, service_role;
+grant execute on function public.photo_path_norm(p text) to anon, authenticated, public, service_role;
+revoke all on function public.photo_path_valid(p text, uid uuid) from public, anon, authenticated, service_role;
+grant execute on function public.photo_path_valid(p text, uid uuid) to anon, authenticated, public, service_role;
+revoke all on function public.photo_url_valid(p_url text, p_uid uuid) from public, anon, authenticated, service_role;
+grant execute on function public.photo_url_valid(p_url text, p_uid uuid) to authenticated, service_role;
+revoke all on function public.plays_explained_trg() from public, anon, authenticated, service_role;
+grant execute on function public.plays_explained_trg() to service_role;
+revoke all on function public.plays_gdr_ok(v jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.plays_gdr_ok(v jsonb) to authenticated, service_role;
+revoke all on function public.plays_players_ok(p jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.plays_players_ok(p jsonb) to authenticated, service_role;
+revoke all on function public.plays_scores_ok(p jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.plays_scores_ok(p jsonb) to authenticated, public, service_role;
+revoke all on function public.plays_scoring_check() from public, anon, authenticated, service_role;
+grant execute on function public.plays_scoring_check() to authenticated, service_role;
+revoke all on function public.plays_sfida_check() from public, anon, authenticated, service_role;
+grant execute on function public.plays_sfida_check() to authenticated, public, service_role;
+revoke all on function public.plays_teams_check() from public, anon, authenticated, service_role;
+grant execute on function public.plays_teams_check() to authenticated, service_role;
+revoke all on function public.poll_aggiungi_opzione(p_id uuid, p jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.poll_aggiungi_opzione(p_id uuid, p jsonb) to authenticated, service_role;
+revoke all on function public.poll_azione(p_id uuid, p_azione text) from public, anon, authenticated, service_role;
+grant execute on function public.poll_azione(p_id uuid, p_azione text) to authenticated, service_role;
+revoke all on function public.poll_can_see(p polls, p_me text, p_staff boolean, p_voted boolean) from public, anon, authenticated, service_role;
+grant execute on function public.poll_can_see(p polls, p_me text, p_staff boolean, p_voted boolean) to service_role;
+revoke all on function public.poll_chiudi_scaduti() from public, anon, authenticated, service_role;
+grant execute on function public.poll_chiudi_scaduti() to service_role;
+revoke all on function public.poll_choices_ok(p_typ text, p_max integer, p_opts uuid[], p_choices jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.poll_choices_ok(p_typ text, p_max integer, p_opts uuid[], p_choices jsonb) to service_role;
+revoke all on function public.poll_clean(t text, n integer) from public, anon, authenticated, service_role;
+grant execute on function public.poll_clean(t text, n integer) to service_role;
+revoke all on function public.poll_collega_desideri(p_id uuid, p_option uuid) from public, anon, authenticated, service_role;
+grant execute on function public.poll_collega_desideri(p_id uuid, p_option uuid) to authenticated, service_role;
+revoke all on function public.poll_lista() from public, anon, authenticated, service_role;
+grant execute on function public.poll_lista() to authenticated, service_role;
+revoke all on function public.poll_me() from public, anon, authenticated, service_role;
+grant execute on function public.poll_me() to service_role;
+revoke all on function public.poll_notifiche_lette(p_id uuid) from public, anon, authenticated, service_role;
+grant execute on function public.poll_notifiche_lette(p_id uuid) to authenticated, service_role;
+revoke all on function public.poll_notify(p_id uuid, p_kind text) from public, anon, authenticated, service_role;
+grant execute on function public.poll_notify(p_id uuid, p_kind text) to service_role;
+revoke all on function public.poll_salva(p jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.poll_salva(p jsonb) to authenticated, service_role;
+revoke all on function public.poll_tick() from public, anon, authenticated, service_role;
+grant execute on function public.poll_tick() to service_role;
+revoke all on function public.poll_vota(p_id uuid, p_choices jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.poll_vota(p_id uuid, p_choices jsonb) to authenticated, service_role;
+revoke all on function public.privacy_accept() from public, anon, authenticated, service_role;
+grant execute on function public.privacy_accept() to authenticated, service_role;
+revoke all on function public.privacy_current_version() from public, anon, authenticated, service_role;
+grant execute on function public.privacy_current_version() to authenticated, service_role;
+revoke all on function public.privacy_is_ok() from public, anon, authenticated, service_role;
+grant execute on function public.privacy_is_ok() to authenticated, service_role;
+revoke all on function public.privacy_settings_guard() from public, anon, authenticated, service_role;
+grant execute on function public.privacy_settings_guard() to service_role;
+revoke all on function public.privacy_status() from public, anon, authenticated, service_role;
+grant execute on function public.privacy_status() to authenticated, service_role;
+revoke all on function public.privacy_testo() from public, anon, authenticated, service_role;
+grant execute on function public.privacy_testo() to anon, authenticated, service_role;
+revoke all on function public.privacy_valid(v jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.privacy_valid(v jsonb) to service_role;
+revoke all on function public.rate_game(p_game text, p_voto integer, p_commento text) from public, anon, authenticated, service_role;
+grant execute on function public.rate_game(p_game text, p_voto integer, p_commento text) to authenticated, service_role;
+revoke all on function public.rating_moderate(p_member text, p_game text, p_delete boolean) from public, anon, authenticated, service_role;
+grant execute on function public.rating_moderate(p_member text, p_game text, p_delete boolean) to authenticated, service_role;
+revoke all on function public.rc_avatar_ok(p text) from public, anon, authenticated, service_role;
+grant execute on function public.rc_avatar_ok(p text) to authenticated, service_role;
+revoke all on function public.rc_base_avatar(p text) from public, anon, authenticated, service_role;
+grant execute on function public.rc_base_avatar(p text) to authenticated, service_role;
+revoke all on function public.rc_colore_ok(p text) from public, anon, authenticated, service_role;
+grant execute on function public.rc_colore_ok(p text) to authenticated, service_role;
+revoke all on function public.rc_icona_ok(p text) from public, anon, authenticated, service_role;
+grant execute on function public.rc_icona_ok(p text) to authenticated, service_role;
+revoke all on function public.rc_past_president_trg() from public, anon, authenticated, service_role;
+grant execute on function public.rc_past_president_trg() to authenticated, service_role;
+revoke all on function public.rc_solo_admin(p_id text) from public, anon, authenticated, service_role;
+grant execute on function public.rc_solo_admin(p_id text) to authenticated, service_role;
+revoke all on function public.record_assoluti() from public, anon, authenticated, service_role;
+grant execute on function public.record_assoluti() to authenticated, service_role;
+revoke all on function public.require_active_member() from public, anon, authenticated, service_role;
+grant execute on function public.require_active_member() to authenticated, service_role;
+revoke all on function public.require_privacy_ok() from public, anon, authenticated, service_role;
+grant execute on function public.require_privacy_ok() to authenticated, service_role;
+revoke all on function public.reset_password_with_code(p_code text, p_email text, p_password text) from public, anon, authenticated, service_role;
+grant execute on function public.reset_password_with_code(p_code text, p_email text, p_password text) to anon, authenticated, service_role;
+revoke all on function public.ricompensa_assegna(p_member text, p_ricompensa text, p_on boolean) from public, anon, authenticated, service_role;
+grant execute on function public.ricompensa_assegna(p_member text, p_ricompensa text, p_on boolean) to authenticated, service_role;
+revoke all on function public.ricompensa_elimina(p_id text) from public, anon, authenticated, service_role;
+grant execute on function public.ricompensa_elimina(p_id text) to authenticated, service_role;
+revoke all on function public.ricompensa_salva(p jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.ricompensa_salva(p jsonb) to authenticated, service_role;
+revoke all on function public.ricompensa_scegli(p_tipo text, p_ricompensa text) from public, anon, authenticated, service_role;
+grant execute on function public.ricompensa_scegli(p_tipo text, p_ricompensa text) to authenticated, service_role;
+revoke all on function public.ricompense_stato() from public, anon, authenticated, service_role;
+grant execute on function public.ricompense_stato() to authenticated, service_role;
+revoke all on function public.ricompense_sync_auto() from public, anon, authenticated, service_role;
+grant execute on function public.ricompense_sync_auto() to authenticated, service_role;
+revoke all on function public.search_members(p_q text) from public, anon, authenticated, service_role;
+grant execute on function public.search_members(p_q text) to authenticated, service_role;
+revoke all on function public.serata_ci_sono(p_on boolean) from public, anon, authenticated, service_role;
+grant execute on function public.serata_ci_sono(p_on boolean) to authenticated, service_role;
+revoke all on function public.serata_ci_sono_lista() from public, anon, authenticated, service_role;
+grant execute on function public.serata_ci_sono_lista() to authenticated, service_role;
+revoke all on function public.serata_oggi() from public, anon, authenticated, service_role;
+grant execute on function public.serata_oggi() to authenticated, service_role;
+revoke all on function public.set_stats_pubbliche(p boolean) from public, anon, authenticated, service_role;
+grant execute on function public.set_stats_pubbliche(p boolean) to authenticated, service_role;
+revoke all on function public.sf_valid_ids(a text[], lo integer, hi integer) from public, anon, authenticated, service_role;
+grant execute on function public.sf_valid_ids(a text[], lo integer, hi integer) to authenticated, public, service_role;
+revoke all on function public.sfide_check() from public, anon, authenticated, service_role;
+grant execute on function public.sfide_check() to authenticated, public, service_role;
+revoke all on function public.signup_check_code() from public, anon, authenticated, service_role;
+grant execute on function public.signup_check_code() to service_role;
+revoke all on function public.signup_link_member() from public, anon, authenticated, service_role;
+grant execute on function public.signup_link_member() to service_role;
+revoke all on function public.socio_in_regola(m text) from public, anon, authenticated, service_role;
+grant execute on function public.socio_in_regola(m text) to service_role;
+revoke all on function public.staff_member_residenza(p_member text) from public, anon, authenticated, service_role;
+grant execute on function public.staff_member_residenza(p_member text) to authenticated, service_role;
+revoke all on function public.staff_meta_pending() from public, anon, authenticated, service_role;
+grant execute on function public.staff_meta_pending() to authenticated, service_role;
+revoke all on function public.staff_soci_sospesi() from public, anon, authenticated, service_role;
+grant execute on function public.staff_soci_sospesi() to authenticated, service_role;
+revoke all on function public.staff_socio_sospeso(p_id text, p_sospeso boolean, p_nota text, p_rientro date) from public, anon, authenticated, service_role;
+grant execute on function public.staff_socio_sospeso(p_id text, p_sospeso boolean, p_nota text, p_rientro date) to authenticated, service_role;
+revoke all on function public.strip_signup_code() from public, anon, authenticated, service_role;
+grant execute on function public.strip_signup_code() to service_role;
+revoke all on function public.table_cancel(p_table text) from public, anon, authenticated, service_role;
+grant execute on function public.table_cancel(p_table text) to authenticated, service_role;
+revoke all on function public.table_seat(p_table text, p_action text) from public, anon, authenticated, service_role;
+grant execute on function public.table_seat(p_table text, p_action text) to authenticated, service_role;
+revoke all on function public.table_type_capacity(p_date date, p_type text) from public, anon, authenticated, service_role;
+grant execute on function public.table_type_capacity(p_date date, p_type text) to authenticated, service_role;
+revoke all on function public.table_type_count(p_date date, p_type text) from public, anon, authenticated, service_role;
+grant execute on function public.table_type_count(p_date date, p_type text) to authenticated, service_role;
+revoke all on function public.tables_host_guard() from public, anon, authenticated, service_role;
+grant execute on function public.tables_host_guard() to service_role;
+revoke all on function public.tables_no_past() from public, anon, authenticated, service_role;
+grant execute on function public.tables_no_past() to service_role;
+revoke all on function public.tables_type_guard() from public, anon, authenticated, service_role;
+grant execute on function public.tables_type_guard() to service_role;
+revoke all on function public.tavoli_cfg_valid(v jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.tavoli_cfg_valid(v jsonb) to authenticated, service_role;
+revoke all on function public.testi_valid(v jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.testi_valid(v jsonb) to authenticated, service_role;
+revoke all on function public.txt_arr_ok(a text[], maxn integer, maxlen integer) from public, anon, authenticated, service_role;
+grant execute on function public.txt_arr_ok(a text[], maxn integer, maxlen integer) to authenticated, public, service_role;
+revoke all on function public.txt_ok(t text, maxlen integer) from public, anon, authenticated, service_role;
+grant execute on function public.txt_ok(t text, maxlen integer) to authenticated, public, service_role;
+revoke all on function public.update_my_profile(p_soprannome text, p_avatar text, p_color text, p_fav_game_id text) from public, anon, authenticated, service_role;
+grant execute on function public.update_my_profile(p_soprannome text, p_avatar text, p_color text, p_fav_game_id text) to authenticated, service_role;
+revoke all on function public.update_my_profile(p_soprannome text, p_avatar text, p_color text, p_fav_game_id text, p_photo_url text) from public, anon, authenticated, service_role;
+grant execute on function public.update_my_profile(p_soprannome text, p_avatar text, p_color text, p_fav_game_id text, p_photo_url text) to authenticated, service_role;
+revoke all on function public.wrapped_set(p_attivo boolean, p_anno integer) from public, anon, authenticated, service_role;
+grant execute on function public.wrapped_set(p_attivo boolean, p_anno integer) to authenticated, service_role;
+revoke all on function public.wrapped_stato() from public, anon, authenticated, service_role;
+grant execute on function public.wrapped_stato() to authenticated, service_role;
+revoke all on function public.xp_for_level(n integer) from public, anon, authenticated, service_role;
+grant execute on function public.xp_for_level(n integer) to authenticated, public, service_role;
+
+-- ---- storage: bucket privati ----
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('profile-photos', 'profile-photos', false, 524288, '{image/webp,image/jpeg,image/png}'::text[])
+  on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+-- fine schema

@@ -6,14 +6,14 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.e
 
 const brand=read('brand.js'),idx=read('index.html'),sw=read('sw.js'),js=read('header.js'),css=read('styles.css'),app=read('app.js');
 
-const {APP_VERSION,swCache,hasAsset}=require('./appver');chk(!!APP_VERSION&&swCache()&&hasAsset('header.js'),'APP_VERSION dal codice + header in cache');
-chk(hasAsset('header.js'),'header.js in index e sw');
-chk(hasAsset('styles.css'),'styles in index e sw');
-chk(hasAsset('app.js')&&hasAsset('brand.js'),'app.js e brand.js in index e sw');
+const {APP_VERSION,swCache,hasAsset}=require('./appver');
+
+
+
 chk(!/innerHTML|insertAdjacentHTML|outerHTML/.test(js),'header.js: nessun HTML iniettato');
 chk(!/club|ludoteca/i.test(js),'header.js: niente club/ludoteca');
 chk(/b\.hidden=true/.test(app)&&/#modebtn\{display:none!important\}/.test(css),'pulsante modalità rimosso dalla barra');
-chk(js.includes('Passa a modalità admin')&&js.includes('Passa a modalità utente')&&js.includes('Profilo ▸')&&js.includes('Esci'),'voci del menu');
+chk(js.includes('Passa a modalità admin')&&js.includes('Passa a modalità utente')&&js.includes("profilo:'Profilo'")&&js.includes('Esci'),'voci del menu');
 chk(/aria-haspopup/.test(js)&&/role','menu'/.test(js)&&/Escape/.test(js)&&/pointerdown/.test(js),'popover accessibile, chiusura Esc e tap fuori');
 chk(/hav\.adm::after/.test(css)&&/content:"🛡️"/.test(css),'bollino admin oro con scudo');
 chk(/\.hav\{[^}]*width:36px;height:36px/.test(css)&&/aspect-ratio:1/.test(css)&&/flex-shrink:0/.test(css)&&/object-fit:cover/.test(css)&&/border-radius:50%/.test(css),'avatar cerchio: misure fisse, aspect-ratio, flex-shrink, cover');

@@ -1,8 +1,9 @@
 // node tests/v41.1-testi.test.js — A3: Testi avanzati (sostituzioni, validazione, UI, permessi, XSS)
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const pw=require('playwright-core');let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
 (async()=>{const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});const errs=[];
  const mk=async(role,row)=>{const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:460,height:1000}})).newPage();p.on('pageerror',e=>errs.push(e.message));
-  await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:8799/');await p.waitForTimeout(1200);
+  await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:'+P(8799)+'/');await p.waitForTimeout(1200);
   await p.evaluate(([role,row])=>{document.body.classList.remove('gate');window._ups=[];admin=role==='admin';localStorage.setItem('pergioco-mode',role==='admin'?'admin':'socio');
    window.CP_CLIENT={from:t=>({select:()=>({eq:(k,v)=>({maybeSingle:async()=>({data:v==='testi'&&row?{value:row}:null,error:null})})}),upsert:async x=>{_ups.push(x);return{error:null}}})};
    DB.hasPin=async()=>true;DB.legacyNames=async()=>[];DB.games=async()=>[];DB.members=async()=>[];DB.plays=async()=>[]},[role,row]);return p};

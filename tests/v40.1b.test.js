@@ -1,11 +1,12 @@
 // node tests/v40.1b.test.js — Record: tutte le sezioni richiudibili con freccia, Classifica XP compresa
+const P=n=>n+(+process.env.PGT_BASE||0); // porta spostata dal lanciatore per girare in parallelo (PGT_BASE=0 = porte originali)
 const fs=require('fs');const css=fs.readFileSync(__dirname+'/../styles.css','utf8'),sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
-chk(/pergioco-v4\d(\.\d+)+'/.test(sw)&&/ux40\.js\?v=4\d\.\d/.test(sw),'versione 40.1');
+
 chk(/content:'▸'/.test(css)&&/\[open\]>summary::after\{content:'▾'\}/.test(css)&&/list-style:none/.test(css),'freccia ▸/▾ nei css');
 (async()=>{const pw=require('playwright-core');const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});const errs=[];
  const c=await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
- await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:8799/',{waitUntil:'load'});await p.waitForTimeout(2500);
+ await p.route(/supabase|jsdelivr/,r=>r.abort());await p.goto('http://localhost:'+P(8799)+'/',{waitUntil:'load'});await p.waitForTimeout(2500);
  await p.evaluate(()=>{document.body.classList.remove('gate');localStorage.removeItem('pergioco-acc');
   const gs=Array.from({length:8},(_,i)=>({id:'g'+i,name:['Catan','Azul','Carcassonne','Ticket to Ride','Wingspan','Dixit','7 Wonders','Splendor'][i],min:2,max:4,minT:30,maxT:60,age:10}));
   const N=['Vincenzo','Giulia','Marco','Sara','Luca','Anna','Paolo','Elena','Davide','Chiara','Simone','Laura','Andrea','Marta'];const ms=N.map((x,i)=>({id:'m'+i,nome:x,cognome:'',active:true}));

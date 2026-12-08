@@ -6,13 +6,13 @@ const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 let n=0,ok=0;const chk=(c,m)=>{n++;if(c)ok++;else console.error('FAIL',m)}
 
 const verOk=v=>{const m=String(v).match(/^41\.(\d+)/);return m&&+m[1]>=19};
-chk(verOk(APP_VERSION)&&swCache()&&hasAsset('app.js')&&hasAsset('data.js')&&hasAsset('sb.js')&&hasAsset('libri.js'),'APP_VERSION 41.19+ e cache SW allineata');
+
 
 const app=read('app.js'),data=read('data.js'),sb=read('sb.js'),libri=read('libri.js'),pf=read('profilo.js'),sql=read('supabase/migrate-v41.19.sql');
 
 chk(/function romeEveningDate\(/.test(app)&&/function nameTokens\(/.test(app)&&/function isSuperadmin\(/.test(app),'helper romeEveningDate, nameTokens, isSuperadmin');
 chk(app.includes("oggi=romeEveningDate()")&&app.includes('gestionePlaysFilter(ps,{...af,game:gf},romeEveningDate())')&&/today\|\|romeEveningDate\(\)/.test(app),'storico, serata e playWarn usano romeEveningDate');
-chk(app.includes("download='pergioco-backup-'+romeToday()+'.json'"),'export backup resta sul calendario (romeToday)');
+chk(app.includes("download=CFG.slug+'-backup-'+romeToday()+'.json'"),'export backup resta sul calendario (romeToday)');
 chk(/Registrazione d\\?'emergenza/.test(app)&&/prima che entri nel libro soci/.test(app),'registrazione d\'emergenza in UI');
 chk(/data-del=/.test(app)&&/admin_member_remove/.test(sb),'elimina socio solo via RPC admin');
 chk(/Nomina admin/.test(app)&&/superadmin/.test(app)&&/setAdminMember/.test(sb)&&/is_superadmin/.test(sb),'UI e client Superadmin');

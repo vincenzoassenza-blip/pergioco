@@ -7,7 +7,7 @@ const {APP_VERSION, swCache, hasAsset} = require('./appver');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-assert.ok(/^41\.22/.test(APP_VERSION), 'APP_VERSION 41.22+');
+assert.ok(/^41\.(2[2-9]|[3-9]\d)/.test(APP_VERSION), 'APP_VERSION 41.22+');
 assert.ok(swCache(), 'cache SW allineata');
 ['app.js','tavoli-tipi.js','partita.js','styles.css','brand.js'].forEach(a => {
   assert.ok(hasAsset(a), 'asset in cache: '+a);
@@ -15,7 +15,7 @@ assert.ok(swCache(), 'cache SW allineata');
 
 const app = read('app.js');
 assert.ok(/function explainerHTML/.test(app) && /function explainerBind/.test(app) && /function explainerRead/.test(app), 'helper condivisi');
-assert.ok(/Ha spiegato il gioco/.test(app) && /Cerca socio per nome/.test(app) && /Può anche non essere al tavolo/.test(app) && /moderatori/.test(app), 'stessi testi della registrazione, anche per i moderatori');
+assert.ok(/Ha spiegato il gioco <span class="muted sm">\(facoltativo\)<\/span>/.test(app) && /Cerca socio per nome/.test(app) && /Può anche non essere al tavolo/.test(app) && /moderatori/.test(app), 'stessi testi della registrazione, facoltativo tra parentesi, anche per i moderatori');
 assert.ok(/typeof adminMode!=='function'\|\|!adminMode\(\)/.test(app) && /explainerHTML/.test(app), 'solo staff');
 assert.ok(/esc\(m\.id\)/.test(app) && /esc\(memberName\(m\)\)/.test(app), 'XSS: id e nome escaped');
 assert.ok(/explainerHTML\(\)/.test(app) && /explainerBind\(all/.test(app) && /explainerRead\(\)/.test(app), 'registrazione normale riusa i helper');

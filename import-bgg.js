@@ -1,7 +1,7 @@
 // v41.15 — Importa giochi da BoardGameGeek e RPGGeek (Gestione, solo admin).
 // Via File (CSV/Excel) e Nome utente (Edge bgg-collection, mode collection o rpg). Logo Powered by BGG per BGG.
 // Solo textContent / createElement. Testi da TXT (chiavi ibgg_* e irpg_*).
-(()=>{const DEF={titolo:'📥 Importa da BoardGameGeek',sub:'File CSV/Excel o nome utente BGG',soloAdmin:'🔒 Solo gli admin possono importare i giochi.',intro:'I giochi devono avere un ID BGG. Prima dell\'import vedi l\'anteprima e scegli cosa aggiungere.',
+(()=>{const DEF={titolo:PGICO.m('📥 Importa da BoardGameGeek'),sub:'File CSV/Excel o nome utente BGG',soloAdmin:PGICO.m('🔒 Solo gli admin possono importare i giochi.'),intro:'I giochi devono avere un ID BGG. Prima dell\'import vedi l\'anteprima e scegli cosa aggiungere.',
  viaFile:'Carica un file',viaFileSub:'CSV o Excel esportato da BGG → Collection → Export',viaUser:'Nome utente BGG',viaUserSub:'Recupera la collezione «owned» dall\'account',viaUserSoon:'Disponibile a breve',viaUserHelp:'Inserisci il nome utente BoardGameGeek (collezione owned). Solo admin.',viaUserGo:'Recupera collezione',viaUserWait:'Recupero da BoardGameGeek… può richiedere un minuto.',viaUserErr:'Collezione non recuperata. Controlla il nome utente e riprova.',viaUserCheck:'Verifico…',viaUserOk:'Utente trovato',viaUserMissing:'Nome utente non trovato su BGG',viaUserRecent:'Usati di recente',viaUserRemove:'Rimuovi',attrib:'Dati giochi da BoardGameGeek',
  fileHelp:'Su BoardGameGeek: Collection → Export. Accettiamo CSV, massimo 2 MB e 2.000 righe.',filePick:'Tocca per scegliere il file',fileHint:'ⓘ Non condividiamo il file: lo leggiamo solo sul telefono per costruire l\'anteprima.',
  xlsx:'File Excel non leggibile. Esportalo di nuovo oppure salvalo come CSV.',troppoGrande:'File troppo grande (massimo 2 MB).',troppoRighe:'Troppe righe (massimo 2.000).',nessunId:'Nessun gioco con ID BGG valido nel file.',continua:'Continua',annulla:'Annulla',
@@ -85,16 +85,16 @@
   return list.map(g=>({...g,status:have.has(+g.bggId)?'dup':g.isExp?'exp':'new'}))}
 
  // --- render ---
- function top(title){const h=el('div','hrow');h.append(el('h2',null,title));const b=el('button','s');b.type='button';b.textContent='← Gestione';b.onclick=()=>go('altro');h.append(b);return h}
+ function top(title){const h=el('div','hrow');h.append(el('h2',null,/\uE000/.test(title)?title:PGICO.m(title)));const b=el('button','s');b.type='button';b.textContent='← Gestione';b.onclick=()=>go('altro');h.append(b);return h}
  function srcBar(){const bar=el('div','seg ibggsrc');bar.setAttribute('role','group');bar.setAttribute('aria-label','Fonte');
   [['bgg',(typeof TXT!=='undefined'&&TXT.g&&typeof TXT_DEF!=='undefined'&&TXT_DEF.ibgg_src)?TXT.g('ibgg_src'):'BoardGameGeek'],['rpg',(typeof TXT!=='undefined'&&TXT.g&&typeof TXT_DEF!=='undefined'&&TXT_DEF.irpg_src)?TXT.g('irpg_src'):'RPGGeek']].forEach(([v,l])=>{const b=el('button');b.type='button';b.textContent=l;b.className=ST.src===v?'on':'';b.setAttribute('aria-pressed',ST.src===v?'true':'false');b.onclick=()=>{ST.src=v;draw()};bar.append(b)});return bar}
 function home(){V.replaceChildren();V.append(top(isRpg()?tr('titolo'):t('titolo')));
   if(!can()){V.append(el('div','card',t('soloAdmin')));return}
   V.append(srcBar(),el('p','muted sm',t('intro')));
   const c=el('div','card');
-  const f=el('div','alr albtn');f.append(el('span','ic','📄'),(()=>{const x=el('span','t');x.append(el('b',null,t('viaFile')),el('span','sub',tr('viaFileSub')));return x})(),el('span','ar','▸'));
+  const f=el('div','alr albtn');f.append(el('span','ic',PGICO.m('📄')),(()=>{const x=el('span','t');x.append(el('b',null,t('viaFile')),el('span','sub',tr('viaFileSub')));return x})(),el('span','ar','▸'));
   act(f,()=>{ST.step='file';draw()});c.append(f);
-  const u=el('div','alr albtn');u.append(el('span','ic','👤'),(()=>{const x=el('span','t');x.append(el('b',null,tr('viaUser')),el('span','sub',tr('viaUserSub')));return x})(),el('span','ar','▸'));
+  const u=el('div','alr albtn');u.append(el('span','ic',PGICO.m('👤')),(()=>{const x=el('span','t');x.append(el('b',null,tr('viaUser')),el('span','sub',tr('viaUserSub')));return x})(),el('span','ar','▸'));
   act(u,()=>{ST.step='user';draw()});c.append(u);V.append(c);V.append(attrib())}
 function attrib(){const w=el('div','ibggpwr');
   if(isRpg()){const a=el('a');a.href='https://rpggeek.com';a.target='_blank';a.rel='noopener noreferrer';a.textContent=tr('attrib');w.append(a);return w}
@@ -111,7 +111,7 @@ function userStep(){V.replaceChildren();V.append(top(tr('viaUser')),el('p','mute
   const showMissing=()=>{status.className='ibggverify err';status.replaceChildren();status.append(document.createTextNode(tr('viaUserMissing')));verified={found:false};setBtn()};
   const showFound=u=>{status.className='ibggverify';status.replaceChildren();
    const row=el('div','ibgguserok');const av=el('span','ibggav');const aurl=avatarOk(u.avatar);
-   if(aurl){const img=el('img');img.src=aurl;img.alt='';img.width=40;img.height=40;img.loading='lazy';av.append(img)}else av.append(document.createTextNode('👤'));
+   if(aurl){const img=el('img');img.src=aurl;img.alt='';img.width=40;img.height=40;img.loading='lazy';av.append(img)}else av.append(document.createTextNode(PGICO.m('👤')));
    const tx=el('span','t');const full=[u.firstname,u.lastname].filter(Boolean).map(escTxt).join(' ');
    tx.append(el('b',null,escTxt(u.username||'')));
    if(full)tx.append(el('small',null,full));
@@ -130,7 +130,7 @@ function userStep(){V.replaceChildren();V.append(top(tr('viaUser')),el('p','mute
   inp.oninput=()=>{ST.userDraft=cleanUser(inp.value);verified=null;setBtn();if(timer)clearTimeout(timer);timer=setTimeout(()=>verify('deb'),UDEB)};
   inp.onblur=()=>{if(timer)clearTimeout(timer);verify('blur')};
   goB.onclick=async()=>{if(!can())return toast(t('soloAdmin'));const username=cleanUser(inp.value);if(!verified||!verified.found||username!==verified.username)return toast(tr('viaUserMissing'));
-   const c=DB.remote&&DB.remote.client;if(!c||!c.functions)return toast('⚠️ Funzione non disponibile');goB.disabled=true;goB.textContent=tr('viaUserWait');
+   const c=DB.remote&&DB.remote.client;if(!c||!c.functions)return toast(PGICO.m('⚠️ Funzione non disponibile'));goB.disabled=true;goB.textContent=tr('viaUserWait');
    try{const rpg=isRpg();const{data,error}=await c.functions.invoke('bgg-collection',{body:rpg?{username,mode:'rpg'}:{username}});if(error||!data||data.error)throw new Error((data&&data.error)||(rpg?'RPGGeek':'BGG'));
     const items=Array.isArray(data.items)?data.items:[];const mapped=items.map(it=>{const row={bggId:+it.bgg_id,name:escTxt(it.nome),year:it.anno||null,min:+it.min||(rpg?2:1),max:+it.max||(rpg?6:(+it.min||1)),minT:+it.minT||(rpg?120:30),maxT:+it.maxT||(rpg?240:30),playTime:+it.durata||null,age:+it.eta||(rpg?12:0),isExp:rpg?false:!!it.exp,thumb:it.thumb||null,coop:false,kind:rpg?'gdr':'gdt'};
      if(rpg){row.rpgSystem=Array.isArray(it.sistema)?it.sistema:[];row.rpgGenre=Array.isArray(it.genere)?it.genere:[];row.rpgPublisher=Array.isArray(it.editore)?it.editore:[];row.rpgLang=Array.isArray(it.lingua)?it.lingua:[]}else{row.categories=Array.isArray(it.categories)?it.categories:[];row.mechanics=Array.isArray(it.mechanics)?it.mechanics:[];row.best=Array.isArray(it.best)?it.best:[];row.rec=Array.isArray(it.rec)?it.rec:[]}return row}).filter(g=>g.bggId&&g.name);
@@ -152,11 +152,11 @@ function userStep(){V.replaceChildren();V.append(top(tr('viaUser')),el('p','mute
   V.append(attrib());
   if(cleanUser(inp.value).length>=UMIN)verify('init')}
  function fileStep(){V.replaceChildren();V.append(top(t('viaFile')),el('p','muted sm',tr('fileHelp')));
-  const box=el('div','card ibggdrop');const ic=el('div','ibggico','📎');const b=el('b',null,t('filePick'));const inp=el('input');inp.type='file';inp.accept='.csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';inp.className='ibggfile';
+  const box=el('div','card ibggdrop');const ic=el('div','ibggico',PGICO.m('📎'));const b=el('b',null,t('filePick'));const inp=el('input');inp.type='file';inp.accept='.csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';inp.className='ibggfile';
   inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;
    if(f.size>MAXB){toast(t('troppoGrande'));return}let text;try{text=await textFromFile(f)}catch(e){toast(t('xlsx'));inp.value='';return}
    if((text.match(/\n/g)||[]).length>MAXR){toast(t('troppoRighe'));return}
-   const parsed=rowsFromCsv(text,isRpg()?'gdr':undefined);if(parsed===null){toast('⚠️ Intestazioni CSV non riconosciute (servono objectid e objectname)');return}
+   const parsed=rowsFromCsv(text,isRpg()?'gdr':undefined);if(parsed===null){toast(PGICO.m('⚠️ Intestazioni CSV non riconosciute (servono objectid e objectname)'));return}
    if(!parsed.length){toast(t('nessunId'));return}
    ST.rows=await enrichStatus(parsed);ST.filter='all';ST.sel=new Set(ST.rows.filter(r=>r.status==='new').map(r=>r.bggId));ST.step='preview';draw()};
   box.append(ic,b,inp);box.onclick=e=>{if(e.target!==inp)inp.click()};V.append(box,el('p','muted sm',t('fileHint')))}
@@ -167,14 +167,14 @@ function userStep(){V.replaceChildren();V.append(top(tr('viaUser')),el('p','mute
  function preview(){const c=counts();V.replaceChildren();V.append(top(t('anteprima')));
   V.append(el('p','muted sm',`${c.n} ${t('letti')} · ${c.nu} ${t('nuovi')} · ${c.du} ${t('presenti')} · ${c.ex} ${t('espansioni')}`));
   const bar=el('div','card');const lb=el('label',null,t('mostra'));const sel=el('select');sel.setAttribute('aria-label',t('mostra'));
-  [['all',t('tutto')],['new',t('filtroNuovi')],['dup',t('filtroPres')],['exp',t('filtroExp')]].forEach(([v,l])=>{const o=el('option',null,`📅 ${t('mostra')}: ${l}`);o.value=v;if(ST.filter===v)o.selected=true;sel.append(o)});
+  [['all',t('tutto')],['new',t('filtroNuovi')],['dup',t('filtroPres')],['exp',t('filtroExp')]].forEach(([v,l])=>{const o=el('option',null,`${PGICO.m('📅')} ${t('mostra')}: ${l}`);o.value=v;if(ST.filter===v)o.selected=true;sel.append(o)});
   sel.onchange=()=>{ST.filter=sel.value;draw()};bar.append(lb,sel);
   const seg=el('div','ibggseg');const b1=el('button','chip');b1.type='button';b1.textContent=t('selNuovi');b1.onclick=()=>{ST.sel=new Set(ST.rows.filter(r=>r.status==='new').map(r=>r.bggId));draw()};
   const b2=el('button','chip');b2.type='button';b2.textContent=t('desel');b2.onclick=()=>{ST.sel=new Set();draw()};seg.append(b1,b2);bar.append(seg);V.append(bar);
   const list=el('div','card');
-  filtered().forEach(g=>{const r=el('div','ibggrow');const ck=el('button','ibggck'+(ST.sel.has(g.bggId)?' on':''));ck.type='button';ck.textContent=ST.sel.has(g.bggId)?'✓':'';ck.setAttribute('aria-pressed',ST.sel.has(g.bggId)?'true':'false');
+  filtered().forEach(g=>{const r=el('div','ibggrow');const ck=el('button','ibggck'+(ST.sel.has(g.bggId)?' on':''));ck.type='button';ck.textContent=ST.sel.has(g.bggId)?PGICO.m('✓'):'';ck.setAttribute('aria-pressed',ST.sel.has(g.bggId)?'true':'false');
    ck.onclick=e=>{e.stopPropagation();if(ST.sel.has(g.bggId))ST.sel.delete(g.bggId);else{if(ST.sel.size>=MAXI){toast(t('maxSel'));return}ST.sel.add(g.bggId)}draw()};
-   const th=el('span','ibggth','🎲');const tx=el('span','t');tx.append(el('b',null,g.name));
+   const th=el('span','ibggth',PGICO.m('🎲'));const tx=el('span','t');tx.append(el('b',null,g.name));
    let sub;if(g.status==='dup')sub=t('giaColl').replace('{id}',String(g.bggId));else if(g.status==='exp')sub=t('expAnno').replace('{y}',g.year||'—');
    else sub=[g.year,`${g.min}–${g.max}`,g.playTime?`~${g.playTime} ${t('min')}`:''].filter(Boolean).join(' · ');
    tx.append(el('small',null,sub));const tag=el('span','ibggtag '+g.status,g.status==='new'?t('tagNuovo'):g.status==='dup'?t('tagDup'):t('tagExp'));
@@ -183,17 +183,17 @@ function userStep(){V.replaceChildren();V.append(top(tr('viaUser')),el('p','mute
   const n=ST.sel.size;const go=el('button','p');go.type='button';go.textContent=t('importa').replace('{n}',String(n));go.disabled=!n;go.onclick=()=>doImport();V.append(go);V.append(attrib())}
 
  function detail(){const g=ST.detail;if(!g){ST.step='preview';return draw()}V.replaceChildren();V.append(top(g.name));
-  const c=el('div','card');const head=el('div','ibggdhead');head.append(el('span','ibggth big','🎲'));
+  const c=el('div','card');const head=el('div','ibggdhead');head.append(el('span','ibggth big',PGICO.m('🎲')));
   const meta=el('div');meta.append(el('span','ibggtag '+g.status,g.status==='new'?t('tagNuovo'):g.status==='dup'?t('tagDup'):t('tagExp')),el('b',null,g.name),el('div','muted',t('detAnno').replace('{id}',String(g.bggId))+(g.year?` · ${g.year}`:'')));
   head.append(meta);c.append(head);
   const grid=el('div','ibgggrid');[['giocatori',`${g.min}–${g.max}`],['durata',g.playTime?`~${g.playTime} ${t('min')}`:'—'],['eta',g.age?`${g.age}+`:'—'],['tipo',g.coop?t('coop'):t('comp')]].forEach(([k,v])=>{const x=el('div','ibggstat');x.append(el('div','muted',t(k)),el('b',null,v));grid.append(x)});
   c.append(grid);V.append(c);const back=el('button','s');back.type='button';back.textContent=t('indietro');back.onclick=()=>{ST.step='preview';draw()};V.append(back)}
 
  function result(){const r=ST.result||{ok:0,skip:0,err:0,expSkip:0};V.replaceChildren();V.append(top(t('esito')));
-  const c=el('div','card ibggok');c.append(el('div','ibggico','✅'),el('p',null,''));c.querySelector('p').append(el('b',null,t('aggiunti').replace('{n}',String(r.ok))));
+  const c=el('div','card ibggok');c.append(el('div','ibggico',PGICO.m('✅')),el('p',null,''));c.querySelector('p').append(el('b',null,t('aggiunti').replace('{n}',String(r.ok))));
   c.append(el('p','muted sm',`${r.err} ${t('errori')} · ${r.skip} ${t('saltati')} · ${r.expSkip} ${t('nonSel')}`));V.append(c);
-  const nav=el('div','card');const a=el('div','alr albtn');a.append(el('span','ic','🎲'),(()=>{const x=el('span','t');x.append(el('b',null,t('vaiColl')));return x})(),el('span','ar','▸'));act(a,()=>go('ludoteca'));
-  const b=el('div','alr albtn');b.append(el('span','ic','📥'),(()=>{const x=el('span','t');x.append(el('b',null,t('altroImp')));return x})(),el('span','ar','▸'));act(b,()=>{reset();draw()});
+  const nav=el('div','card');const a=el('div','alr albtn');a.append(el('span','ic',PGICO.m('🎲')),(()=>{const x=el('span','t');x.append(el('b',null,t('vaiColl')));return x})(),el('span','ar','▸'));act(a,()=>go('ludoteca'));
+  const b=el('div','alr albtn');b.append(el('span','ic',PGICO.m('📥')),(()=>{const x=el('span','t');x.append(el('b',null,t('altroImp')));return x})(),el('span','ar','▸'));act(b,()=>{reset();draw()});
   nav.append(a,b);V.append(nav);V.append(attrib())}
 
  async function doImport(){if(!can())return toast(t('soloAdmin'));const pick=ST.rows.filter(r=>ST.sel.has(r.bggId)&&r.status!=='dup').slice(0,MAXI);

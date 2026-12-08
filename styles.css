@@ -155,7 +155,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0
 .avedit .avpen{position:absolute;right:-2px;bottom:-2px;background:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 1px 4px #0004}
 .pedit{flex:0 0 auto;width:auto!important;padding:8px 14px;font-weight:700;align-self:center;margin:0}
 #ed{margin-top:-4px}
-nav button .nico{width:1.25em;height:1.25em;display:block}
+
 /* v23 giochi */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .gflt label{font-size:13px}.gadv{margin-top:10px}.gadv summary{cursor:pointer;color:var(--b);font-weight:600;padding:4px 0}
@@ -297,7 +297,7 @@ img.imgko{display:none!important}
 .igfoto.sm{padding:4px 10px;font-size:12px;margin-top:6px;width:auto}
 .badge-toast .igb,.wrig{font-size:12px;opacity:.9;margin-top:4px}.wrig{text-align:center;color:#fff;margin:8px 0 0}
 
-.gfab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:var(--b);color:#fff;font-size:32px;line-height:1;box-shadow:0 4px 12px #0003;z-index:20;display:flex;align-items:center;justify-content:center;padding:0}.gfab:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}#gl{padding-bottom:64px}
+#gl{padding-bottom:64px}
 #gadd{scroll-margin-top:80px}
 .gp{margin:4px 0 8px}.gp .gpt{font-size:13px;margin:8px 0 4px;display:block}.gpchips{display:flex;flex-wrap:wrap;gap:6px}
 .gpchip{display:flex;align-items:center;gap:6px;border:1px solid #d9deea;background:#f5f7fb;border-radius:20px;padding:4px 10px 4px 4px;font-size:13px;max-width:100%;color:inherit}.gpchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
@@ -969,3 +969,239 @@ body.priv-lock nav,body.priv-lock header{pointer-events:none;opacity:.45}
 .pdd .tmout{margin:2px 0}
 .pdd .mpnames{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
 .pdd .mpn{overflow-wrap:anywhere}
+/* v41.23 — BP-16 barra a 5 schede (Partita al centro), avatar ≥44px, Stasera · BP-14 benvenuto e tessera */
+nav button span,nav button.navc span{font-size:12px}
+nav button.navc{color:#14254a}
+nav button.navc .navplus{display:grid;place-items:center;width:44px;height:44px;margin-top:-18px;border-radius:50%;background:var(--b,#14254a);color:#fff;font-size:26px;font-weight:700;line-height:1;box-shadow:0 2px 8px rgba(20,37,74,.28)}
+nav button.navc::before{display:none}
+nav button.navc.on .navplus{background:#c0392b}
+.hav,#avbtn{width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px;max-height:44px;font-size:16px}
+#avbtn.on{box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+.pghint{position:fixed;z-index:60;max-width:260px;background:#14254a;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:6px;font-size:14px}
+.pghint::before{content:"";position:absolute;top:-7px;right:16px;border:7px solid transparent;border-top:0;border-bottom-color:#14254a}
+.pghint{pointer-events:none}.pghint .pghx{font-size:12px;opacity:.8;align-self:flex-end}
+.stx{border-left:5px solid #c0392b}
+.stx h2{margin:0 0 4px}.stx .stsub{margin:0 0 10px}
+.stx .stev{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;padding:10px 12px;margin:0 0 10px;border-radius:10px;background:#fff6e5;color:inherit;text-decoration:none}
+.stx .stevl{width:100%;font-size:12px;font-weight:700;color:#c46a00}
+.stx .stacts{display:flex;flex-wrap:wrap;gap:8px}
+.stx .stbig{flex:1 1 100%;min-height:56px;font-size:20px;font-weight:800}
+.stx .stopen{flex:1 1 auto;min-height:44px}
+.stx .stci{margin-top:12px;display:flex;flex-direction:column;gap:4px}
+.stx .stcib{min-height:44px;align-self:flex-start}
+.stx .stcib.on{background:#1e7a43;color:#fff;border-color:#1e7a43}
+.stx .stcin{margin:8px 0 0;font-size:18px;font-weight:800;color:#14254a;line-height:1.2}
+.stx .stcit{margin:0}
+.stov .stsrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+/* v41.23.1 — tessera: carta chiara con fascia navy, testi a contrasto AA, gerarchia chiara */
+.pgwel{border:0;border-radius:16px;padding:20px;max-width:min(420px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.3);background:#fff}
+.pgwel::backdrop,.pgtes::backdrop{background:rgba(10,20,40,.55)}
+.pgwel .pgwic{font-size:44px;text-align:center}.pgwel h2{text-align:center;margin:6px 0}.pgwel p{line-height:1.45}
+.pgwel .pgdots{display:flex;justify-content:center;gap:6px}.pgwel .pgdots span{width:8px;height:8px;border-radius:50%;background:#d5dbe8}.pgwel .pgdots span.on{background:#14254a}
+.pgwel .pgstep{text-align:center;font-size:12px}.pgwel .pgwbt{display:flex;justify-content:space-between;align-items:stretch;gap:8px}.pgwel .pgwbt button{min-height:44px;flex:1 1 0;width:auto;margin:0;padding:12px 14px;white-space:nowrap}
+.row:has(>button.p):has(>button.s){align-items:stretch}.row:has(>button.p):has(>button.s)>button{margin:0;width:auto;min-height:44px;flex:1 1 0;white-space:nowrap}
+.pgtes{border:0;padding:0;background:transparent;max-width:min(360px,calc(100vw - 24px));width:min(360px,calc(100vw - 24px));box-shadow:none}
+.pgtes .tescard{background:#f7f4ec;color:#14254a;border-radius:16px;overflow:hidden;text-align:center;display:flex;flex-direction:column;align-items:center;border:1px solid #cfc6b4;box-shadow:0 8px 28px rgba(20,37,74,.28)}
+.pgtes .tesband{width:100%;background:#14254a;color:#fff;font-weight:800;letter-spacing:.08em;font-size:13px;text-transform:uppercase;padding:10px 14px;box-sizing:border-box}
+.pgtes .tescard h2,.pgtes h2#pgtest{margin:14px 16px 0;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#14254a}
+.pgtes .tesph{width:104px;height:104px;margin-top:14px;border-radius:50%;background:#14254a;color:#fff;display:grid;place-items:center;font-size:34px;font-weight:800;overflow:hidden;box-shadow:0 0 0 3px #f7f4ec,0 0 0 5px #8a7010}
+.pgtes .tesph img{width:100%;height:100%;object-fit:cover}
+.pgtes .tesnome{margin:12px 16px 0;font-size:22px;font-weight:800;color:#14254a;line-height:1.25;overflow-wrap:anywhere}
+.pgtes .tesst{margin-top:12px;padding:8px 16px;border-radius:999px;font-weight:800;font-size:15px;color:#fff}
+.pgtes .tesst.ok{background:#0f6b38;color:#fff}
+.pgtes .tesst.no{background:#8f1d16;color:#fff}
+.pgtes .tesmeta{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-top:16px;border-top:1px solid #cfc6b4}
+.pgtes .tesitem{padding:10px 8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pgtes .tesitem + .tesitem{border-left:1px solid #cfc6b4}
+.pgtes .tesitem .k{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#3c4454}
+.pgtes .tesitem .v{font-size:18px;font-weight:800;color:#14254a;overflow-wrap:anywhere}
+.pgtes .tesh,.pgtes .teserr{margin:0;padding:10px 14px 14px;font-size:12px;line-height:1.45;color:#3c4454;width:100%;box-sizing:border-box}
+.pgtes .teserr{color:#8f1d16;font-weight:700}
+.pgtes>button.teschiudi,.pgtes>button{margin-top:12px;width:100%;min-height:44px;background:#14254a;color:#fff}
+.pgprofb{display:flex;flex-wrap:wrap;gap:8px}.pgprofb button{min-height:44px}
+
+/* v41.24 (versione B grafica) — passo 1: Giochi + Agenda
+   G1 niente «+» flottante · G3 aree di tocco ≥44 px · G5 stesso carattere nei pulsanti */
+button,input,select,textarea{font-family:inherit}
+.agh{margin-bottom:6px}.agh h2{margin:6px auto 6px 0}
+button.agopen{flex:0 0 auto;width:auto;margin:0;padding:10px 14px;font-size:14px;min-height:44px;white-space:nowrap}
+#gadd{margin-bottom:10px}#gadd>summary{display:flex;align-items:center;min-height:44px;cursor:pointer}#gadd>summary b::before{content:"➕ "}
+#gl{padding-bottom:16px}
+.agdays .chip,.agtf .chip,.agtf-dd .chip{min-height:44px}
+#agcal{min-width:44px;min-height:44px}
+.uxcolh.g8 .uxsort select{min-height:44px;margin-block:-10px}
+.seg button{min-height:44px}
+.cmprop{min-height:44px}
+.cmi{position:relative}.cmi::after{content:"";position:absolute;inset:-14px -12px}
+
+/* v41.24 (B) — G4 token di design: usati SOLO nelle schermate toccate dalla versione B */
+:root{--ok:#1e7a43;--ok-bg:#e4f5ea;--err:#b3261e;--line:#cfd8ea;--r-s:8px;--r-m:12px;--r-pill:999px;--sh-1:0 1px 3px rgb(20 37 74/.08);--sh-2:0 8px 28px rgb(0 0 0/.18);--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--t-fast:.15s}
+/* v41.24.8 — token delle icone duotone (una tinta fissa per area, estendibili al resto dell'app) */
+:root{--ic-giochi:#0f7a8a;--ic-agenda:#c75a12;--ic-record:#a86e00;--ic-community:#2a7f4f;--ic-profilo:#3b62d1;--ic-info:#3b62d1;--ic-tessera:#a86e00;--ic-gestione:#7a4fc4;--ic-esci:#c0392b;--ic-stasera:#4b4fc2;--ic-ok:#2a7f4f;--ic-cambio:#0f7a8a;--ic-fill:.24;--ic-fill-on:.38}
+.ico{width:1.25em;height:1.25em;display:inline-block;vertical-align:-.22em;flex:none;overflow:visible;color:var(--ic,var(--b))}
+.ico .icf{opacity:var(--ic-fill,.24)}
+.ico-giochi,.ico-dado{--ic:var(--ic-giochi)}
+.ico-agenda,.ico-sedia{--ic:var(--ic-agenda)}
+.ico-record,.ico-coppa,.ico-tessera,.ico-chiave{--ic:var(--ic-record)}
+.ico-community,.ico-persone,.ico-ok,.ico-check{--ic:var(--ic-community)}
+.ico-profilo,.ico-utente,.ico-info,.ico-matita{--ic:var(--ic-profilo)}
+.ico-gestione,.ico-festa{--ic:var(--ic-gestione)}
+.ico-esci{--ic:var(--ic-esci)}
+.ico-stasera,.ico-luna,.ico-grafico{--ic:var(--ic-stasera)}
+.ico-cambio{--ic:var(--ic-cambio)}
+.ico-play{--ic:var(--ic-agenda)}
+.ico-piu{--ic:var(--ic-ok)}
+nav button.tab-giochi{--ic:var(--ic-giochi)}
+nav button.tab-agenda{--ic:var(--ic-agenda)}
+nav button.tab-record{--ic:var(--ic-record)}
+nav button.tab-community{--ic:var(--ic-community)}
+nav button .ico{width:24px;height:24px;display:block;color:var(--ic)}
+nav button.on .icf{opacity:var(--ic-fill-on)}
+nav button.on::before{background:color-mix(in srgb,var(--ic) 16%,#fff)}
+#havmenu .ico{width:20px;height:20px;color:var(--ic)}
+#havmenu [data-hav=profilo]{--ic:var(--ic-profilo)}
+#havmenu [data-hav=tessera]{--ic:var(--ic-tessera)}
+#havmenu [data-hav=altro]{--ic:var(--ic-info)}
+#havmenu [data-hav=altro] .ico-gestione{--ic:var(--ic-gestione)}
+#havmenu [data-hav=mode]{--ic:var(--ic-cambio)}
+#havmenu [data-hav=esci]{--ic:var(--ic-esci)}
+h2 .ico,.stxt .ico,.pfsec .ico,.agh h2 .ico{width:1.15em;height:1.15em;margin-right:.35em;flex:none}
+.stxt,.agh h2,.pfsec{display:flex;align-items:center}
+.stopen,.stcib,.pedit,.pgprofb button,#pwfromed,button.agopen{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.stopen .ico,.stcib .ico,.pedit .ico,.pgprofb button .ico,#pwfromed .ico,button.agopen .ico,.evseg button .ico{width:20px;height:20px}
+.lr .ic{display:inline-flex;align-items:center;justify-content:center}
+.lr .ic .ico{width:20px;height:20px}
+.pfc.g{display:inline-flex;align-items:center;gap:4px}
+.pfc .ico{width:14px;height:14px}
+.avpen{display:flex;align-items:center;justify-content:center}
+.avpen .ico{width:12px;height:12px;display:block}
+.seg.evseg button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* su fondi scuri le icone diventano chiare (contrasto misurato) */
+button.p .ico,.seg button.on .ico,.stcib.on .ico{color:#fff;--ic-fill:.3}
+
+
+/* v41.24 (B) — G2 scheda tavolo (Agenda e Stasera): «Siediti» a tutta larghezza, azioni secondarie in una riga, riga info che va a capo */
+.card.agt{border-radius:var(--r-m);box-shadow:var(--sh-1)}
+.agtop{align-items:flex-start}
+.agtit a.gl{display:block;padding:12px 0;margin:-12px 0}
+.agl2{flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:2px;font-size:13px;margin-top:10px;line-height:20px}
+.agl2 .agit{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;min-width:0}
+.agl2 a.pv{display:inline-block;padding:12px 2px;margin:-12px -2px;font-weight:700}
+.agl2 .agtipo,.agl2 .ttbadge{font-size:12px}
+.agl3{margin-top:6px}
+.agact{gap:var(--sp-2);margin-top:var(--sp-3)}
+.agact .agbtn{order:0;flex:1 0 100%;min-height:48px;font-size:16px;border-radius:var(--r-m)}
+.agact .agchiudi{order:1}
+.agact .agshare,.agact:has(.agmore) .agshare{order:2;flex:1 1 0;width:auto;min-height:44px;font-size:14px}
+.agact .agmore{order:3}
+.agact .agchiudi,.agact .agshare,.agact button.s.agbtn{background:var(--c);color:var(--b);border:1.5px solid var(--b);border-radius:var(--r-m);font-weight:700}
+.agact .agshare::before{content:"↗ ";font-weight:800}
+.agmore{border:1.5px solid var(--line);background:var(--c);border-radius:var(--r-m)}
+.agact .agchiudi{flex:1 1 0;min-width:0;white-space:normal;line-height:1.2;font-size:13px}
+.agact .agshare,.agact:has(.agmore) .agshare{min-width:0}
+#stx ~ .agh .agopen{display:none}
+.stx button.s{background:var(--c);color:var(--b);border:1.5px solid var(--b);border-radius:var(--r-m);font-weight:700}
+.stx .stcib.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.agh button.s.agopen{background:var(--c);color:var(--b);border:1.5px solid var(--b);border-radius:var(--r-m);font-weight:700}
+
+/* v41.24 (B) — G9 scheletro di caricamento (solo CSS: compare mentre la scheda è vuota) e stati vuoti */
+#view:empty{min-height:60vh}
+#view:empty::before{content:"";display:block;height:300px;margin-top:6px;border-radius:var(--r-m);background:
+ linear-gradient(#e3e8f1,#e3e8f1) 0 0/55% 22px no-repeat,
+ linear-gradient(#e3e8f1,#e3e8f1) 0 40px/100% 112px no-repeat,
+ linear-gradient(#e3e8f1,#e3e8f1) 0 168px/100% 112px no-repeat;animation:pgsk 1.1s ease-in-out infinite alternate}
+@keyframes pgsk{from{opacity:.5}to{opacity:1}}
+.pgempty,.agnone{text-align:center;padding:var(--sp-4);border:1.5px dashed var(--line);border-radius:var(--r-m);background:var(--c);color:var(--m)}
+.pgempty p,.agnone p{margin:0 0 var(--sp-2)}
+.pgempty button.s,.agnone button.p{width:auto;display:inline-block;margin-top:var(--sp-1);padding:10px 16px;min-height:44px}
+@media (prefers-reduced-motion:reduce){#view:empty::before{animation:none}}
+
+/* v41.24 (B) — G13 Profilo: carta del livello su due righe pulite, azioni raggruppate */
+.lvh{border-radius:var(--r-m)}
+.lvh .lvht{flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px}
+.lvh .lvn,.lvh .lvt{white-space:nowrap}
+.lvh .lvn{font-size:24px;line-height:1.15}.lvh .lvt{font-size:18px}
+.lvh .lvx{flex-basis:100%;margin-left:0;white-space:nowrap;font-size:13px}
+.pgprofb{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.pgprofb button.s{margin:0;width:100%;min-height:44px;background:var(--c);color:var(--b);border:1.5px solid var(--b);border-radius:var(--r-m);font-weight:700;font-size:14px;padding:8px 10px;line-height:1.2}
+
+/* v41.24 (B) — G6 icone SVG (barra e menu dell'avatar) */
+nav button.navc .navplus .nplus{width:24px;height:24px;display:block;color:#fff}
+#havmenu [role=menuitem]{display:flex;align-items:center;gap:10px}
+
+/* v41.24 (B) — G10 micro-interazioni: solo tre, tutte spente con «riduci movimento» */
+button.p,button.s,.agmore,.chip.pick,nav button,#havmenu [role=menuitem]{transition:transform .1s ease,background-color var(--t-fast) ease,color var(--t-fast) ease}
+button.p:not(:disabled):active,button.s:not(:disabled):active,.agmore:active,.chip.pick:active,nav button:active,#havmenu [role=menuitem]:active{transform:scale(.97)}
+.card.gitem:active{transform:scale(.99)}
+.stx .stcib.on{animation:pgpop .35s ease-out}
+@keyframes pgpop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+#view>*{animation:pgfade var(--t-fast) ease-out}
+@keyframes pgfade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}button:active,.card:active,nav button:active{transform:none!important}}
+/* v41.24 (B) — Profilo: tutto ciò che si tocca è almeno 44×44 px (scelta avatar 42→44, riquadri a comparsa 40→44) */
+.avs button{width:44px;height:44px}
+details.acc>summary{min-height:44px}
+.igl .igx{display:inline-flex;align-items:center;min-height:44px}
+
+/* v41.25.0 — nessuna modifica grafica: configurazione unica (config.js); il pin segue la versione */
+
+/* v41.26.0 — icone duotone in tutta l'app: nuove tinte (una per significato) e dimensioni nei punti più comuni */
+:root{--ic-avviso:#c27a0a;--ic-neutro:#556b8f;--ic-oro:#9c7200;--ic-argento:#5c6b7c;--ic-bronzo:#c05621}
+.ico-avviso{--ic:var(--ic-avviso)}
+.ico-neutro{--ic:var(--ic-neutro)}
+.ico-oro{--ic:var(--ic-oro)}
+.ico-argento{--ic:var(--ic-argento)}
+.ico-bronzo{--ic:var(--ic-bronzo)}
+.ico-evviva{--ic:var(--ic-record)}
+.ico-flag{--ic:var(--ic-community)}
+button .ico,.toast .ico,.mdl .ico,summary .ico,label .ico,h1 .ico,h3 .ico,h4 .ico,.chip .ico,.muted .ico,.pill .ico{margin-right:.3em}
+.toast .ico{width:1.2em;height:1.2em;vertical-align:-.25em;color:currentColor}
+.toast .icf{opacity:.35}
+.ico-solo{margin-right:0!important}
+
+/* v41.26.1 — podio: medaglie con 1/2/3, colori più marcati, primo più grande */
+.clp .md{display:flex;align-items:center;justify-content:center;line-height:0}
+.clp .md .ico{width:32px;height:32px;margin:0;display:block}
+.clp.p1 .md .ico{width:44px;height:44px}
+.clp.p1{padding-top:10px;border-color:var(--ic-oro);background:color-mix(in srgb,var(--ic-oro) 18%,var(--c));transform:translateY(-6px)}
+.clp.p2{border-color:var(--ic-argento);background:color-mix(in srgb,var(--ic-argento) 16%,var(--c))}
+.clp.p3{border-color:var(--ic-bronzo);background:color-mix(in srgb,var(--ic-bronzo) 16%,var(--c))}
+.clp .md .icf{opacity:.38}
+.clln .ic .ico,.clp .md .ico,.roi .ico{flex:none}
+
+/* v41.26.3 — icone più chiare: medaglie in stile unico (disco pieno + numero bianco + nastrino), oro con contrasto 3:1, rosso solo per Esci/Elimina/errori, icone chiare sui fondi scuri */
+:root{--ic-affetto:#b0306a}
+.ico-affetto{--ic:var(--ic-affetto)}
+.ico-oro,.ico-argento,.ico-bronzo{--ic-fill:0}
+.clp .md .icf{opacity:0}
+.clp.p1 .md .ico{width:46px;height:46px}
+.clp.p2 .md .ico,.clp.p3 .md .ico{width:34px;height:34px}
+.cmseg button.on .ico,.chip.on .ico,.ant .seg button.on .ico,.eq .chip.on .ico,button.on.p .ico{color:#fff;--ic-fill:.3}
+.cmprop:not(.off) .ico{color:#fff;--ic-fill:.3}
+.cmprop.off .ico{color:inherit}
+
+/* v41.26.4 — pallino «nuovo evento» sull'icona Agenda (si toglie quando il socio apre la pagina dell'evento) */
+nav button .navdot{position:absolute;top:6px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:#d93025;border:2px solid #fff;pointer-events:none;box-sizing:content-box}
+/* v41.26.5 — ospiti alla prenotazione di un evento */
+.evgw{width:100%;display:flex;flex-direction:column;gap:8px;margin-bottom:6px}.evgl{display:flex;flex-direction:column;gap:8px}.evgr{display:flex;gap:8px;align-items:center}.evgr input{flex:1;min-width:0;margin:0}.evgr button{flex:none;min-height:44px}.evgw .evgadd{align-self:flex-start}.evgtot{margin:0;font-size:13px}
+/* v41.26.6 — Agenda: badge arancioni sui giorni con tavoli, calendario fisso a destra con giorni scorrevoli e dissolvenza, riga «Prossimi giorni» */
+.agdays.agdays2{display:flex;gap:6px;overflow:visible;align-items:center;padding-bottom:0}
+.agdays .agscroll{display:flex;gap:4px;overflow-x:auto;flex:1 1 auto;min-width:0;scrollbar-width:none;padding:2px 0;
+ -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent 100%)}
+.agdays .agscroll::-webkit-scrollbar{display:none}
+.agdays .agscroll.end{-webkit-mask-image:none;mask-image:none}
+.agdays .agscroll.start:not(.end){-webkit-mask-image:linear-gradient(to right,transparent 0,#000 24px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 24px,#000 calc(100% - 28px),transparent 100%)}
+.agdays .chip.agchip{display:inline-flex;align-items:center;gap:4px;padding:5px 8px;font-size:13px}
+.agcnt{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#b8500f;color:#fff;font-size:11px;font-weight:800;line-height:1;box-sizing:border-box}
+.agdays .chip.on .agcnt{background:#b8500f;color:#fff;box-shadow:0 0 0 2px #fff}
+.agdays.agdays2 #agcal{flex:none;background:#e7ecf7;box-shadow:-6px 0 8px -6px rgb(20 37 74/.25)}
+.agpross{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;box-sizing:border-box;margin:8px 0 10px;padding:0 10px;border:1px solid #f1d3bb;border-radius:12px;background:#fff6ee;color:#14254a;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.agpross .ico{width:18px;height:18px;--ic:#c75a12;flex:none}
+.agpross-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agpross-c{flex:none;color:#9a3f0a;font-size:18px;line-height:1}
+/* v41.26.6 — linguetta «Eventi» con numero di eventi nuovi; evento nuovo evidenziato nell'elenco Eventi */
+.evseg button .evcnt{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#b8500f;color:#fff;font-size:11.5px;font-weight:800;line-height:1;box-sizing:border-box}
+.evseg button.on .evcnt{box-shadow:0 0 0 2px #fff}
+.evc.evnuovo{position:relative;border:2px solid #c75a12;box-shadow:0 2px 10px rgb(199 90 18/.18)}
+.agl1r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.evnuovolab{display:inline-block;background:#b8500f;color:#fff;font-size:11px;font-weight:800;letter-spacing:.03em;padding:2px 8px;border-radius:999px;line-height:1.3}

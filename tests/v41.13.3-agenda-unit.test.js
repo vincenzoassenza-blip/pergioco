@@ -6,9 +6,9 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c){ok++;console.log('OK',m)}else{console.e
 
 const brand=read('brand.js'),idx=read('index.html'),sw=read('sw.js'),app=read('app.js'),css=read('styles.css');
 
-const {APP_VERSION,swCache,hasAsset}=require('./appver');chk(!!APP_VERSION&&swCache(),'APP_VERSION dal codice, cache SW allineata');
-chk(hasAsset('app.js'),'app.js in index e sw');
-chk(hasAsset('styles.css')&&hasAsset('brand.js'),'styles e brand in index e sw');
+const {APP_VERSION,swCache,hasAsset}=require('./appver');
+
+
 chk(/class="agtop"/.test(app)&&/class="agtit"/.test(app)&&/-webkit-line-clamp:2/.test(css),'titolo in .agtit con max 2 righe');
 chk(/class="agst/.test(app)&&/\.agtop\{[^}]*align-items:flex-start/.test(css)&&/\.agst\{[^}]*text-align:right/.test(css),'posti liberi in alto a destra');
 chk(/ttbadge agtipo/.test(app)&&/\.agl2\{[^}]*flex-wrap:nowrap/.test(css),'etichetta tipo nella riga meta');

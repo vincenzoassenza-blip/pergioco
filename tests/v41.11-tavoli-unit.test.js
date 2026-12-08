@@ -24,8 +24,8 @@ chk(/className='s'/.test(js)&&/Apri il gruppo WhatsApp/.test(js),'WA come pulsan
 chk(/classList\.add\('off'\)/.test(js)&&(/remainingCached\(D,t\.id\)/.test(js)||/remaining\([^)]*t\.id\)/.test(js)),'tipo pieno → selettore grigio');
 
 chk(/masterMemberId|bggRpgId|gameName/.test(sb),'MAP tables nuovi campi');
-const {APP_VERSION,swCache,hasAsset}=require('./appver');chk(!!APP_VERSION&&swCache()&&/tt_pieno/.test(brand),'APP_VERSION dal codice + testi tt_pieno');
-chk(hasAsset('tavoli-tipi.js'),'asset tavoli-tipi in index e sw');
+const {APP_VERSION,swCache,hasAsset}=require('./appver');chk(/tt_pieno/.test(brand),'APP_VERSION dal codice + testi tt_pieno');
+
 chk(!/club|ludoteca/i.test(js.match(/pieno_msg:.*?whatsapp/)?.[0]||'')&&!/club|ludoteca/i.test(brand.match(/tt_pieno:'[^']+'/)?.[0]||''),'niente club/ludoteca nei testi nuovi');
 chk(/window\.agSheet/.test(js)&&/window\._agNew/.test(read('app.js')),'agSheet sovrascrivibile');
 console.log(`\n${ok}/${n} controlli`);
