@@ -77,6 +77,7 @@ async function evDetail(e,p,i){if(e&&e.id){if(typeof STASERA!=='undefined'&&STAS
  <p>${PGICO.i('📅')} <b>${evDay(e.inizio)?linkEvening(evDay(e.inizio),evData(e.inizio)):esc(evData(e.inizio))}</b>${e.luogo?`<br>${PGICO.i('📍')} ${esc(e.luogo)}`:''}<br>${PGICO.i('⏰')} Prenotazioni fino a ${esc(evData(e.chiusura))}</p>
  ${e.descrizione?`<p class="evdesc">${esc(e.descrizione)}</p>`:''}
  <div class="evtags">${e.annullato?'<span class="evb off">Evento annullato</span>':''}${e.torneo?('<span class="evb t">'+PGICO.i('🏆')+' Torneo</span>'):''}${e.solo_soci?'<span class="evb t">Solo soci in regola con la quota</span>':'<span class="evb t">Aperto a tutti</span>'}${maxOsp(e)?`<span class="evb t">Ospiti ammessi (fino a ${maxOsp(e)} per socio)</span>`:''}${i?`<span class="evb st">${i.occupati}/${e.posti} posti${i.attesa?` · ${i.attesa} in lista d'attesa`:''}</span>`:''}</div>
+ <div id="evsq" class="evsq"></div>
  ${typeof IG!=='undefined'?IG.link(PGICO.m('📸 Foto e aggiornamenti su Instagram'),'igev'):''}
  ${hasQuota(e)?`<div class="lwarn">${PGICO.i('💶')} ${splitQ(e)?`Quota soci: <b>${+e.quota>0?euro(e.quota):'gratis'}</b>. Quota non soci (ospiti): <b>${+e.quota_ospiti>0?euro(e.quota_ospiti):'gratis'}</b> per ogni ospite. `:(e.quota?`Quota di partecipazione: <b>${euro(e.quota)}</b>. `:'')}${e.caparra?`Caparra: <b>${euro(e.caparra)}</b>. `:''}La prenotazione diventa <b>confermata</b> solo dopo che hai versato la caparra di persona a un admin o moderatore. Nessun pagamento nell'app.</div>`:''}
  ${p?`<p>La tua prenotazione: ${stBadge(p.stato)}${nOsp(p)?` <span class="muted">· con ${nomiOsp(p).map(esc).join(', ')}</span>`:''}</p>`:''}
@@ -88,6 +89,7 @@ async function evDetail(e,p,i){if(e&&e.id){if(typeof STASERA!=='undefined'&&STAS
  <div class="mbt"><button class="s" data-close>Chiudi</button></div>`);
  const q=s=>o.querySelector(s),re=()=>{o.close();eventi()};
  if(q('#evgw'))ospitiUI(q('#evgw'),e);
+ if(typeof SQ!=='undefined')SQ.evento(q('#evsq'),e); // v41.27 squadra dell'evento + «Grazie 🙌»
 if(q('#evbook'))q('#evbook').onclick=async()=>{const g=q('#evgw')?[...q('#evgw').querySelectorAll('input.evgn')].map(x=>x.value.trim().replace(/\s+/g,' ')):[];if(g.some(x=>!x))return toast('Scrivi il nome di ogni ospite');
   try{const s=await EV.prenota(e.id,g);o.close();await modal(s==='confermata'?'Prenotazione confermata! Ti aspettiamo.':s==='in_attesa_conferma'?'Posto riservato. La prenotazione sarà confermata quando verserai la caparra di persona a un admin o moderatore.':'L\'evento è al completo: sei in lista d\'attesa. Se si libera un posto vieni promosso automaticamente.',{cancel:false});eventi()}catch(x){toast(evMsg(x))}};
 if(q('#evcanc'))q('#evcanc').onclick=async()=>{if(!await ask('Annullare la tua prenotazione?'))return;try{await EV.annulla(e.id);toast('Prenotazione annullata');re()}catch(x){toast(evMsg(x))}};
@@ -118,6 +120,7 @@ function evForm(e){const nuovo=!e.id;
  <label class="lchk"><input type="checkbox" name="solo_soci"${e.solo_soci?' checked':''}> Solo soci in regola con la quota (dal Libro soci)</label>
   <label class="lchk"><input type="checkbox" name="torneo"${e.torneo?' checked':''}> È un torneo</label>
  <p class="muted">Con quota o caparra le prenotazioni restano «in attesa di conferma» (tengono il posto) finché lo staff non conferma la caparra ricevuta di persona.</p>
+ ${!nuovo&&typeof SQ!=='undefined'?`<button type="button" class="s" id="evsqb">${PGICO.i('👥')} Squadra dell'evento</button>`:''}
  <div class="mbt">${!nuovo&&!e.annullato?'<button type="button" class="danger" id="evdel">Annulla evento</button>':''}<button type="button" class="s" data-close>Chiudi</button><button class="p">Salva</button></div></form>`);
  const f=o.querySelector('#evf');{const mo=f.elements.max_ospiti,qb=o.querySelector('#evqo');if(mo&&qb)mo.addEventListener('input',()=>{qb.hidden=!(+String(mo.value).replace(',','.')>0)})}
  f.onsubmit=async ev=>{ev.preventDefault();if(!numForm(f))return;const F=new FormData(f),n=k=>F.get(k).trim()===''?null:+F.get(k).replace(',','.');
@@ -127,6 +130,7 @@ function evForm(e){const nuovo=!e.id;
   if(new Date(d.chiusura)>new Date(d.inizio))return modal('La chiusura delle prenotazioni deve essere prima dell\'inizio.',{cancel:false});
   if(d.immagine&&!safeUrl(d.immagine))return modal('Il link della locandina deve iniziare con https://',{cancel:false});
   try{await EV.save(d);toast('Evento salvato');o.close();eventi()}catch(x){modal(evMsg(x),{cancel:false})}};
+ if(o.querySelector('#evsqb'))o.querySelector('#evsqb').onclick=()=>SQ.editor(e);
  if(o.querySelector('#evdel'))o.querySelector('#evdel').onclick=async()=>{if(!await ask('Annullare l\'evento? Resterà visibile come «annullato» e non si potrà più prenotare.'))return;try{await EV.save({id:e.id,annullato:true});toast('Evento annullato');o.close();eventi()}catch(x){toast(evMsg(x))}}}
 async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=>m.id===id);return m?memberName(m):'(socio non collegato)'};
  let ps;try{ps=await EV.prenotati(e.id)}catch(x){return toast(evMsg(x))}

@@ -1228,3 +1228,13 @@ nav#tabs button>span{align-self:center;text-align:center;margin-left:0;margin-ri
 .uxconsB .ucbgo{flex:none;margin-left:auto;font-weight:800;color:#8a4b00;white-space:nowrap}
 .gflt:has(> .uxconsB:not([hidden])) #gmac{margin-bottom:8px}
 @media (max-width:340px){.uxconsB{font-size:12.5px;padding:4px 6px;gap:8px}.uxconsB .ucbt .ico{width:16px;height:16px;margin-right:.25em}}
+/* v41.27 — Squadra dell'evento, Grazie, badge a livelli, Albo degli eventi */
+.evsq:empty{display:none}.evsq{margin:6px 0}.sqgr{margin:6px 0;line-height:1.45}
+.sqty{display:flex;align-items:center;gap:10px;margin:6px 0 8px}.sqtb{border-radius:999px;padding:7px 14px}
+.sqtb.on{background:#e3f6e8;color:#1d7a3a;border-color:#9fd8b0}
+.evb.sqb.sql0{background:#eee;color:#666}.evb.sqb.sql1{background:#f6e3d3;color:#8a4b1f}.evb.sqb.sql2{background:#e9edf2;color:#46505c}.evb.sqb.sql3{background:#fff1c2;color:#7a5a00}
+.evb.sqb b{font-weight:800;text-transform:capitalize}.evb.sqb small{font-weight:600}
+.squl{margin:6px 0 0;padding-left:18px}.squl li{margin:4px 0}
+.sqar{padding:8px 0;border-bottom:1px solid #eee}.sqar:last-of-type{border-bottom:0}.sqah{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sqad{font-size:12px;color:#666;min-width:74px}.sqar small{display:inline;line-height:1.4}.sqalbo #sqmore{margin-top:8px}
+.evb.sqb.sqpv{background:#e3f6e8;color:#1d7a3a}

@@ -2,7 +2,7 @@
 // Fonte: public.app_settings chiave 'brand' (lettura solo utenti autenticati; scrittura solo admin + CHECK lato server).
 // Prima del login (o se il DB non risponde) si usano l'ultima copia salvata sul telefono o i valori della configurazione (config.js).
 // Tutti i valori sono testo dell'utente: mostrarli SEMPRE con esc()/textContent; i loghi solo in <img src> validati.
-const APP_VERSION='41.26.8';
+const APP_VERSION='41.27.0';
 // v41.25 — UNICA configurazione dell'associazione: window.PERGIOCO_CONFIG (config.js). Qui i valori mancanti hanno default NEUTRI:
 // nessun nome, codice fiscale, indirizzo o link di PerGioco sta nel codice (stanno solo nel config.js di PerGioco).
 const CFG=(()=>{const c=(typeof window!=='undefined'&&window.PERGIOCO_CONFIG)||{},s=(k,d)=>typeof c[k]==='string'?c[k]:d;
