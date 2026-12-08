@@ -16,13 +16,13 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
   return{top:!!top&&!!top.querySelector('#q')&&!!top.querySelector('#uxfb'),closed:d&&!d.open,fb:document.getElementById('uxfb').textContent,
    sub:(document.querySelector('#uxfil .uxsubt')||{}).textContent,clrHidden:document.getElementById('gclr').hidden,
    title:hd&&hd.querySelector('h3').textContent,sortInHd:!!(hd&&hd.querySelector('#so')),hdBeforeGl:hd&&hd.nextElementSibling===gl,
-   oldCta:!!document.querySelector('.cwz-cta'),k:!!k,kPos:k&&k.previousElementSibling===its[3],kTxt:k&&k.textContent,kRole:k&&k.getAttribute('role'),
+   oldCta:!!document.querySelector('.cwz-cta'),k:!!k,kPos:k&&!gl.contains(k)&&k.previousElementSibling===document.getElementById('gmac')&&k.closest('.gflt'),kTxt:k&&k.textContent,kRole:k&&k.getAttribute('role'),
    igAfter:ig&&!!(gl.compareDocumentPosition(ig)&4),aboveSearch:[...document.getElementById('view').children].indexOf(document.querySelector('.gflt')),
    covs:its.map(it=>{const c=it.querySelector('.gcov'),im=c&&c.querySelector('img');return im?{src:im.getAttribute('src'),lazy:im.loading,alt:im.alt}:c&&(c.querySelector('svg')?'🎲':c.textContent)}),
    xss:window.__x,rawImg:gl.querySelectorAll('img:not(.gcov img)').length,name7:its[7]&&its[7].querySelector('b').textContent}});
  chk(r.top&&r.closed,'ricerca + Filtri in cima, pannello chiuso');chk(/Filtri/.test(r.fb),'pulsante Filtri');chk(/Altro/i.test(r.sub||''),'sezione ALTRO');chk(r.clrHidden,'Azzera nascosto senza filtri');
  chk(/La nostra collezione · 8 giochi/.test(r.title),'titolo con conteggio: '+r.title);chk(r.sortInHd&&r.hdBeforeGl,'Ordina sulla riga titolo');
- chk(!r.oldCta&&r.k&&r.kPos&&r.kRole==='button'&&/Non sai cosa scegliere\?/.test(r.kTxt)&&/Consigliami ›/.test(r.kTxt),'card consigliere dopo 4 giochi');
+ chk(!r.oldCta&&r.k&&r.kPos&&r.kRole==='button'&&/Non sai cosa scegliere\?/.test(r.kTxt)&&/Consigliami ›/.test(r.kTxt),'riga consigliere sotto Tutto/Giochi da tavolo/GDR (v41.26.8)');
  chk(r.igAfter,'Instagram dopo la lista');chk(r.aboveSearch>=0&&r.aboveSearch<=2,'niente blocchi sopra la ricerca ('+r.aboveSearch+')');
  chk(r.covs[0]&&r.covs[0].src==='https://img.test/0.svg'&&r.covs[0].lazy==='lazy'&&r.covs[0].alt==='','copertina lazy');chk(r.covs[1]==='🎲','fallback 🎲 senza copertina');chk(r.covs[3]==='🎲','url non https scartato');
  await p.waitForTimeout(600);chk(await p.evaluate(()=>(()=>{const c=document.querySelectorAll('.gitem')[2].querySelector('.gcov');return c.querySelector('svg')?'🎲':c.textContent})())==='🎲','fallback 🎲 se immagine non carica');
@@ -32,6 +32,6 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
  await p.evaluate(()=>{const s=(id,v)=>{const e=document.getElementById(id);e.value=v||[...e.options].find(o=>o.value).value;e.dispatchEvent(new Event('change'))};s('t');s('c');s('m');s('k')});await p.waitForTimeout(300);
  const bd=await p.evaluate(()=>({b:(document.querySelector('#uxfb .uxbadge')||{}).textContent,clr:document.getElementById('gclr').hidden}));chk(bd.b==='4'&&!bd.clr,'badge conta 4 filtri e Azzera visibile ('+bd.b+')');
  await p.click('#gclr');await p.waitForTimeout(300);await p.fill('#q','az');await p.waitForTimeout(400);
- chk(/1 gioco$/.test(await p.$eval('.uxcolh h3 #uxn',e=>e.textContent)),'conteggio filtrato nel titolo');chk(await p.$$eval('#uxcons',e=>e.length)===1,'card presente anche con pochi risultati');
+ chk(/1 gioco$/.test(await p.$eval('.uxcolh h3 #uxn',e=>e.textContent)),'conteggio filtrato nel titolo');chk(await p.$$eval('#uxcons',e=>e.length)===1,'riga consigliere presente (una sola) anche con pochi risultati');
  await p.fill('#q','');await p.waitForTimeout(400);await p.click('#uxcons');await p.waitForTimeout(500);chk(await p.$$eval('.cwz',e=>e.length)===1,'card apre il consigliere');
  chk(!errs.length,'nessun errore JS '+errs.join('|'));console.log(`v40.5: ${ok}/${n}`);await b.close();process.exit(ok===n?0:1)})();

@@ -12,7 +12,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const {
   chk(h&&h.lbl==='Ordina'&&h.one&&h.und==='none',role+': una riga, accessibile');
   await q(()=>{const s=document.getElementById('so');s.value='p';s.dispatchEvent(new Event('change',{bubbles:true}))});await until(p,()=>document.querySelector('.uxcolh h3 #so')&&document.querySelector('.uxcolh h3 #so').value==='p');
   chk(await q(()=>document.querySelector('.uxcolh h3 #so').value==='p'&&document.querySelector('#gl .gitem')),role+': Ordina funziona');
-  chk(await q(()=>{const c=document.getElementById('uxcons'),its=[...document.querySelectorAll('#gl .gitem')];return c&&its[3]&&its[3].nextElementSibling===c}),role+': consigliere dopo il 4° gioco');
+  chk(await q(()=>{const c=document.getElementById('uxcons');return c&&!c.hidden&&c.previousElementSibling===document.getElementById('gmac')&&!document.querySelector('#gl #uxcons')}),role+': consigliere sotto le schede, non nella lista (v41.26.8)');
   chk(await q(()=>{const ig=document.querySelector('#view>.igcard');return !ig||ig.previousElementSibling===document.getElementById('gl')}),role+': Instagram in fondo');
   await p.click('#g8s');await until(p,()=>!!document.getElementById('stx')||!!document.querySelector('.agdays [data-d].on'));chk(await q(()=>!!document.querySelector('.agdays [data-d].on')&&document.querySelector('.agdays [data-d].on').dataset.d===romeEveningDate()&&document.querySelector('nav [data-v="serata"]').classList.contains('on')),role+': tocco → Agenda su Oggi');
   chk(errs.length===0,role+': nessun errore JS '+errs.join('|'));await p.context().close()}
