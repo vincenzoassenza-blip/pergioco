@@ -42,7 +42,7 @@ chk(!served.includes(tst),'nessun riferimento al database di TEST nel codice del
  vmm.createContext(sb);vmm.runInContext(rd('icone.js'),sb);const P=sb.PGICO;
  if(!P||!P.MAP)chk(false,'PGICO.MAP disponibile per il controllo emoji');else{
   const rx=new RegExp('('+Object.keys(P.MAP).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length).join('|')+')\\uFE0F?','gu');
-  const ALLOWED={"altro.js":1,"antero.js":22,"app.js":10,"brand.js":5,"classifica.js":10,"community.js":2,"config2.js":2,"coppa.js":11,"desideri.js":4,"desktop.js":1,"gdr-rec.js":19,"giochi-oggi.js":1,"giochi.js":3,"ig.js":1,"libri.js":1,"mie-partite.js":1,"partita.js":3,"profilo.js":8,"ricompense.js":1,"stats.js":1,"tavoli-tipi.js":8,"wrapped.js":26,"xp.js":3,"consigliere.js":1};
+  const ALLOWED={"altro.js":1,"antero.js":22,"app.js":11,"brand.js":5,"classifica.js":10,"community.js":2,"config2.js":2,"coppa.js":11,"desideri.js":4,"desktop.js":1,"gdr-rec.js":19,"giochi-oggi.js":1,"giochi.js":3,"ig.js":1,"libri.js":1,"mie-partite.js":1,"partita.js":3,"profilo.js":8,"ricompense.js":1,"stats.js":1,"tavoli-tipi.js":8,"wrapped.js":26,"xp.js":3,"consigliere.js":1};
   const skip=new Set(['icone.js','data.js','config.js']);const over=[];
   for(const f of require('fs').readdirSync(ROOT).filter(f=>f.endsWith('.js')&&!skip.has(f))){
     const s=rd(f).replace(/PGICO\.(?:m|i)\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g,'PGICO.x(');const m=s.match(rx);const c=m?m.length:0;

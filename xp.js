@@ -75,12 +75,12 @@ const RA={
   // EXP
   add(PGICO.m('💎'),'Re degli EXP',RA.top(new Map(Object.values(XP.map).filter(r=>act.has(r.member_id)).map(r=>[r.member_id,+r.xp||0]))),v=>v+' XP');
   // % vittorie (min 10 competitive)
-  {const n=RA.cnt(comp.map(x=>x.id)),w=RA.cnt(comp.filter(x=>x.w).map(x=>x.id)),m=new Map();n.forEach((c,id)=>{if(c>=10)m.set(id,Math.round(1000*(w.get(id)||0)/c))});const t=RA.top(m);add(PGICO.m('🎯'),'Miglior % di vittorie',t,v=>String(Math.round(v)/10).replace('.',',')+'% (min. 10 partite)')}
+  {const n=RA.cnt(comp.map(x=>x.id)),w=RA.cnt(comp.filter(x=>x.w).map(x=>x.id)),m=new Map();n.forEach((c,id)=>{if(c>=10)m.set(id,Math.round(1000*(w.get(id)||0)/c))});const t=RA.top(m);add(PGICO.m('📈'),'Miglior % di vittorie',t,v=>String(Math.round(v)/10).replace('.',',')+'% (min. 10 partite)')}
   {const m=new Map();comp.filter(x=>x.w).forEach(x=>{if(!m.has(x.id))m.set(x.id,new Set());m.get(x.id).add(x.p.gameId)});add(PGICO.m('🛡️'),'Vincitore eclettico',RA.top(new Map([...m].map(([k,s])=>[k,s.size]))),v=>pl(v,'gioco diverso vinto','giochi diversi vinti'))}
   {const first=new Map();[...ps].filter(board).sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(p=>{if(first.has(p.gameId))return;const d=p.date;first.set(p.gameId,ps.filter(q=>q.gameId===p.gameId&&q.date===d).flatMap(q=>(q.players||[]).map(x=>x.memberId)).filter(id=>id&&act.has(id)))});
-   const m=new Map();first.forEach(ids=>new Set(ids).forEach(id=>m.set(id,(m.get(id)||0)+1)));add(PGICO.m('🧪'),'Pioniere: primo a giocare più giochi dell\'associazione',RA.top(m),v=>pl(v,'gioco','giochi'))}
+   const m=new Map();first.forEach(ids=>new Set(ids).forEach(id=>m.set(id,(m.get(id)||0)+1)));add(PGICO.m('🚀'),'Pioniere: primo a giocare più giochi dell\'associazione',RA.top(m),v=>pl(v,'gioco','giochi'))}
   add(PGICO.m('📝'),'Critico più attivo',RA.top(RA.cnt(XP.rt.filter(r=>act.has(r.member_id)).map(r=>r.member_id))),v=>pl(v,'voto','voti'));
-  {const t=RA.top(RA.cnt(ps.filter(board).map(p=>p.gameId)));if(t)t.ids=t.ids.map(gn);add(PGICO.m('🎲'),'Gioco più giocato',t,v=>pl(v,'partita','partite'),1)}
+  {const t=RA.top(RA.cnt(ps.filter(board).map(p=>p.gameId)));if(t)t.ids=t.ids.map(gn);add(PGICO.m('🎴'),'Gioco più giocato',t,v=>pl(v,'partita','partite'),1)}
   {const t=RA.top(new Map(ps.filter(p=>!gdr(p)).map(p=>[p.id,(p.players||[]).length])));if(t)t.ids=t.ids.map(id=>{const p=ps.find(x=>x.id===id);return gn(p.gameId)+' · '+RA.fd(p.date)});add(PGICO.m('👥'),'Partita più affollata',t,v=>pl(v,'giocatore','giocatori'),1)}
   {const t=RA.top(new Map(ps.filter(p=>!gdr(p)&&+p.duration>0).map(p=>[p.id,+p.duration])));if(t)t.ids=t.ids.map(id=>{const p=ps.find(x=>x.id===id);return gn(p.gameId)+' · '+RA.fd(p.date)});add(PGICO.m('🕒'),'Partita più lunga',t,v=>v+' min',1)}
   {let tb=[];try{tb=await DB.allTables()}catch(e){}add(PGICO.m('🪑'),'Padrone di casa',RA.top(RA.cnt((tb||[]).map(t=>t.hostId).filter(id=>act.has(id)))),v=>pl(v,'tavolo organizzato','tavoli organizzati'))}

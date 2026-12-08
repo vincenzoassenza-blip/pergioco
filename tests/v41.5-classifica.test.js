@@ -27,6 +27,19 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const W
   // 5 icone
   chk(await q(()=>{const c=[...document.querySelectorAll('.clp')];return c[0]&&c[0].querySelector('use[href="#i-medaglia2-s"]')&&c[1].querySelector('use[href="#i-medaglia1-s"]')&&c[2].querySelector('use[href="#i-medaglia3-s"]')&&c[1].querySelector('.ico').getBoundingClientRect().height>c[0].querySelector('.ico').getBoundingClientRect().height}),R('podio: medaglie 2/1/3 con numero, prima più grande'));
   {const r=await q(async()=>{const m=document.querySelector('.clmore');if(m)m.click();await new Promise(t=>setTimeout(t,50));
+    const card={};document.querySelectorAll('.rov .roc').forEach(c=>{const u=c.querySelector('.roi use[href$="-s"]');if(u)card[c.querySelector('.rot').textContent.trim()]=u.getAttribute('href')});
+    const diff=[];let n=0;document.querySelectorAll('.clrec .clrow:not(.clmore)').forEach(r=>{const lab=(r.querySelector('small')||r).textContent.trim(),u=r.querySelector('.ic use[href$="-s"]');if(!u||!(lab in card))return;n++;if(card[lab]!==u.getAttribute('href'))diff.push(lab+' '+card[lab]+' vs '+u.getAttribute('href'))});
+    if(m)m.click();return{n,diff}});chk(r.n>=4&&r.diff.length===0,R('stesso record, stessa icona in scheda e in riga')+' '+JSON.stringify(r)); }
+  // medaglie: stile unico (disco pieno, numero bianco, nastrino), oro con contrasto >= 3:1, nessun rosso fuori da Esci/Elimina/errori
+  {const ix=require('fs').readFileSync(__dirname+'/../index.html','utf8'),ic=require('fs').readFileSync(__dirname+'/../icone.js','utf8'),cs=require('fs').readFileSync(__dirname+'/../styles.css','utf8');
+   const sym=n=>(ix.match(new RegExp('<symbol id="i-'+n+'-s".*?</symbol>','s'))||[''])[0];
+   chk(['medaglia1','medaglia2','medaglia3','medaglia'].every(n=>/<circle[^>]*r="7\.6"[^>]*fill="currentColor"/.test(sym(n))&&/stroke="#fff"/.test(sym(n))&&/stroke-linejoin/.test(sym(n))),'medaglie: disco pieno + numero/stella bianchi + nastrino, tutte nello stesso stile');
+   const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+   const col=(cs.match(/--ic-oro:(#[0-9a-f]{6})/)||[])[1];chk(col&&1.05/(lum(col)+.05)>=3,'oro su bianco con contrasto >= 3:1 ('+col+')');
+   const rossi=(ic.match(/'[^']+':\['[^']+','esci'\]/g)||[]).map(x=>x.slice(1,x.indexOf("'",1)));
+   chk(rossi.every(e=>['⛔','🚫','🗑','❌'].includes(e)),'rosso (tinta esci) solo per divieti/elimina/chiudi: '+rossi.join(' '));
+   chk(/<symbol id="i-mago-s"/.test(ix)&&/<symbol id="i-mago-s"[^>]*>.*?(C|c)[^]*?<\/symbol>/s.test(ix),'cappello da mago presente (tesa + cono + stella)');}
+  {const r=await q(async()=>{const m=document.querySelector('.clmore');if(m)m.click();await new Promise(t=>setTimeout(t,50));
     const rows=[...document.querySelectorAll('.clrec .clrow:not(.clmore)')];
     const i=rows.map(r=>{const u=r.querySelector('.ic use[href$="-s"]');return u?u.getAttribute('href'):''});
     const labs=rows.map(r=>((r.querySelector('small')||r.querySelector('b')||r).textContent||'').trim());

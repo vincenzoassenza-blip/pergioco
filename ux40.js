@@ -61,7 +61,7 @@ UX.gA1=()=>{const n=$('#n');if(!n||V.querySelector('#uxfil'))return;const so=$('
  // Ordina esce dai filtri: piccolo selettore accanto al conteggio
  if(so){const f=$('#gcnt').parentNode,w=document.createElement('label');w.className='uxsort';w.htmlFor='so';w.append('Ordina: ');f.insertBefore(w,$('#gcnt').nextSibling);w.append(so);soRow.remove();$('#gcnt').after(document.createTextNode(''))}
  const clr=$('#gclr');if(clr){clr.classList.add('uxclr');d.append(clr)}
- const ids=['#n','#t','#c','#k','#m','#a'];const cnt=()=>{const k=ids.filter(x=>$(x)&&$(x).value).length+($('#x')&&$('#x').checked?1:0);sm.innerHTML=`${PGICO.m('⚙️')} Filtri${k?` <span class="uxbadge" aria-label="${k} attivi">${k}</span>`:''}`;ids.forEach(x=>$(x)&&$(x).classList.toggle('uxon',!!$(x).value))};cnt();
+ const ids=['#n','#t','#c','#k','#m','#a'];const cnt=()=>{const k=ids.filter(x=>$(x)&&$(x).value).length+($('#x')&&$('#x').checked?1:0);sm.innerHTML=`${PGICO.m('🔽')} Filtri${k?` <span class="uxbadge" aria-label="${k} attivi">${k}</span>`:''}`;ids.forEach(x=>$(x)&&$(x).classList.toggle('uxon',!!$(x).value))};cnt();
  [...ids,'#x'].forEach(s=>$(s)&&$(s).addEventListener('change',cnt));if(clr)clr.addEventListener('click',()=>setTimeout(cnt,0));
  const gl=$('#gl');const ch=()=>UX.chunk(gl);ch();new MutationObserver(m=>{if(m.some(x=>[...x.addedNodes].some(y=>y.classList&&!y.classList.contains('uxmore')&&!y.classList.contains('uxcons'))))ch()}).observe(gl,{childList:true})};
 

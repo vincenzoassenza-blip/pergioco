@@ -1146,7 +1146,7 @@ details.acc>summary{min-height:44px}
 /* v41.25.0 — nessuna modifica grafica: configurazione unica (config.js); il pin segue la versione */
 
 /* v41.26.0 — icone duotone in tutta l'app: nuove tinte (una per significato) e dimensioni nei punti più comuni */
-:root{--ic-avviso:#c27a0a;--ic-neutro:#556b8f;--ic-oro:#c9a116;--ic-argento:#5c6b7c;--ic-bronzo:#c05621}
+:root{--ic-avviso:#c27a0a;--ic-neutro:#556b8f;--ic-oro:#9c7200;--ic-argento:#5c6b7c;--ic-bronzo:#c05621}
 .ico-avviso{--ic:var(--ic-avviso)}
 .ico-neutro{--ic:var(--ic-neutro)}
 .ico-oro{--ic:var(--ic-oro)}
@@ -1168,3 +1168,14 @@ button .ico,.toast .ico,.mdl .ico,summary .ico,label .ico,h1 .ico,h3 .ico,h4 .ic
 .clp.p3{border-color:var(--ic-bronzo);background:color-mix(in srgb,var(--ic-bronzo) 16%,var(--c))}
 .clp .md .icf{opacity:.38}
 .clln .ic .ico,.clp .md .ico,.roi .ico{flex:none}
+
+/* v41.26.3 — icone più chiare: medaglie in stile unico (disco pieno + numero bianco + nastrino), oro con contrasto 3:1, rosso solo per Esci/Elimina/errori, icone chiare sui fondi scuri */
+:root{--ic-affetto:#b0306a}
+.ico-affetto{--ic:var(--ic-affetto)}
+.ico-oro,.ico-argento,.ico-bronzo{--ic-fill:0}
+.clp .md .icf{opacity:0}
+.clp.p1 .md .ico{width:46px;height:46px}
+.clp.p2 .md .ico,.clp.p3 .md .ico{width:34px;height:34px}
+.cmseg button.on .ico,.chip.on .ico,.ant .seg button.on .ico,.eq .chip.on .ico,button.on.p .ico{color:#fff;--ic-fill:.3}
+.cmprop:not(.off) .ico{color:#fff;--ic-fill:.3}
+.cmprop.off .ico{color:inherit}
