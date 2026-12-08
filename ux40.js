@@ -79,11 +79,14 @@ UX.gA2=()=>{const d=$('#uxfil'),q=$('#q'),gl=$('#gl');if(!d||!q||!gl||V.querySel
  const num=()=>{$('#uxn').textContent=cnt?cnt.textContent:''};if(cnt){num();new MutationObserver(num).observe(cnt,{childList:true,characterData:true,subtree:true})}const gf=cnt&&cnt.closest('.gfoot');if(gf)gf.hidden=true;else if(cnt)cnt.hidden=true;
  // altri blocchi che stavano sopra la ricerca
  const cta=V.querySelector('.cwz-cta');if(cta)cta.remove();const ig=V.querySelector('.igcard');if(ig)gl.after(ig);
- // copertine + consigliere dopo i primi 4 giochi
- const deco=()=>{
-  if(!gl.querySelector('#uxcons')){const its=gl.querySelectorAll('.gitem');if(its.length){const k=document.createElement('div');k.id='uxcons';k.className='eqc uxcons';k.setAttribute('role','button');k.tabIndex=0;k.setAttribute('aria-label','Non sai cosa scegliere? Consigliami un gioco');
-   k.innerHTML=('<span class="eqi" aria-hidden="true">'+PGICO.i('✨')+'</span><span class="eqt"><b>Non sai cosa scegliere?</b><small>Poche domande e ti proponiamo 3 giochi</small></span><span class="eqgo" aria-hidden="true">Consigliami ›</span>');
-   k.onclick=()=>cChoose();k.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cChoose()}};(its[3]||its[its.length-1]).after(k)}}};
+ // v41.26.8 — consigliere: riga sottile sotto Tutto / Giochi da tavolo / GDR, dentro la card della ricerca (prima era una card dopo il 4° gioco, sotto lo schermo).
+ // Una sola riga (id fisso); nascosta se la collezione è vuota o il consigliere non c'è.
+ const deco=()=>{const old=gl.querySelector('#uxcons');if(old)old.remove();
+  const gm=$('#gmac');if(!gm||typeof cChoose!=='function')return;let k=$('#uxcons');
+  if(!k){k=document.createElement('div');k.id='uxcons';k.className='uxconsB';k.setAttribute('role','button');k.tabIndex=0;k.setAttribute('aria-label','Non sai cosa scegliere? Consigliami un gioco');
+   k.innerHTML=('<span class="ucbt">'+PGICO.i('✨')+'Non sai cosa scegliere?</span><span class="ucbgo" aria-hidden="true">Consigliami ›</span>');
+   k.onclick=()=>cChoose();k.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cChoose()}};gm.after(k)}
+  const q=$('#q'),filt=(q&&q.value.trim())||$('#uxfb .uxbadge');k.hidden=!gl.querySelector('.gitem')&&!filt};
  deco();new MutationObserver(()=>deco()).observe(gl,{childList:true})};
 
 // v40.5.1 — la Proposta A si applica nello stesso giro in cui giochi.js scrive la pagina (MutationObserver = microtask, prima del paint),

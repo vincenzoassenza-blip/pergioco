@@ -1217,3 +1217,14 @@ nav#tabs button>span{align-self:center;text-align:center;margin-left:0;margin-ri
 /* v41.26.7 — podio Classifica XP: le tre schede allineate in basso (il primo resta più alto, ma tolto lo spostamento verso l'alto di 6 px) */
 .clpod{display:flex;align-items:flex-end;justify-content:center}
 .clp.p1{transform:none}
+
+/* v41.26.8 — consigliere in alto nei Giochi: riga sottile (40 px) sotto Tutto / Giochi da tavolo / GDR */
+.uxconsB{display:flex;align-items:center;gap:10px;min-height:40px;margin:0;padding:4px 10px;border-radius:10px;background:color-mix(in srgb,var(--a) 16%,#fff);border:1px solid color-mix(in srgb,var(--a) 55%,#fff);color:var(--b);font-size:14px;cursor:pointer;box-sizing:border-box}
+.uxconsB[hidden]{display:none}
+.uxconsB:hover{background:color-mix(in srgb,var(--a) 24%,#fff)}
+.uxconsB:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.uxconsB .ucbi{display:none}.uxconsB .ucbt .ico{width:18px;height:18px;margin:0 .3em 0 0;vertical-align:-.2em;--ic:#9a6c00}
+.uxconsB .ucbt{flex:1 1 auto;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uxconsB .ucbgo{flex:none;margin-left:auto;font-weight:800;color:#8a4b00;white-space:nowrap}
+.gflt:has(> .uxconsB:not([hidden])) #gmac{margin-bottom:8px}
+@media (max-width:340px){.uxconsB{font-size:12.5px;padding:4px 6px;gap:8px}.uxconsB .ucbt .ico{width:16px;height:16px;margin-right:.25em}}
