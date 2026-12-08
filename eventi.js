@@ -35,32 +35,38 @@ const evMsg=e=>{const a=errCtx().area;const r=errSpiega(e,a==='PREN'||a==='EVENT
 const ico=(id,cls)=>typeof PGICO!=='undefined'?PGICO.html(id,cls):'';
 const segHtml=a=>`<div class="seg evseg"><button data-sv="serata" class="${a==='serata'?'on':''}">${ico('i-sedia','ico-sedia')} Tavoli</button><button data-sv="eventi" class="${a==='eventi'?'on':''}">${ico('i-festa','ico-festa')} Eventi</button></div>`;
 const bindSeg=()=>V.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('on'))go(b.dataset.sv)});
+const segNuovi=()=>{if(typeof STASERA!=='undefined'&&STASERA.segBadge)STASERA.segBadge()}; // v41.26.6
 const navSerata=()=>document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==='serata'));
 function ics(e){const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');const x=s=>String(s||'').replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n');
  const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//'+CFG.nome.replace(/[^\w .-]/g,'')+'//IT','BEGIN:VEVENT','UID:'+e.id+'@'+CFG.slug,'DTSTAMP:'+z(Date.now()),'DTSTART:'+z(e.inizio),'DTEND:'+z(new Date(e.inizio).getTime()+3*36e5),'SUMMARY:'+x(e.titolo),e.luogo?'LOCATION:'+x(e.luogo):'',e.descrizione?'DESCRIPTION:'+x(e.descrizione):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download=(e.titolo||'evento').replace(/[^\w-]+/g,'_')+'.ics';document.body.append(a);a.click();a.remove()}
 const evCosto=e=>hasQuota(e)?PGICO.m('💶 ')+(splitQ(e)?['Soci '+((+e.quota||0)>0?euro(e.quota):'gratis'),'Non soci '+(+e.quota_ospiti>0?euro(e.quota_ospiti):'gratis')]:[e.quota?euro(e.quota):'']).concat([e.caparra?'caparra '+euro(e.caparra):'']).filter(Boolean).join(' · '):'Gratuito';
-const card=(e,p,i)=>{const fut=new Date(e.inizio)>new Date(),chiuso=new Date(e.chiusura)<new Date(),lib=i?Math.max(0,e.posti-i.occupati):null;const u=safeUrl(e.immagine);
+const card=(e,p,i,nuovoId)=>{const fut=new Date(e.inizio)>new Date(),chiuso=new Date(e.chiusura)<new Date(),lib=i?Math.max(0,e.posti-i.occupati):null;const u=safeUrl(e.immagine);
  const st=e.annullato?'<span class="agst">Annullato</span>':!fut?`<span class="agst">${PGICO.i('✔')} ${i?i.presenti:0} presenti</span>`:chiuso?'<span class="agst">Prenotazioni chiuse</span>':lib===null?'':lib>0?`<span class="agst free">${lib} ${lib===1?'posto libero':'posti liberi'}</span>`:`<span class="agst">Pieno${i&&i.attesa?' · '+i.attesa+' in attesa':''}</span>`;
- return`<div class="card evc agt${e.annullato?' evx':''}" data-ev="${esc(e.id)}" role="button" tabindex="0"><div class="agrow"><div class="gcov">${u?`<img src="${esc(u)}" alt="" loading="lazy" width="48" height="48" referrerpolicy="no-referrer">`:(e.torneo?(PGICO.i('🏆')):(PGICO.i('🎉')))}</div><div class="agtx">
- <div class="agl1"><b>${esc(e.titolo)}</b>${st}</div>
+ const nuovo=!!nuovoId&&String(e.id)===nuovoId; // v41.26.6
+ return`<div class="card evc agt${e.annullato?' evx':''}${nuovo?' evnuovo':''}" data-ev="${esc(e.id)}" role="button" tabindex="0"><div class="agrow"><div class="gcov">${u?`<img src="${esc(u)}" alt="" loading="lazy" width="48" height="48" referrerpolicy="no-referrer">`:(e.torneo?(PGICO.i('🏆')):(PGICO.i('🎉')))}</div><div class="agtx">
+ <div class="agl1"><b>${esc(e.titolo)}</b><span class="agl1r">${nuovo?'<span class="evnuovolab">Nuovo</span>':''}${st}</span></div>
  <div class="agl2"><span class="agi">${PGICO.i('📅')}</span> ${esc(evData(e.inizio))}</div>
  ${e.luogo?`<div class="agl2"><span class="agi">${PGICO.i('📍')}</span> ${esc(e.luogo)}</div>`:''}
  <div class="agl3">${esc(evCosto(e))}${e.torneo?(' · '+PGICO.i('🏆')+' Torneo'):''}</div>
  ${p?stBadge(p.stato):''}</div></div></div>`};
 async function eventi(){navSerata();
- if(!DB.remote||DB.status!=='online'){V.innerHTML=segHtml('eventi')+('<h2>'+PGICO.i('🎉')+' Eventi</h2><div class="card"><p class="muted">Gli eventi richiedono la connessione al database. Riprova quando sei online.</p></div>');bindSeg();return}
+ if(!DB.remote||DB.status!=='online'){V.innerHTML=segHtml('eventi')+('<h2>'+PGICO.i('🎉')+' Eventi</h2><div class="card"><p class="muted">Gli eventi richiedono la connessione al database. Riprova quando sei online.</p></div>');bindSeg();segNuovi();return}
  const staff=adminMode(),arch=staff&&window._evArch;
- V.innerHTML=segHtml('eventi')+('<h2>'+PGICO.i('🎉')+' Eventi</h2><p class="muted">Caricamento…</p>');bindSeg();
- let es,mine;try{[es,mine]=await Promise.all([EV.list(),EV.mine()])}catch(e){V.innerHTML=segHtml('eventi')+`<h2>${PGICO.i('🎉')} Eventi</h2><p class="warn">${esc(evMsg(e))}</p>`;bindSeg();return}
+ V.innerHTML=segHtml('eventi')+('<h2>'+PGICO.i('🎉')+' Eventi</h2><p class="muted">Caricamento…</p>');bindSeg();segNuovi();
+ let es,mine;try{[es,mine]=await Promise.all([EV.list(),EV.mine()])}catch(e){V.innerHTML=segHtml('eventi')+`<h2>${PGICO.i('🎉')} Eventi</h2><p class="warn">${esc(evMsg(e))}</p>`;bindSeg();segNuovi();return}
  const now=Date.now(),past=e=>new Date(e.inizio).getTime()<now-12*36e5;
  let show=es.filter(e=>arch?past(e):!past(e));if(arch)show.reverse();
  const info={};await Promise.all(show.map(async e=>{try{info[e.id]=await EV.info(e.id)}catch(x){}}));
  const myP=id=>mine.find(p=>p.evento_id===id&&ATTIVE.includes(p.stato))||mine.filter(p=>p.evento_id===id).pop();
+ // v41.26.6 — il prossimo evento nuovo (oggi o entro 7 giorni, non visto) va per primo ed è evidenziato
+ let nuovoId=null;if(!arch&&typeof STASERA!=='undefined'&&STASERA.futuri){const u=STASERA.futuri(es,romeEveningDate()).filter(x=>!x.v&&x.d<=(STASERA.GIORNI||7));if(u.length)nuovoId=String(u[0].e.id)}
+ if(nuovoId){const k=show.findIndex(e=>String(e.id)===nuovoId);if(k>0)show.unshift(show.splice(k,1)[0])}
  V.innerHTML=segHtml('eventi')+`<div class="hrow"><h2>${PGICO.i('🎉')} Eventi</h2>${staff?('<button class="p" id="evnew">'+PGICO.i('➕')+' Nuovo</button>'):''}</div>
  ${staff?`<div class="seg" style="margin-bottom:10px"><button data-ar="0" class="${arch?'':'on'}">Prossimi</button><button data-ar="1" class="${arch?'on':''}">${PGICO.i('🗄')} Archivio (staff)</button></div>`:''}
- ${show.map(e=>card(e,myP(e.id),info[e.id])).join('')||`<div class="card"><p class="muted">${arch?'Nessun evento passato.':'Nessun evento in programma. Torna a trovarci presto!'}</p></div>`}`;
- bindSeg();V.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{window._evArch=b.dataset.ar==='1';eventi()});
+ ${show.map(e=>card(e,myP(e.id),info[e.id],nuovoId)).join('')||`<div class="card"><p class="muted">${arch?'Nessun evento passato.':'Nessun evento in programma. Torna a trovarci presto!'}</p></div>`}`;
+ bindSeg();segNuovi();V.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{window._evArch=b.dataset.ar==='1';eventi()});
+ {const nv=V.querySelector('.evc.evnuovo'),ar=V.querySelector('[data-ar]');if(nv&&ar)ar.closest('.seg').before(nv)} // v41.26.6: evento nuovo anche sopra l'interruttore Prossimi/Archivio (staff)
  if($('#evnew'))$('#evnew').onclick=()=>evForm({});
  V.querySelectorAll('[data-ev]').forEach(c=>c.onclick=()=>openEvent(c.dataset.ev));
  if(window._evid){const ex=es.find(e=>e.id===window._evid);if(ex)evDetail(ex,myP(ex.id),info[ex.id])}}
@@ -154,7 +160,7 @@ async function mieiEventiHtml(){try{const [mine,es]=await Promise.all([EV.mine()
  return`<div class="card" id="mieiev"><h3>${PGICO.i('🎉')} I miei eventi</h3>${rows.map(({p,e})=>`<div class="evrow" data-mev="${e.id}"><div><b>${linkEvent(e.id,e.titolo)}</b><br><small class="muted">${evDay(e.inizio)?linkEvening(evDay(e.inizio),evData(e.inizio)):esc(evData(e.inizio))}</small></div>${stBadge(p.stato)}</div>`).join('')||'<p class="muted">Nessuna prenotazione attiva.</p>'}
  <div class="evtags"><span class="evb ${pz.eventi>=5?'ok':'off'}">${PGICO.i('🎟')} Presente a 5 eventi ${pz.eventi>=5?(PGICO.i('✔')):`(${pz.eventi}/5)`}</span><span class="evb ${pz.tornei>=1?'ok':'off'}">${PGICO.i('🏆')} Torneista ${pz.tornei>=1?(PGICO.i('✔')):'(0/1)'}</span></div>
  <button class="s" id="goev">Vedi tutti gli eventi</button></div>`}catch(e){return''}}
-const _serata=views.serata;views.serata=async(...a)=>{await _serata(...a);{V.insertAdjacentHTML('afterbegin',segHtml('serata'));bindSeg()}};
+const _serata=views.serata;views.serata=async(...a)=>{await _serata(...a);{V.insertAdjacentHTML('afterbegin',segHtml('serata'));bindSeg();segNuovi()}};
 const _profilo=views.profilo;views.profilo=async(...a)=>{await _profilo(...a);if(window._pv||!DB.remote||DB.status!=='online'||!(await DB.remote.user()))return;const h=await mieiEventiHtml();if(!h||location.hash!=='#profilo')return;V.insertAdjacentHTML('beforeend',h);
  $('#goev').onclick=()=>{window._evid=null;go('eventi')};V.querySelectorAll('[data-mev]').forEach(r=>r.onclick=e=>{if(e.target.closest('a'))return;openEvent(r.dataset.mev)})};
 views.eventi=eventi;

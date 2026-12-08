@@ -103,11 +103,13 @@ const seed=async(p,o)=>{
   // --- Stasera: con tavoli ed evento ---
   p=await ctx();await seed(p,{tables:2,event:true,noHint:true});
   await p.evaluate(()=>STASERA.start());await W(1200);
-  chk(await p.evaluate(()=>window._cur==='stasera'&&location.hash==='#stasera'),'oggi ci sono tavoli: si apre «Stasera»');
+  // v41.26.6: con un evento nuovo (anche di oggi) si apre la scheda «Eventi»; poi si passa a Tavoli/Stasera per i controlli sotto
+  chk(await p.evaluate(()=>window._cur==='eventi'),'oggi ci sono tavoli e un evento nuovo: si apre «Eventi» (v41.26.6)');
+  await p.evaluate(()=>go('stasera'));await W(1200);
   chk(await p.evaluate(()=>document.querySelector('#tabs [data-v="serata"]').classList.contains('on')),'Stasera evidenzia Agenda');
   const sx=await p.evaluate(()=>{const s=document.getElementById('stx');return s&&{t:s.textContent,sit:!!document.getElementById('stsit')&&!document.getElementById('stsit').disabled,open:!!document.getElementById('stopen'),ci:!!document.getElementById('stci'),list:!!document.querySelector('#tl .agt'),h:document.getElementById('stsit').getBoundingClientRect().height}});
   chk(sx&&/2 tavoli aperti/.test(sx.t)&&/4 posti liberi/.test(sx.t),'riepilogo tavoli e posti liberi');
-  chk(sx&&/Torneo di Catan/.test(sx.t)&&/20:30/.test(sx.t),'evento del giorno');
+  chk(sx&&!/Torneo di Catan/.test(sx.t),'nessun riquadro evento dentro Stasera/Tavoli (v41.26.6)');
   chk(sx&&sx.sit&&sx.h>=48,'«Siediti» grande e attivo');
   chk(sx&&sx.open,'«Apri un tavolo»');
   chk(sx&&sx.list,'sotto c\'è l\'Agenda di oggi (stessi dati)');
@@ -143,7 +145,9 @@ const seed=async(p,o)=>{
 
   // --- solo evento ---
   p=await ctx();await seed(p,{tables:0,event:true});await p.evaluate(()=>STASERA.start());await W(1000);
-  chk(await p.evaluate(()=>window._cur==='stasera'&&document.getElementById('stsit').disabled&&/Nessun tavolo/.test(document.getElementById('stx').textContent)),'solo evento: Stasera, «Siediti» disattivato');
+  chk(await p.evaluate(()=>window._cur==='eventi'),'solo evento (nuovo): si apre la scheda «Eventi» (v41.26.6)');
+  await p.evaluate(()=>go('stasera'));await W(1200);
+  chk(await p.evaluate(()=>document.getElementById('stsit').disabled&&/Nessun tavolo/.test(document.getElementById('stx').textContent)&&!document.querySelector('.stev')),'Stasera senza tavoli: «Siediti» disattivato, nessun riquadro evento');
   await p.context().close();
 
   // home #ludoteca + tavoli oggi → Stasera (è così che si comporta un refresh sulla home)

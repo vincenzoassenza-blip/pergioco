@@ -1,4 +1,4 @@
-// node tests/v41.26.4-prossimo-evento.test.js — «Prossimo evento»: da 7 giorni prima l'app si apre su Stasera finché l'evento non è stato visto; pallino su Agenda
+// node tests/v41.26.4-prossimo-evento.test.js — «Prossimo evento» (v41.26.4) — aggiornato per v41.26.6: con un evento nuovo la pagina Agenda si apre sulla scheda «Eventi» (evento evidenziato «Nuovo»), niente riquadro evento dentro Stasera; pallino su Agenda
 const P=n=>n+(+process.env.PGT_BASE||0);
 const pw=require('playwright-core');const fs=require('fs');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
@@ -28,7 +28,10 @@ const seed=async(p,o)=>{
   await p.waitForTimeout(300);
 };
 const state=p=>p.evaluate(()=>{const b=document.querySelector('#tabs button[data-v="serata"]');const x=document.getElementById('stx');
-  return{cur:window._cur,dot:!!b.querySelector('.navdot'),label:b.getAttribute('aria-label'),box:x?x.textContent:'',link:x&&x.querySelector('a.stev')?x.querySelector('a.stev').getAttribute('href'):null,imgs:x?x.querySelectorAll('img').length:0}});
+  const cs=[...document.querySelectorAll('#view .evc')];const nv=cs.find(c=>c.classList.contains('evnuovo'));
+  return{cur:window._cur,dot:!!b.querySelector('.navdot'),label:b.getAttribute('aria-label'),box:x?x.textContent:'',link:x&&x.querySelector('a.stev')?x.querySelector('a.stev').getAttribute('href'):null,imgs:x?x.querySelectorAll('img').length:0,
+   stev:!!document.querySelector('.stev'),cards:cs.map(c=>c.dataset.ev),nuovo:nv?nv.dataset.ev:null,nuovoTxt:nv?nv.textContent.replace(/\s+/g,' '):'',nuovoImgs:nv?nv.querySelectorAll('img').length:0,
+   badge:(()=>{const e=document.querySelector('.evseg [data-sv="eventi"] .evcnt');return e?e.textContent:null})()}});
 (async()=>{
   const b=await pw.chromium.launch({executablePath:'/usr/bin/google-chrome'});
   const errs=[];
@@ -38,10 +41,10 @@ const state=p=>p.evaluate(()=>{const b=document.querySelector('#tabs button[data
 
   // 1) limite dei 7 giorni: +7 sì, +8 no (il pallino c'è comunque)
   p=await ctx();await seed(p,{ev:[['e7',7]]});await start(p);s=await state(p);
-  chk(s.cur==='stasera','evento tra 7 giorni non visto: si apre Stasera ('+s.cur+')');
-  chk(/Prossimo evento/.test(s.box)&&/Evento e7/.test(s.box),'riquadro «Prossimo evento» con il titolo');
-  chk(/\b\d{1,2} \S+, \d{2}:\d{2}/.test(s.box)&&!/Evento di stasera/.test(s.box),'giorno e ora scritti per esteso, non «di stasera» ('+s.box.replace(/\s+/g,' ').slice(0,120)+')');
-  chk(s.link==='#eventi/e7','il tocco apre la pagina dell\'evento ('+s.link+')');
+  chk(s.cur==='eventi','evento tra 7 giorni non visto: si apre la scheda Eventi ('+s.cur+')');
+  chk(s.nuovo==='e7'&&/Evento e7/.test(s.nuovoTxt)&&/Nuovo/.test(s.nuovoTxt),'evento nuovo evidenziato con «Nuovo» ('+s.nuovo+')');
+  chk(/\b\d{1,2} \S+ \d{4}, \d{2}:\d{2}/.test(s.nuovoTxt),'data e ora dell\'evento nella scheda ('+s.nuovoTxt.slice(0,120)+')');
+  chk(!s.stev,'nessun riquadro evento dentro Stasera/Tavoli');
   chk(s.dot&&s.label==='Agenda, nuovo evento','pallino su Agenda con etichetta accessibile ('+s.label+')');
   p=await ctx();await seed(p,{ev:[['e8',8]]});await start(p);s=await state(p);
   chk(s.cur==='ludoteca','evento tra 8 giorni: si apre Giochi ('+s.cur+')');
@@ -49,25 +52,25 @@ const state=p=>p.evaluate(()=>{const b=document.querySelector('#tabs button[data
   p=await ctx();await seed(p,{ev:[['e30',30]]});await start(p);s=await state(p);
   chk(s.cur==='ludoteca'&&s.dot,'evento tra 30 giorni: Giochi e pallino');
   p=await ctx();await seed(p,{ev:[['e1',1]]});await start(p);s=await state(p);
-  chk(s.cur==='stasera'&&/Prossimo evento/.test(s.box),'domani: Stasera con «Prossimo evento»');
+  chk(s.cur==='eventi'&&s.nuovo==='e1','domani: Eventi con l\'evento evidenziato');
 
   // 2) evento di oggi: comportamento di prima
   p=await ctx();await seed(p,{ev:[['e0',0]]});await start(p);s=await state(p);
-  chk(s.cur==='stasera'&&/Evento di stasera/.test(s.box)&&!/Prossimo evento/.test(s.box),'evento di oggi: «Evento di stasera» come prima');
-  chk(/\d{2}:\d{2}/.test(s.box)&&!/,/.test(s.box.replace(/Evento e0.*/,'')),'oggi: solo l\'ora');
+  chk(s.cur==='eventi'&&s.nuovo==='e0','evento di oggi non visto: Eventi con l\'evento evidenziato');
+  chk(s.badge==='1','badge «1» sulla linguetta Eventi ('+s.badge+')');
   await p.evaluate(()=>STASERA.seen(window._EVS[0]));await start(p);s=await state(p);
   chk(s.cur==='stasera','evento di oggi già visto: Stasera si apre comunque (come prima)');
   // oggi + un evento futuro: vince quello di oggi nel riquadro
   p=await ctx();await seed(p,{ev:[['e0',0],['e3',3]]});await start(p);s=await state(p);
-  chk(/Evento di stasera/.test(s.box)&&/Evento e0/.test(s.box),'oggi e tra 3 giorni: nel riquadro quello di oggi');
+  chk(s.cur==='eventi'&&s.nuovo==='e0'&&s.badge==='2','oggi e tra 3 giorni, nessuno visto: Eventi, evidenziato quello di oggi, badge 2');
 
   // 3) più eventi: il più vicino; annullati ignorati
   p=await ctx();await seed(p,{ev:[['e5',5],['e2',2],['e4',4]]});await start(p);s=await state(p);
-  chk(/Evento e2/.test(s.box)&&s.link==='#eventi/e2','più eventi: il più vicino ('+s.link+')');
+  chk(s.cards[0]==='e2'&&s.nuovo==='e2','più eventi: il più vicino nuovo per primo ('+s.cards+')');
   p=await ctx();await seed(p,{ev:[['ec',2,{annullato:true}]]});await start(p);s=await state(p);
   chk(s.cur==='ludoteca'&&!s.dot&&s.label==='Agenda','evento annullato: niente Stasera, niente pallino');
   p=await ctx();await seed(p,{ev:[['ec',2,{annullato:true}],['e3',3]]});await start(p);s=await state(p);
-  chk(/Evento e3/.test(s.box)&&!/Evento ec/.test(s.box),'annullato scavalcato: si mostra il prossimo valido');
+  chk(s.nuovo==='e3','annullato scavalcato: evidenziato il prossimo valido ('+s.nuovo+')');
   p=await ctx();await seed(p,{ev:[['ep',-3]]});await start(p);s=await state(p);
   chk(s.cur==='ludoteca'&&!s.dot,'evento passato: niente Stasera, niente pallino');
   p=await ctx();await seed(p,{ev:[]});await start(p);s=await state(p);
@@ -83,15 +86,15 @@ const state=p=>p.evaluate(()=>{const b=document.querySelector('#tabs button[data
   chk(s.cur==='ludoteca'&&!s.dot,'già visto: l\'app si apre su Giochi');
   await p.evaluate(()=>{window._EVS.push({id:'e4',titolo:'Evento nuovo',inizio:EVD(4),annullato:false})});
   await p.evaluate(()=>go('ludoteca'));await start(p);s=await state(p);
-  chk(s.cur==='stasera'&&/Evento nuovo|Evento e3/.test(s.box)&&s.dot,'evento nuovo dopo quello visto: Stasera e pallino di nuovo');
+  chk(s.cur==='eventi'&&s.nuovo==='e4'&&s.dot,'evento nuovo dopo quello visto: Eventi, evidenziato il nuovo, pallino di nuovo ('+s.nuovo+')');
   await p.evaluate(()=>STASERA.seen(window._EVS[1]));await p.evaluate(()=>go('ludoteca'));await start(p);s=await state(p);
   chk(s.cur==='ludoteca'&&!s.dot,'visti tutti e due: Giochi, nessun pallino');
   // aprendo davvero la pagina dell'evento dal riquadro (vista dettaglio)
   p=await ctx();await seed(p,{ev:[['e2',2]]});
   await p.evaluate(()=>{EV.mine=async()=>[];EV.info=async()=>({});EV.presenze=async()=>({eventi:0,tornei:0})});
-  await start(p);await p.click('#stx a.stev');await W(1500);
+  await start(p);await p.click('#view .evc.evnuovo');await W(1800);
   const sd=await p.evaluate(()=>({h:location.hash,seen:JSON.parse(localStorage.getItem('pg-ev-seen')||'[]').map(x=>x[0])}));
-  chk(/^#eventi\/e2/.test(sd.h)&&sd.seen.includes('e2'),'aprendo l\'evento dal riquadro viene segnato come visto ('+JSON.stringify(sd)+')');
+  chk(/^#eventi\/e2/.test(sd.h)&&sd.seen.includes('e2'),'aprendo l\'evento dall\'elenco viene segnato come visto ('+JSON.stringify(sd)+')');
   s=await state(p);chk(!s.dot,'… e il pallino è sparito');
 
   // 5) memoria locale: potatura e tetto; contenuto rovinato non rompe nulla
@@ -100,7 +103,7 @@ const state=p=>p.evaluate(()=>{const b=document.querySelector('#tabs button[data
   const ls2=await p.evaluate(()=>JSON.parse(localStorage.getItem('pg-ev-seen')));
   chk(ls2.length<=60&&ls2.some(x=>x[0]==='en')&&!ls2.some(x=>/^past/.test(x[0])),'lista limitata a 60 e senza eventi passati ('+ls2.length+')');
   await p.evaluate(()=>{localStorage.setItem('pg-ev-seen','{rotto');});await p.evaluate(()=>go('ludoteca'));await start(p);s=await state(p);
-  chk(s.cur==='stasera','memoria locale rovinata: nessun errore, evento di nuovo non visto');
+  chk(s.cur==='eventi','memoria locale rovinata: nessun errore, evento di nuovo non visto (Eventi)');
   await p.evaluate(()=>{localStorage.setItem('pg-ev-seen',JSON.stringify([[1,2],null,{a:1},'x',['ok',Date.now()+1e9]]))});await p.evaluate(()=>STASERA.dot(true));await W(300);
   chk(true,'voci strane ignorate');
 
@@ -110,7 +113,7 @@ const state=p=>p.evaluate(()=>{const b=document.querySelector('#tabs button[data
 
   // 7) testo sicuro: il titolo non diventa HTML
   p=await ctx();await seed(p,{ev:[['ex',2,{titolo:'<img src=x onerror=alert(1)>Serata'}]]});await start(p);s=await state(p);
-  chk(s.imgs===0&&/<img src=x/.test(s.box),'titolo mostrato come testo, nessun HTML');
+  chk(s.nuovoImgs===0&&/<img src=x/.test(s.nuovoTxt),'titolo mostrato come testo, nessun HTML');
 
   // 8) all'avvio: solo con indirizzo vuoto o #ludoteca; i link specifici restano dove sono
   const app=fs.readFileSync('app.js','utf8'),ev=fs.readFileSync('eventi.js','utf8'),st=fs.readFileSync('stasera.js','utf8');

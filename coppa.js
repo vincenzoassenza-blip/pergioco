@@ -39,7 +39,7 @@ let _cpMs=[];const cpNome=id=>{const m=_cpMs.find(m=>m.id===id);return m?mLink(m
 async function cpBind(){V.querySelectorAll('[data-cp]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('button'))return;window._cpId=e.dataset.cp;go('coppa')});
  const n=$('#cpnew');if(n)n.onclick=async()=>{try{const id=await CP.rpc('coppa_crea',{p_turni:3,p_pool:[],p_formato:'1v1'});await CP.load();window._cpId=id;go('coppa')}catch(e){toast(cpMsg(e))}}}
 const _evv=views.eventi;views.eventi=async(...a)=>{await _evv(...a);if(window._cur!=='eventi'||!MOD.on('coppa'))return;_cpMs=await DB.members();const h=await cpCard();if(!h||window._cur!=='eventi'||$('.cpc'))return;
- const at=V.querySelector('.hrow')||V.querySelector('h2');at.insertAdjacentHTML('afterend',h);cpBind()};
+ const nv=V.querySelector('.evc.evnuovo'),arS=V.querySelector('[data-ar]')?V.querySelector('[data-ar]').closest('.seg'):null;if(arS&&nv)arS.insertAdjacentHTML('afterend',h);else if(nv)nv.insertAdjacentHTML('afterend',h);else{const at=V.querySelector('.hrow')||V.querySelector('h2');at.insertAdjacentHTML('afterend',h)}cpBind()}; // v41.26.6: l'evento nuovo resta per primo
 views.coppa=async function(){clearInterval(window._cpT);if(!MOD.on('coppa')){go('eventi');return}const id=window._cpId||(CP.d&&CP.d.coppe[0]||{}).id;if(!id){go('eventi');return}
  V.innerHTML=('<h2>'+PGICO.i('🏆')+' ')+esc(MOD.nome('coppa'))+'</h2><p class="muted">Caricamento…</p>';
  let v,gs;try{[v,gs,_cpMs]=await Promise.all([CP.rpc('coppa_vista',{p:id}),DB.games(),DB.members()])}catch(e){V.innerHTML=`<h2>${PGICO.i('🏆')} ${esc(MOD.nome('coppa'))}</h2><p class="warn">${esc(cpMsg(e))}</p>`;return}

@@ -21,7 +21,7 @@ const seenGet=()=>{try{const a=JSON.parse(localStorage.getItem(SK)||'[]');return
 function seen(e){if(!e||e.id==null)return;const id=String(e.id).slice(0,80),t=Date.parse(e.inizio)||0;
  const a=seenGet().filter(x=>x[0]!==id&&(+x[1]||0)>Date.now()-3*864e5);if(t>Date.now()-3*864e5)a.push([id,t]);
  try{localStorage.setItem(SK,JSON.stringify(a.slice(-MAXV)))}catch(x){}
- paint(false)}
+ paint(false);segBadge()}
 let _evc=null;
 async function evs(fresh){if(!online()||typeof EV==='undefined')return[];if(!fresh&&_evc&&Date.now()-_evc.t<15e3)return _evc.l;
  try{const l=await EV.list();_evc={t:Date.now(),l:Array.isArray(l)?l:[]};return _evc.l}catch(e){return[]}}
@@ -34,17 +34,25 @@ function dot(on){const b=document.querySelector('#tabs button[data-v="serata"]')
  if(on){if(!d){d=document.createElement('i');d.className='navdot';d.setAttribute('aria-hidden','true');b.append(d)}b.setAttribute('aria-label',T.agN)}
  else{if(d)d.remove();b.setAttribute('aria-label',T.agO)}}
 async function paint(fresh){try{const l=await evs(fresh);dot(futuri(l,oggiD()).some(x=>!x.v))}catch(e){}}
-async function info(){const oggi=oggiD();let ts=[],ev=null,prox=null,nuovo=false;
+async function info(){const oggi=oggiD();let ts=[],ev=null,prox=null,nuovo=false,apriEv=false;
  try{ts=(await DB.allTables()).filter(t=>t&&t.date===oggi&&t.status==='open')}catch(e){}
- try{const f=futuri(await evs(true),oggi);ev=(f.find(x=>x.d===0)||{}).e||null;const p=f.filter(x=>x.d>=1&&x.d<=GIORNI);prox=p.length?p[0].e:null;nuovo=p.some(x=>!x.v);dot(f.some(x=>!x.v))}catch(e){}
- return{oggi,ts,ev,prox,nuovo,has:ts.length>0||!!ev||nuovo}}
+ try{const f=futuri(await evs(true),oggi);ev=(f.find(x=>x.d===0)||{}).e||null;const p=f.filter(x=>x.d>=1&&x.d<=GIORNI);prox=p.length?p[0].e:null;nuovo=p.some(x=>!x.v);dot(f.some(x=>!x.v));apriEv=nuoviEntro(f).length>0}catch(e){}
+ return{oggi,ts,ev,prox,nuovo,apriEv,has:ts.length>0||!!ev||nuovo}}
 async function lista(){if(!online())return null;try{const{data,error}=await DB.remote.client.rpc('serata_ci_sono_lista');if(error)throw error;return data&&Array.isArray(data.ids)?data.ids.filter(x=>typeof x==='string'):[]}catch(e){return null}}
 async function setCi(on){const{data,error}=await DB.remote.client.rpc('serata_ci_sono',{p_on:!!on});if(error)throw error;return data}
 // all'avvio senza indirizzo: «Stasera» se oggi c'è qualcosa, altrimenti Giochi come sempre
 // Avvio/refresh su hash vuoto o #ludoteca (la «home»): Stasera se oggi c'è un tavolo aperto o un evento, altrimenti Giochi.
 // Un indirizzo specifico (#record, #profilo, #serata/data, …) resta dov'è. #stasera apre sempre questa schermata, anche vuota.
 // v41.24 (B): se nel frattempo il socio ha già cambiato scheda, non lo si riporta su Stasera (glitch di navigazione)
-async function start(){const k0=window._rtk;let v='ludoteca';try{const i=await Promise.race([info(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(i&&i.has)v='stasera'}catch(e){}if(window._rtk!==k0)return;go(v)}
+// v41.26.6 — numero arancione sulla linguetta «Eventi» (Tavoli | Eventi) finché c'è un evento nuovo (oggi o entro 7 giorni)
+async function segBadge(){let n=0;try{n=nuoviEntro(futuri(await evs(false),oggiD())).length}catch(e){n=0}
+ document.querySelectorAll('.evseg [data-sv="eventi"]').forEach(b=>{let s=b.querySelector('.evcnt');
+  if(n>0){if(!s){s=document.createElement('span');s.className='evcnt';s.setAttribute('aria-hidden','true');b.append(s)}s.textContent=String(n);b.setAttribute('aria-label','Eventi, '+n+(n===1?' nuovo evento':' nuovi eventi'))}
+  else{if(s)s.remove();b.removeAttribute('aria-label')}})}
+// v41.26.6 — evento nuovo (oggi o entro 7 giorni, non annullato, non ancora visto): la pagina Agenda si apre sulla scheda «Eventi»
+function nuoviEntro(f){return f.filter(x=>!x.v&&x.d<=GIORNI)}
+async function apriEventi(){try{const f=futuri(await evs(false),oggiD());return nuoviEntro(f).length>0}catch(e){return false}}
+async function start(){const k0=window._rtk;let v='ludoteca';try{const i=await Promise.race([info(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(i&&i.apriEv)v='eventi';else if(i&&i.has)v='stasera'}catch(e){}if(window._rtk!==k0)return;go(v)}
 function sheet(list,gs,onPick){const o=el('div','agov stov');const s=el('div','agsheet');s.setAttribute('role','dialog');s.setAttribute('aria-modal','true');s.setAttribute('aria-label',T.scegli);
  const hd=el('div','aghd');hd.append(el('h3',null,T.scegli));const x=el('button','s',T.chiudi);x.type='button';x.onclick=()=>o.remove();hd.append(x);s.append(hd);
  list.forEach(t=>{const r=el('div','rec stsrow');const lab=(typeof TT!=='undefined'&&TT.label)?TT.label(t,gs):{name:(gs.find(g=>g.id===t.gameId)||{}).name||'Gioco'};const lib=Math.max(0,(+t.seats||0)-(t.players||[]).length);
@@ -59,7 +67,6 @@ async function hero(i){if(document.getElementById('stx'))return;const gs=await D
  const box=el('section','card stx');box.id='stx';box.setAttribute('aria-labelledby','stxt');
  const h=el('h2','stxt');h.id='stxt';if(typeof PGICO!=='undefined')h.append(PGICO.el('i-luna','ico-stasera'));h.append(document.createTextNode(T.tit));box.append(h);
  box.append(el('p','muted stsub',i.ts.length?(i.ts.length+' '+(i.ts.length===1?T.tav1:T.tavN)+' · '+(lib?lib+' '+(lib===1?T.lib1:T.libN):T.pieni)):T.nessuno));
- {const ee=i.ev||i.prox;if(ee){const e=el('a','stev');e.href='#eventi/'+encodeURIComponent(ee.id);e.dataset.evid=String(ee.id);e.append(el('span','stevl',i.ev?T.ev:T.pro));e.append(el('b',null,String(ee.titolo||'Evento').slice(0,120)));const o=i.ev?ora(ee):quando(ee);if(o)e.append(el('span','muted',' · '+o));box.append(e)}}
  const acts=el('div','stacts');
  const sit=el('button','p stbig');sit.type='button';sit.id='stsit';if(seduto&&typeof PGICO!=='undefined')sit.append(PGICO.el('i-check','ico-ok'));sit.append(document.createTextNode(seduto?T.sitGia:T.sit));sit.disabled=blocked||!meM||seduto||!liberi.length;
  const join=async t=>{try{await DB.seat(t.id,'join',meM.id);toast(T.ok)}catch(e){toast(PGICO.m('⚠️ ')+(e&&e.message||T.err))}go('stasera')};
@@ -76,5 +83,5 @@ async function hero(i){if(document.getElementById('stx'))return;const gs=await D
   cb.onclick=async()=>{cb.disabled=true;try{await setCi(cb.getAttribute('aria-pressed')!=='true');paint(await lista())}catch(e){toast(PGICO.m('⚠️ ')+(e&&e.message||'Riprova'))}cb.disabled=false}}
  V.insertBefore(box,V.firstChild)}
 views.stasera=async function(){const i=await info();window._ser={date:i.oggi};window._eve=i.oggi;await views.serata();if(window._cur!=='stasera')return;await hero(i)};
-window.STASERA={T,info,start,hero,lista,seen,dot:paint,futuri,quando,GIORNI};
+window.STASERA={T,info,start,hero,lista,seen,dot:paint,futuri,quando,GIORNI,apriEventi,segBadge};
 })();
