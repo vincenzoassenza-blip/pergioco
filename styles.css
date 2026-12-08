@@ -1182,3 +1182,5 @@ button .ico,.toast .ico,.mdl .ico,summary .ico,label .ico,h1 .ico,h3 .ico,h4 .ic
 
 /* v41.26.4 — pallino «nuovo evento» sull'icona Agenda (si toglie quando il socio apre la pagina dell'evento) */
 nav button .navdot{position:absolute;top:6px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:#d93025;border:2px solid #fff;pointer-events:none;box-sizing:content-box}
+/* v41.26.5 — ospiti alla prenotazione di un evento */
+.evgw{width:100%;display:flex;flex-direction:column;gap:8px;margin-bottom:6px}.evgl{display:flex;flex-direction:column;gap:8px}.evgr{display:flex;gap:8px;align-items:center}.evgr input{flex:1;min-width:0;margin:0}.evgr button{flex:none;min-height:44px}.evgw .evgadd{align-self:flex-start}.evgtot{margin:0;font-size:13px}

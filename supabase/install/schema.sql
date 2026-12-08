@@ -170,7 +170,9 @@ create table if not exists public.eventi (
   torneo boolean default false not null,
   annullato boolean default false not null,
   created_by uuid default auth.uid(),
-  created_at timestamp with time zone default now()
+  created_at timestamp with time zone default now(),
+  quota_ospiti numeric,
+  max_ospiti integer default 0 not null
 );
 create table if not exists public.evento_audit (
   id bigint default nextval('evento_audit_id_seq'::regclass) not null,
@@ -195,7 +197,8 @@ create table if not exists public.evento_pren (
   created_at timestamp with time zone default clock_timestamp() not null,
   updated_at timestamp with time zone default now(),
   caparra_mod_da text,
-  caparra_mod_at timestamp with time zone
+  caparra_mod_at timestamp with time zone,
+  ospiti_nomi text[] default '{}'::text[] not null
 );
 create table if not exists public.game_meta (
   game_id text not null,
@@ -1883,13 +1886,21 @@ CREATE OR REPLACE FUNCTION public.ev_log(a text, e uuid, p uuid, d jsonb)
  SET search_path TO 'public'
 AS $function$
  insert into public.evento_audit(chi,azione,evento_id,pren_id,dettagli) values(coalesce(auth.jwt()->>'email','sistema'),a,e,p,d) $function$;
+CREATE OR REPLACE FUNCTION public.ev_nomi_ok(a text[])
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select a is not null and coalesce(array_ndims(a),1) = 1 and cardinality(a) <= 10
+     and not exists (select 1 from unnest(a) n where n is null or btrim(n) = '' or not public.txt_ok(n, 80)) $function$;
 CREATE OR REPLACE FUNCTION public.ev_occupati(e uuid)
  RETURNS integer
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
- select coalesce(sum(1+(ospite is not null)::int),0)::int from public.evento_pren where evento_id=e and stato in ('confermata','in_attesa_conferma') $function$;
+  select coalesce(sum(1 + cardinality(ospiti_nomi)), 0)::int from public.evento_pren where evento_id = e and stato in ('confermata','in_attesa_conferma') $function$;
 CREATE OR REPLACE FUNCTION public.ev_pren_trg()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1908,12 +1919,12 @@ AS $function$
 declare ev public.eventi; r record;
 begin
   perform public.require_privacy_ok();
- select * into ev from public.eventi where id=e for update; if ev.annullato then return; end if;
- for r in select * from public.evento_pren where evento_id=e and stato='attesa' order by created_at loop
-  exit when public.ev_occupati(e)+1+(r.ospite is not null)::int>ev.posti;
-  update public.evento_pren set stato=case when coalesce(ev.quota,0)>0 or coalesce(ev.caparra,0)>0 then 'in_attesa_conferma' else 'confermata' end, updated_at=now() where id=r.id;
-  perform public.ev_log('promossa_da_attesa',e,r.id,null);
- end loop; end $function$;
+  select * into ev from public.eventi where id = e for update; if ev.annullato then return; end if;
+  for r in select * from public.evento_pren where evento_id = e and stato = 'attesa' order by created_at loop
+    exit when public.ev_occupati(e) + 1 + cardinality(r.ospiti_nomi) > ev.posti;
+    update public.evento_pren set stato = case when coalesce(ev.quota,0) > 0 or coalesce(ev.caparra,0) > 0 or coalesce(ev.quota_ospiti,0) > 0 then 'in_attesa_conferma' else 'confermata' end, updated_at = now() where id = r.id;
+    perform public.ev_log('promossa_da_attesa', e, r.id, null);
+  end loop; end $function$;
 CREATE OR REPLACE FUNCTION public.evening_from_date()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1934,6 +1945,22 @@ begin
   raise exception 'La data dell''evento non può essere nel passato' using errcode='22023'; end if;
  if tg_op='INSERT' then new.created_by:=auth.uid(); end if;
  return new; end $function$;
+CREATE OR REPLACE FUNCTION public.eventi_ospiti_sync()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.max_ospiti = 0 and new.ospiti then new.max_ospiti := 1; end if;
+  elsif new.max_ospiti is distinct from old.max_ospiti then
+    null;                                                         -- il valore nuovo comanda
+  elsif new.ospiti is distinct from old.ospiti then
+    new.max_ospiti := case when new.ospiti then greatest(old.max_ospiti, 1) else 0 end;
+  end if;
+  new.ospiti := new.max_ospiti > 0;
+  if new.max_ospiti = 0 then new.quota_ospiti := null; end if;
+  return new; end $function$;
 CREATE OR REPLACE FUNCTION public.evento_annulla(p_evento uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -1954,32 +1981,56 @@ CREATE OR REPLACE FUNCTION public.evento_info(p_evento uuid)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
- select case when exists(select 1 from public.eventi where id=p_evento and (public.is_staff() or inizio>now()-interval '12 hours')) then jsonb_build_object(
-  'occupati',public.ev_occupati(p_evento),
-  'attesa',(select count(*) from public.evento_pren where evento_id=p_evento and stato='attesa'),
-  'presenti',(select count(*)+count(ospite) from public.evento_pren where evento_id=p_evento and presente),
-  'nomi',coalesce((select jsonb_agg(jsonb_build_object('member_id',p.member_id,'ospite',p.ospite is not null) order by p.created_at) from public.evento_pren p where p.evento_id=p_evento and p.stato in ('confermata','in_attesa_conferma')),'[]'::jsonb)) end $function$;
-CREATE OR REPLACE FUNCTION public.evento_prenota(p_evento uuid, p_ospite text DEFAULT NULL::text)
+  select case when exists(select 1 from public.eventi where id = p_evento and (public.is_staff() or inizio > now() - interval '12 hours')) then jsonb_build_object(
+    'occupati', public.ev_occupati(p_evento),
+    'attesa', (select count(*) from public.evento_pren where evento_id = p_evento and stato = 'attesa'),
+    'presenti', (select count(*) + coalesce(sum(cardinality(ospiti_nomi)), 0) from public.evento_pren where evento_id = p_evento and presente),
+    'nomi', coalesce((select jsonb_agg(jsonb_build_object('member_id', p.member_id, 'ospite', cardinality(p.ospiti_nomi) > 0, 'n_ospiti', cardinality(p.ospiti_nomi)) order by p.created_at)
+                      from public.evento_pren p where p.evento_id = p_evento and p.stato in ('confermata','in_attesa_conferma')), '[]'::jsonb)) end $function$;
+CREATE OR REPLACE FUNCTION public.evento_pren_ospiti_sync()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if cardinality(new.ospiti_nomi) = 0 and new.ospite is not null and btrim(new.ospite) <> '' then new.ospiti_nomi := array[btrim(new.ospite)]; end if;
+  new.ospite := new.ospiti_nomi[1];
+  return new; end $function$;
+CREATE OR REPLACE FUNCTION public.evento_prenota(p_evento uuid, p_ospite text)
+ RETURNS text
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select public.evento_prenota(p_evento, case when nullif(btrim(p_ospite), '') is null then '{}'::text[] else array[p_ospite] end) $function$;
+CREATE OR REPLACE FUNCTION public.evento_prenota(p_evento uuid, p_ospiti text[] DEFAULT '{}'::text[])
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-declare ev public.eventi; m text; st text; pid uuid; g text:=nullif(trim(p_ospite),'');
+declare ev public.eventi; m text; st text; pid uuid; g text[]; n int;
 begin
   perform public.require_privacy_ok();
- if auth.uid() is null then raise exception 'Accesso richiesto' using errcode='42501'; end if;
- select * into ev from public.eventi where id=p_evento for update;
- if not found or ev.annullato then raise exception 'Evento non disponibile' using errcode='22023'; end if;
- if now()>ev.chiusura then raise exception 'Prenotazioni chiuse' using errcode='22023'; end if;
- select id into m from public.members where user_id=auth.uid() limit 1;
- if ev.solo_soci and (m is null or not public.socio_in_regola(m)) then raise exception 'Evento riservato ai soci in regola con la quota' using errcode='42501'; end if;
- if g is not null and not ev.ospiti then raise exception 'Ospiti non ammessi' using errcode='22023'; end if;
- if exists(select 1 from public.evento_pren where evento_id=p_evento and user_id=auth.uid() and stato in ('confermata','in_attesa_conferma','attesa')) then raise exception 'Sei già prenotato' using errcode='23505'; end if;
- if exists(select 1 from public.evento_pren where evento_id=p_evento and stato='attesa') or public.ev_occupati(p_evento)+1+(g is not null)::int>ev.posti then st:='attesa';
- elsif coalesce(ev.quota,0)>0 or coalesce(ev.caparra,0)>0 then st:='in_attesa_conferma'; else st:='confermata'; end if;
- insert into public.evento_pren(evento_id,user_id,member_id,ospite,stato) values(p_evento,auth.uid(),m,g,st) returning id into pid;
- return st; end $function$;
+  if auth.uid() is null then raise exception 'Accesso richiesto' using errcode='42501'; end if;
+  if p_ospiti is not null and cardinality(p_ospiti) > 10 then raise exception 'Troppi ospiti' using errcode='22023'; end if;
+  g := coalesce(array(select btrim(regexp_replace(t, '\s+', ' ', 'g')) from unnest(coalesce(p_ospiti, '{}'::text[])) with ordinality u(t, i) order by i), '{}'::text[]);
+  if exists (select 1 from unnest(g) t where t is null or t = '') then raise exception 'Scrivi il nome di ogni ospite' using errcode='22023'; end if;
+  if not public.ev_nomi_ok(g) then raise exception 'Nome ospite non valido (massimo 80 caratteri)' using errcode='22023'; end if;
+  n := cardinality(g);
+  select * into ev from public.eventi where id = p_evento for update;
+  if not found or ev.annullato then raise exception 'Evento non disponibile' using errcode='22023'; end if;
+  if now() > ev.chiusura then raise exception 'Prenotazioni chiuse' using errcode='22023'; end if;
+  select id into m from public.members where user_id = auth.uid() limit 1;
+  if ev.solo_soci and (m is null or not public.socio_in_regola(m)) then raise exception 'Evento riservato ai soci in regola con la quota' using errcode='42501'; end if;
+  if n > 0 and ev.max_ospiti = 0 then raise exception 'Ospiti non ammessi' using errcode='22023'; end if;
+  if n > ev.max_ospiti then raise exception 'Puoi portare al massimo % ospiti', ev.max_ospiti using errcode='22023'; end if;
+  if 1 + n > ev.posti then raise exception 'Posti insufficienti: l''evento ha % posti', ev.posti using errcode='22023'; end if;
+  if exists (select 1 from public.evento_pren where evento_id = p_evento and user_id = auth.uid() and stato in ('confermata','in_attesa_conferma','attesa')) then raise exception 'Sei già prenotato' using errcode='23505'; end if;
+  if exists (select 1 from public.evento_pren where evento_id = p_evento and stato = 'attesa') or public.ev_occupati(p_evento) + 1 + n > ev.posti then st := 'attesa';
+  elsif coalesce(ev.quota,0) > 0 or coalesce(ev.caparra,0) > 0 or (n > 0 and coalesce(ev.quota_ospiti,0) > 0) then st := 'in_attesa_conferma'; else st := 'confermata'; end if;
+  insert into public.evento_pren(evento_id, user_id, member_id, ospite, ospiti_nomi, stato) values (p_evento, auth.uid(), m, g[1], g, st) returning id into pid;
+  return st; end $function$;
 CREATE OR REPLACE FUNCTION public.evento_presenze(p_member text)
  RETURNS jsonb
  LANGUAGE sql
@@ -4776,6 +4827,9 @@ end if; end $i$;
 do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_luogo_len_chk' and conrelid='public.eventi'::regclass) then
   alter table public.eventi add constraint eventi_luogo_len_chk CHECK (txt_ok(luogo, 150));
 end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_max_ospiti_chk' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_max_ospiti_chk CHECK (((max_ospiti >= 0) AND (max_ospiti <= 10)));
+end if; end $i$;
 do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_pkey' and conrelid='public.eventi'::regclass) then
   alter table public.eventi add constraint eventi_pkey PRIMARY KEY (id);
 end if; end $i$;
@@ -4784,6 +4838,9 @@ do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_po
 end if; end $i$;
 do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_quota_check' and conrelid='public.eventi'::regclass) then
   alter table public.eventi add constraint eventi_quota_check CHECK (((quota IS NULL) OR (quota >= (0)::numeric)));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_quota_ospiti_chk' and conrelid='public.eventi'::regclass) then
+  alter table public.eventi add constraint eventi_quota_ospiti_chk CHECK (((quota_ospiti IS NULL) OR ((quota_ospiti >= (0)::numeric) AND (quota_ospiti <= (10000)::numeric) AND (quota_ospiti = round(quota_ospiti, 2)))));
 end if; end $i$;
 do $i$ begin if not exists (select 1 from pg_constraint where conname='eventi_titolo_check' and conrelid='public.eventi'::regclass) then
   alter table public.eventi add constraint eventi_titolo_check CHECK (((length(titolo) >= 1) AND (length(titolo) <= 120)));
@@ -4811,6 +4868,9 @@ do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pr
 end if; end $i$;
 do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_ospite_len_chk' and conrelid='public.evento_pren'::regclass) then
   alter table public.evento_pren add constraint evento_pren_ospite_len_chk CHECK (txt_ok(ospite, 80));
+end if; end $i$;
+do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_ospiti_nomi_chk' and conrelid='public.evento_pren'::regclass) then
+  alter table public.evento_pren add constraint evento_pren_ospiti_nomi_chk CHECK (ev_nomi_ok(ospiti_nomi));
 end if; end $i$;
 do $i$ begin if not exists (select 1 from pg_constraint where conname='evento_pren_pkey' and conrelid='public.evento_pren'::regclass) then
   alter table public.evento_pren add constraint evento_pren_pkey PRIMARY KEY (id);
@@ -5595,8 +5655,12 @@ drop trigger if exists cp_tavolo_chk on public.coppa_tavoli;
 CREATE TRIGGER cp_tavolo_chk BEFORE INSERT OR UPDATE OF membri, game_id ON public.coppa_tavoli FOR EACH ROW EXECUTE FUNCTION public.cp_tavolo_chk();
 drop trigger if exists eventi_guard on public.eventi;
 CREATE TRIGGER eventi_guard BEFORE INSERT OR UPDATE ON public.eventi FOR EACH ROW EXECUTE FUNCTION public.eventi_guard();
+drop trigger if exists eventi_ospiti_sync on public.eventi;
+CREATE TRIGGER eventi_ospiti_sync BEFORE INSERT OR UPDATE ON public.eventi FOR EACH ROW EXECUTE FUNCTION public.eventi_ospiti_sync();
 drop trigger if exists ev_pren_trg on public.evento_pren;
 CREATE TRIGGER ev_pren_trg AFTER UPDATE OF stato ON public.evento_pren FOR EACH ROW EXECUTE FUNCTION public.ev_pren_trg();
+drop trigger if exists evento_pren_ospiti_sync on public.evento_pren;
+CREATE TRIGGER evento_pren_ospiti_sync BEFORE INSERT ON public.evento_pren FOR EACH ROW EXECUTE FUNCTION public.evento_pren_ospiti_sync();
 drop trigger if exists game_meta_check on public.game_meta;
 CREATE TRIGGER game_meta_check BEFORE INSERT OR UPDATE ON public.game_meta FOR EACH ROW EXECUTE FUNCTION public.game_meta_check();
 drop trigger if exists game_meta_on_game on public.games;
@@ -6803,6 +6867,8 @@ revoke all on function public.des_vota(p uuid, p_on boolean) from public, anon, 
 grant execute on function public.des_vota(p uuid, p_on boolean) to authenticated, service_role;
 revoke all on function public.ev_log(a text, e uuid, p uuid, d jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.ev_log(a text, e uuid, p uuid, d jsonb) to service_role;
+revoke all on function public.ev_nomi_ok(a text[]) from public, anon, authenticated, service_role;
+grant execute on function public.ev_nomi_ok(a text[]) to authenticated, service_role;
 revoke all on function public.ev_occupati(e uuid) from public, anon, authenticated, service_role;
 grant execute on function public.ev_occupati(e uuid) to authenticated, service_role;
 revoke all on function public.ev_pren_trg() from public, anon, authenticated, service_role;
@@ -6813,12 +6879,18 @@ revoke all on function public.evening_from_date() from public, anon, authenticat
 grant execute on function public.evening_from_date() to service_role;
 revoke all on function public.eventi_guard() from public, anon, authenticated, service_role;
 grant execute on function public.eventi_guard() to authenticated, service_role;
+revoke all on function public.eventi_ospiti_sync() from public, anon, authenticated, service_role;
+grant execute on function public.eventi_ospiti_sync() to anon, authenticated, public, service_role;
 revoke all on function public.evento_annulla(p_evento uuid) from public, anon, authenticated, service_role;
 grant execute on function public.evento_annulla(p_evento uuid) to authenticated, service_role;
 revoke all on function public.evento_info(p_evento uuid) from public, anon, authenticated, service_role;
 grant execute on function public.evento_info(p_evento uuid) to authenticated, service_role;
+revoke all on function public.evento_pren_ospiti_sync() from public, anon, authenticated, service_role;
+grant execute on function public.evento_pren_ospiti_sync() to anon, authenticated, public, service_role;
 revoke all on function public.evento_prenota(p_evento uuid, p_ospite text) from public, anon, authenticated, service_role;
 grant execute on function public.evento_prenota(p_evento uuid, p_ospite text) to authenticated, service_role;
+revoke all on function public.evento_prenota(p_evento uuid, p_ospiti text[]) from public, anon, authenticated, service_role;
+grant execute on function public.evento_prenota(p_evento uuid, p_ospiti text[]) to authenticated, service_role;
 revoke all on function public.evento_presenze(p_member text) from public, anon, authenticated, service_role;
 grant execute on function public.evento_presenze(p_member text) to authenticated, service_role;
 revoke all on function public.evento_staff(p_pren uuid, p_azione text, p_importo numeric, p_presente boolean) from public, anon, authenticated, service_role;
