@@ -10,6 +10,8 @@ const EV={
  async staff(pren,azione,importo,presente){const {error}=await EV.c().rpc('evento_staff',{p_pren:pren,p_azione:azione,p_importo:importo??null,p_presente:presente??null});if(error)throw error},
  async prenotati(id){const {data,error}=await EV.c().from('evento_pren').select('*').eq('evento_id',id).order('created_at');if(error)throw error;return data||[]},
  async save(e){const q=e.id?EV.c().from('eventi').update(e).eq('id',e.id):EV.c().from('eventi').insert(e);const {error}=await q;if(error)throw error},
+ async chiudi(id){const {data,error}=await EV.c().rpc('evento_chiudi',{p_evento:id});if(error)throw error;return data}, // v41.27.2
+ async riapri(id){const {error}=await EV.c().rpc('evento_riapri',{p_evento:id});if(error)throw error},
  async presenze(mid){const {data}=await EV.c().rpc('evento_presenze',{p_member:mid});return data||{eventi:0,tornei:0}}};
 const TZ='Europe/Rome';
 const evData=iso=>isNaN(new Date(iso))?'—':new Date(iso).toLocaleString('it-IT',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -31,6 +33,7 @@ const hasQuota=e=>(+e.quota||0)>0||(+e.caparra||0)>0||(hasQO(e)&&+e.quota_ospiti
 const ST={confermata:['ok',PGICO.m('✅ Confermata')],in_attesa_conferma:['pend',PGICO.m('⏳ In attesa di conferma caparra')],attesa:['wait',PGICO.m('🕒 Lista d\'attesa')],annullata:['off','Annullata'],rifiutata:['off','Annullata dallo staff']};
 const stBadge=s=>ST[s]?`<span class="evb ${ST[s][0]}">${ST[s][1]}</span>`:'';
 const ATTIVE=['confermata','in_attesa_conferma','attesa'];
+const concluso=e=>!!(e&&e.concluso_il); // v41.27.2: chiuso dallo staff → tra i passati, niente prenotazioni né modifiche
 const evMsg=e=>{const a=errCtx().area;const r=errSpiega(e,a==='PREN'||a==='EVENTO'?a:'EVENTO');return `${PGICO.m('⚠️')} ${r.msg} [${r.code}]`};
 const ico=(id,cls)=>typeof PGICO!=='undefined'?PGICO.html(id,cls):'';
 const segHtml=a=>`<div class="seg evseg"><button data-sv="serata" class="${a==='serata'?'on':''}">${ico('i-sedia','ico-sedia')} Tavoli</button><button data-sv="eventi" class="${a==='eventi'?'on':''}">${ico('i-festa','ico-festa')} Eventi</button></div>`;
@@ -41,8 +44,8 @@ function ics(e){const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace
  const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//'+CFG.nome.replace(/[^\w .-]/g,'')+'//IT','BEGIN:VEVENT','UID:'+e.id+'@'+CFG.slug,'DTSTAMP:'+z(Date.now()),'DTSTART:'+z(e.inizio),'DTEND:'+z(new Date(e.inizio).getTime()+3*36e5),'SUMMARY:'+x(e.titolo),e.luogo?'LOCATION:'+x(e.luogo):'',e.descrizione?'DESCRIPTION:'+x(e.descrizione):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download=(e.titolo||'evento').replace(/[^\w-]+/g,'_')+'.ics';document.body.append(a);a.click();a.remove()}
 const evCosto=e=>hasQuota(e)?PGICO.m('💶 ')+(splitQ(e)?['Soci '+((+e.quota||0)>0?euro(e.quota):'gratis'),'Non soci '+(+e.quota_ospiti>0?euro(e.quota_ospiti):'gratis')]:[e.quota?euro(e.quota):'']).concat([e.caparra?'caparra '+euro(e.caparra):'']).filter(Boolean).join(' · '):'Gratuito';
-const card=(e,p,i,nuovoId)=>{const fut=new Date(e.inizio)>new Date(),chiuso=new Date(e.chiusura)<new Date(),lib=i?Math.max(0,e.posti-i.occupati):null;const u=safeUrl(e.immagine);
- const st=e.annullato?'<span class="agst">Annullato</span>':!fut?`<span class="agst">${PGICO.i('✔')} ${i?i.presenti:0} presenti</span>`:chiuso?'<span class="agst">Prenotazioni chiuse</span>':lib===null?'':lib>0?`<span class="agst free">${lib} ${lib===1?'posto libero':'posti liberi'}</span>`:`<span class="agst">Pieno${i&&i.attesa?' · '+i.attesa+' in attesa':''}</span>`;
+const card=(e,p,i,nuovoId)=>{const fut=new Date(e.inizio)>new Date()&&!concluso(e),chiuso=new Date(e.chiusura)<new Date(),lib=i?Math.max(0,e.posti-i.occupati):null;const u=safeUrl(e.immagine);
+ const st=e.annullato?'<span class="agst">Annullato</span>':concluso(e)?`<span class="agst">${PGICO.i('🏁')} Concluso · ${i?i.presenti:0} presenti</span>`:!fut?`<span class="agst">${PGICO.i('✔')} ${i?i.presenti:0} presenti</span>`:chiuso?'<span class="agst">Prenotazioni chiuse</span>':lib===null?'':lib>0?`<span class="agst free">${lib} ${lib===1?'posto libero':'posti liberi'}</span>`:`<span class="agst">Pieno${i&&i.attesa?' · '+i.attesa+' in attesa':''}</span>`;
  const nuovo=!!nuovoId&&String(e.id)===nuovoId; // v41.26.6
  return`<div class="card evc agt${e.annullato?' evx':''}${nuovo?' evnuovo':''}" data-ev="${esc(e.id)}" role="button" tabindex="0"><div class="agrow"><div class="gcov">${u?`<img src="${esc(u)}" alt="" loading="lazy" width="48" height="48" referrerpolicy="no-referrer">`:(e.torneo?(PGICO.i('🏆')):(PGICO.i('🎉')))}</div><div class="agtx">
  <div class="agl1"><b>${esc(e.titolo)}</b><span class="agl1r">${nuovo?'<span class="evnuovolab">Nuovo</span>':''}${st}</span></div>
@@ -55,7 +58,7 @@ async function eventi(){navSerata();
  const staff=adminMode(),arch=staff&&window._evArch;
  V.innerHTML=segHtml('eventi')+('<h2>'+PGICO.i('🎉')+' Eventi</h2><p class="muted">Caricamento…</p>');bindSeg();segNuovi();
  let es,mine;try{[es,mine]=await Promise.all([EV.list(),EV.mine()])}catch(e){V.innerHTML=segHtml('eventi')+`<h2>${PGICO.i('🎉')} Eventi</h2><p class="warn">${esc(evMsg(e))}</p>`;bindSeg();segNuovi();return}
- const now=Date.now(),past=e=>new Date(e.inizio).getTime()<now-12*36e5;
+ const now=Date.now(),past=e=>concluso(e)||new Date(e.inizio).getTime()<now-12*36e5;
  let show=es.filter(e=>arch?past(e):!past(e));if(arch)show.reverse();
  const info={};await Promise.all(show.map(async e=>{try{info[e.id]=await EV.info(e.id)}catch(x){}}));
  const myP=id=>mine.find(p=>p.evento_id===id&&ATTIVE.includes(p.stato))||mine.filter(p=>p.evento_id===id).pop();
@@ -71,21 +74,22 @@ async function eventi(){navSerata();
  V.querySelectorAll('[data-ev]').forEach(c=>c.onclick=()=>openEvent(c.dataset.ev));
  if(window._evid){const ex=es.find(e=>e.id===window._evid);if(ex)evDetail(ex,myP(ex.id),info[ex.id])}}
 async function evDetail(e,p,i){if(e&&e.id){if(typeof STASERA!=='undefined'&&STASERA.seen)STASERA.seen(e);window._evid=e.id;const hk='eventi/'+encodeURIComponent(e.id);window._cur=window._cur||'eventi';window._curKey=hk;if(location.hash.slice(1)!==hk)location.hash=hk}const staff=adminMode(),ms=await DB.members(),mn=id=>{const m=ms.find(m=>m.id===id);return m?memberName(m):'Socio'};
- i=i||await EV.info(e.id).catch(()=>null);const aperto=!e.annullato&&new Date(e.chiusura)>new Date(),attiva=p&&ATTIVE.includes(p.stato);
+ i=i||await EV.info(e.id).catch(()=>null);const conc=concluso(e),aperto=!e.annullato&&!conc&&new Date(e.chiusura)>new Date(),attiva=p&&ATTIVE.includes(p.stato);
  const nomi=(i&&i.nomi||[]).map(n=>{const k=n.n_ospiti!=null?+n.n_ospiti:(n.ospite?1:0);return(n.member_id?mLink(n.member_id,esc(mn(n.member_id))+lv(n.member_id)):esc(mn(n.member_id)))+(k>0?` <span class="muted">+${k} ${k===1?'ospite':'ospiti'}</span>`:'')});
  const o=openPanel(`${safeUrl(e.immagine)?`<img class="evimg big" src="${esc(safeUrl(e.immagine))}" alt="" referrerpolicy="no-referrer">`:''}<h3>${esc(e.titolo)}</h3>
  <p>${PGICO.i('📅')} <b>${evDay(e.inizio)?linkEvening(evDay(e.inizio),evData(e.inizio)):esc(evData(e.inizio))}</b>${e.luogo?`<br>${PGICO.i('📍')} ${esc(e.luogo)}`:''}<br>${PGICO.i('⏰')} Prenotazioni fino a ${esc(evData(e.chiusura))}</p>
  ${e.descrizione?`<p class="evdesc">${esc(e.descrizione)}</p>`:''}
- <div class="evtags">${e.annullato?'<span class="evb off">Evento annullato</span>':''}${e.torneo?('<span class="evb t">'+PGICO.i('🏆')+' Torneo</span>'):''}${e.solo_soci?'<span class="evb t">Solo soci in regola con la quota</span>':'<span class="evb t">Aperto a tutti</span>'}${maxOsp(e)?`<span class="evb t">Ospiti ammessi (fino a ${maxOsp(e)} per socio)</span>`:''}${i?`<span class="evb st">${i.occupati}/${e.posti} posti${i.attesa?` · ${i.attesa} in lista d'attesa`:''}</span>`:''}</div>
+ <div class="evtags">${e.annullato?'<span class="evb off">Evento annullato</span>':''}${conc?`<span class="evb evconc">${PGICO.i('🏁')} Concluso</span>`:''}${e.torneo?('<span class="evb t">'+PGICO.i('🏆')+' Torneo</span>'):''}${e.solo_soci?'<span class="evb t">Solo soci in regola con la quota</span>':'<span class="evb t">Aperto a tutti</span>'}${maxOsp(e)?`<span class="evb t">Ospiti ammessi (fino a ${maxOsp(e)} per socio)</span>`:''}${i?`<span class="evb st">${i.occupati}/${e.posti} posti${i.attesa?` · ${i.attesa} in lista d'attesa`:''}</span>`:''}</div>
  <div id="evsq" class="evsq"></div>
  ${typeof IG!=='undefined'?IG.link(PGICO.m('📸 Foto e aggiornamenti su Instagram'),'igev'):''}
  ${hasQuota(e)?`<div class="lwarn">${PGICO.i('💶')} ${splitQ(e)?`Quota soci: <b>${+e.quota>0?euro(e.quota):'gratis'}</b>. Quota non soci (ospiti): <b>${+e.quota_ospiti>0?euro(e.quota_ospiti):'gratis'}</b> per ogni ospite. `:(e.quota?`Quota di partecipazione: <b>${euro(e.quota)}</b>. `:'')}${e.caparra?`Caparra: <b>${euro(e.caparra)}</b>. `:''}La prenotazione diventa <b>confermata</b> solo dopo che hai versato la caparra di persona a un admin o moderatore. Nessun pagamento nell'app.</div>`:''}
  ${p?`<p>La tua prenotazione: ${stBadge(p.stato)}${nOsp(p)?` <span class="muted">· con ${nomiOsp(p).map(esc).join(', ')}</span>`:''}</p>`:''}
  <div class="mbt evact">${aperto&&!attiva?`${maxOsp(e)?'<div id="evgw" class="evgw"></div>':''}<button class="p" id="evbook">${PGICO.i('🎟')} Prenota</button>`:''}
- ${aperto&&attiva?'<button class="danger" id="evcanc">Annulla prenotazione</button>':''}${!aperto&&!e.annullato&&!attiva?'<p class="muted">Prenotazioni chiuse.</p>':''}
- ${!e.annullato&&new Date(e.inizio)>new Date()?('<button class="s" id="evics">'+PGICO.i('📆')+' Aggiungi al calendario</button>'):''}</div>
+ ${aperto&&attiva?'<button class="danger" id="evcanc">Annulla prenotazione</button>':''}${!aperto&&!e.annullato&&(!attiva||conc)?`<p class="muted">${conc?'Evento concluso: prenotazioni chiuse.':'Prenotazioni chiuse.'}</p>`:''}
+ ${!e.annullato&&!conc&&new Date(e.inizio)>new Date()?('<button class="s" id="evics">'+PGICO.i('📆')+' Aggiungi al calendario</button>'):''}</div>
+ ${!e.annullato?`<button type="button" class="s evfull" id="evshare">${PGICO.i('📤')} Condividi</button>`:''}
  ${nomi.length?`<details><summary>Chi partecipa (${nomi.length})</summary><ul class="lbl">${nomi.map(n=>`<li>${n}</li>`).join('')}</ul></details>`:''}
- ${staff?('<hr><div class="mbt"><button class="p" id="evpr">'+PGICO.i('👥')+' Prenotati</button><button class="s" id="evedit">'+PGICO.i('✏️')+' Modifica</button></div>'):''}
+ ${staff?('<hr><div class="mbt"><button class="p" id="evpr">'+PGICO.i('👥')+' Prenotati</button><button class="s" id="evedit"'+(conc?' disabled title="Evento concluso: riaprilo per modificarlo"':'')+'>'+PGICO.i('✏️')+' Modifica</button></div>'+(conc?`<p class="muted evconcda">Chiuso${e.concluso_da?' da '+esc(e.concluso_da):''} il ${esc(evData(e.concluso_il))}.</p><button type="button" class="s evfull" id="evriapri">${PGICO.i('↩️')} Riapri evento</button>`:(!e.annullato&&new Date(e.inizio)<=new Date()?`<button type="button" class="s evfull" id="evchiudi">${PGICO.i('🏁')} Chiudi evento</button>`:''))):''}
  <div class="mbt"><button class="s" data-close>Chiudi</button></div>`);
  const q=s=>o.querySelector(s),re=()=>{o.close();eventi()};
  if(q('#evgw'))ospitiUI(q('#evgw'),e);
@@ -95,7 +99,13 @@ if(q('#evbook'))q('#evbook').onclick=async()=>{const g=q('#evgw')?[...q('#evgw')
 if(q('#evcanc'))q('#evcanc').onclick=async()=>{if(!await ask('Annullare la tua prenotazione?'))return;try{await EV.annulla(e.id);toast('Prenotazione annullata');re()}catch(x){toast(evMsg(x))}};
  if(q('#evics'))q('#evics').onclick=()=>ics(e);
  if(q('#evedit'))q('#evedit').onclick=()=>{o.close();evForm(e)};
- if(q('#evpr'))q('#evpr').onclick=()=>{o.close();evStaff(e)}}
+ if(q('#evpr'))q('#evpr').onclick=()=>{o.close();evStaff(e)};
+ if(q('#evshare'))q('#evshare').onclick=()=>{if(typeof EVSH!=='undefined')EVSH.condividi(e)};
+ // v41.27.2 — «Chiudi evento» / «Riapri evento» (solo staff; le regole vere sono nel database)
+ if(q('#evchiudi'))q('#evchiudi').onclick=async()=>{if(!await modal('Chiudere l\'evento «'+e.titolo+'»? Risulterà concluso e passerà tra gli eventi passati. Prenotazioni e modifiche saranno bloccate; i «Grazie» restano possibili. Badge ed esperienza della squadra vengono conteggiati. Potrai riaprirlo.',{okL:'Chiudi evento'}))return;
+  try{await EV.chiudi(e.id);toast('Evento chiuso');o.close();eventi()}catch(x){toast(evMsg(x))}};
+ if(q('#evriapri'))q('#evriapri').onclick=async()=>{if(!await modal('Riaprire l\'evento «'+e.titolo+'»? Tornerà modificabile; se nessuno è segnato presente, badge ed esperienza della squadra non conteranno finché non lo richiudi.',{okL:'Riapri evento'}))return;
+  try{await EV.riapri(e.id);toast('Evento riaperto');o.close();eventi()}catch(x){toast(evMsg(x))}}}
 // Ospiti alla prenotazione: fino a maxOsp(e), un campo nome per ciascuno (aggiungi/togli). Solo textContent e attributi: nessun HTML con dati.
 function ospitiUI(box,e){const N=maxOsp(e),mk=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
  const list=mk('div','evgl'),add=mk('button','s evgadd'),tot=mk('p','muted evgtot');add.type='button';

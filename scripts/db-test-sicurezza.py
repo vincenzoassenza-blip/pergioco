@@ -35,7 +35,7 @@ def q(sql):
         with urllib.request.urlopen(req,timeout=120) as r: return json.loads(r.read().decode())
     except urllib.error.HTTPError as e: sys.exit('errore HTTP %s'%e.code)
 # funzioni che anon può eseguire PER SCELTA (prima dell'accesso) o che sono trigger (non chiamabili come RPC)
-ANON_OK={'privacy_testo','reset_password_with_code','plays_sfida_check','sfide_check'}
+ANON_OK={'privacy_testo','reset_password_with_code','plays_sfida_check','sfide_check','evento_pubblico'}  # v41.27.2: pagina pubblica di un evento aperto a tutti (solo per id, campi minimi)
 # funzioni che scrivono ma non passano da require_privacy_ok: motivo
 SENZA_PRIVACY={'privacy_accept':'è la funzione che registra il consenso','reset_password_with_code':'si usa prima di entrare',
  'admin_privacy_set':'solo admin, impostazioni dell\'informativa','des_stato':'controllo staff','libro_log':'solo staff, registro',

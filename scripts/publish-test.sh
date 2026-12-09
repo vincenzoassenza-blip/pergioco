@@ -125,6 +125,23 @@ if 'pg-test-banner' not in html:
         "<body>\n<div id=\"pg-test-banner\" role=\"status\">AMBIENTE DI TEST — non è l'app ufficiale</div>\n", 1)
 (dst/'index.html').write_text(html)
 
+# v41.27.2 — pagina pubblica dell'evento: CSP verso il progetto di test, noindex, titolo/banner TEST, anteprima con l'icona del test
+ev=dst/'evento.html'
+if ev.exists():
+    e=ev.read_text().replace('egmrtcezrjyoynlhknpz.supabase.co','oosqsjbtlixufqscdwou.supabase.co')
+    if 'egmrtcezrjyoynlhknpz' in e or 'oosqsjbtlixufqscdwou.supabase.co' not in e:
+        sys.exit("evento.html di test: CSP non verso il progetto di test, mi fermo")
+    e=e.replace('https://app.pergioco.org/icons/','https://vincenzoassenza-blip.github.io/pergioco-test/icons/')
+    if 'name="robots"' not in e:
+        e=e.replace('<meta name="referrer"','<meta name="robots" content="noindex,nofollow">\n<meta name="referrer"',1)
+    e=e.replace('<title>Evento – PerGioco</title>','<title>Evento – PerGioco TEST</title>')
+    if 'pg-test-banner' not in e:
+        e=e.replace('<body>',"<body>\n<div id=\"pg-test-banner\" role=\"status\">AMBIENTE DI TEST — non è l'app ufficiale</div>",1)
+    ev.write_text(e)
+if 'name="robots"' not in html:
+    html=html.replace('<meta name="referrer"','<meta name="robots" content="noindex,nofollow">\n<meta name="referrer"',1)
+    (dst/'index.html').write_text(html)
+
 man=json.loads((dst/'manifest.json').read_text())
 man['name']='PerGioco TEST'
 man['short_name']='PerGioco TEST'
