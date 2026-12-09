@@ -9,7 +9,7 @@ const EV={
  async annulla(id){const {error}=await EV.c().rpc('evento_annulla',{p_evento:id});if(error)throw error},
  async staff(pren,azione,importo,presente){const {error}=await EV.c().rpc('evento_staff',{p_pren:pren,p_azione:azione,p_importo:importo??null,p_presente:presente??null});if(error)throw error},
  async prenotati(id){const {data,error}=await EV.c().from('evento_pren').select('*').eq('evento_id',id).order('created_at');if(error)throw error;return data||[]},
- async save(e){const q=e.id?EV.c().from('eventi').update(e).eq('id',e.id):EV.c().from('eventi').insert(e);const {error}=await q;if(error)throw error},
+ async save(e,ins){const q=e.id&&!ins?EV.c().from('eventi').update(e).eq('id',e.id):EV.c().from('eventi').insert(e);const {error}=await q;if(error)throw error},
  async chiudi(id){const {data,error}=await EV.c().rpc('evento_chiudi',{p_evento:id});if(error)throw error;return data}, // v41.27.2
  async riapri(id){const {error}=await EV.c().rpc('evento_riapri',{p_evento:id});if(error)throw error},
  async presenze(mid){const {data}=await EV.c().rpc('evento_presenze',{p_member:mid});return data||{eventi:0,tornei:0}}};
@@ -139,14 +139,14 @@ function evForm(e){const nuovo=!e.id;
  <p class="muted">Con quota o caparra le prenotazioni restano «in attesa di conferma» (tengono il posto) finché lo staff non conferma la caparra ricevuta di persona.</p>
  ${!nuovo&&typeof SQ!=='undefined'?`<button type="button" class="s" id="evsqb">${PGICO.i('👥')} Squadra dell'evento</button>`:''}
  <div class="mbt">${!nuovo&&!e.annullato?'<button type="button" class="danger" id="evdel">Annulla evento</button>':''}<button type="button" class="s" data-close>Chiudi</button><button class="p">Salva</button></div></form>`);
- const f=o.querySelector('#evf');{const mo=f.elements.max_ospiti,qb=o.querySelector('#evqo');if(mo&&qb)mo.addEventListener('input',()=>{qb.hidden=!(+String(mo.value).replace(',','.')>0)})}
+ const f=o.querySelector('#evf'),cop=window.COP?COP.campo(f,e):null; /* v41.27.3: «Carica copertina» */{const mo=f.elements.max_ospiti,qb=o.querySelector('#evqo');if(mo&&qb)mo.addEventListener('input',()=>{qb.hidden=!(+String(mo.value).replace(',','.')>0)})}
  f.onsubmit=async ev=>{ev.preventDefault();if(!numForm(f))return;const F=new FormData(f),n=k=>F.get(k).trim()===''?null:+F.get(k).replace(',','.');
   const d={titolo:F.get('titolo').trim(),descrizione:F.get('descrizione').trim()||null,luogo:F.get('luogo').trim()||null,immagine:F.get('immagine').trim()||null,inizio:fromInput(dateTime24Val('ev-inizio')),chiusura:fromInput(dateTime24Val('ev-chiusura')),posti:+F.get('posti'),quota:n('quota'),caparra:n('caparra'),solo_soci:!!F.get('solo_soci'),max_ospiti:Math.max(0,Math.min(MAXOSP,Math.floor(+F.get('max_ospiti')||0))),torneo:!!F.get('torneo')};d.quota_ospiti=d.max_ospiti>0?n('quota_ospiti'):null;
   if(e.id)d.id=e.id;if(!d.titolo)return modal('Il titolo è obbligatorio.',{cancel:false});if(!d.inizio||!d.chiusura)return modal('Inserisci data e ora di inizio e di chiusura prenotazioni valide.',{cancel:false});
   if((nuovo||d.inizio!==e.inizio)&&new Date(d.inizio)<new Date())return modal('La data dell\'evento non può essere nel passato.',{cancel:false});
   if(new Date(d.chiusura)>new Date(d.inizio))return modal('La chiusura delle prenotazioni deve essere prima dell\'inizio.',{cancel:false});
   if(d.immagine&&!safeUrl(d.immagine))return modal('Il link della locandina deve iniziare con https://',{cancel:false});
-  try{await EV.save(d);toast('Evento salvato');o.close();eventi()}catch(x){modal(evMsg(x),{cancel:false})}};
+  try{await(cop?COP.salva(cop,d,e,()=>EV.save(d,nuovo)):EV.save(d));toast('Evento salvato');o.close();eventi()}catch(x){modal(x&&x.user&&window.COP?COP.msg(x):evMsg(x),{cancel:false})}};
  if(o.querySelector('#evsqb'))o.querySelector('#evsqb').onclick=()=>SQ.editor(e);
  if(o.querySelector('#evdel'))o.querySelector('#evdel').onclick=async()=>{if(!await ask('Annullare l\'evento? Resterà visibile come «annullato» e non si potrà più prenotare.'))return;try{await EV.save({id:e.id,annullato:true});toast('Evento annullato');o.close();eventi()}catch(x){toast(evMsg(x))}}}
 async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=>m.id===id);return m?memberName(m):'(socio non collegato)'};
