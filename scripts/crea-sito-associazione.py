@@ -97,6 +97,19 @@ def main():
     h, n4 = re.subn(r'(<div class="brand">)[^<]*(</div><div class="sub">)[^<]*(</div>)', lambda m: m.group(1) + esc(nome) + m.group(2) + esc(x.motto) + m.group(3), h)
     if (n1, n2, n3, n4) != (1, 1, 1, 1): die(f'index.html non nel formato atteso ({n1},{n2},{n3},{n4}): aggiorna il generatore')
     (out / 'index.html').write_text(h)
+    # evento.html (v41.27.2, pagina pubblica di un evento): CSP, titolo e anteprima social con i dati dell'associazione
+    ev = out / 'evento.html'
+    if ev.exists():
+        e = ev.read_text().replace(PG_PROD, x.ref).replace('https://app.pergioco.org', x.app_url.rstrip('/'))
+        e = re.sub(r'<title>[^<]*</title>', '<title>Evento – ' + esc(nome) + '</title>', e)
+        e = re.sub(r'(<meta property="og:site_name" content=")[^"]*(")', lambda m: m.group(1) + esc(nome) + m.group(2), e)
+        e = re.sub(r'(<meta property="og:title" content=")[^"]*(")', lambda m: m.group(1) + 'Un evento di ' + esc(nome) + m.group(2), e)
+        e = re.sub(r'(<meta property="og:description" content=")[^"]*(")', lambda m: m.group(1) + esc('Eventi dell\'associazione ' + full + ': apri il link per data, luogo e dettagli.') + m.group(2), e)
+        e = re.sub(r'(<meta name="description" content=")[^"]*(")', lambda m: m.group(1) + esc('Eventi dell\'associazione ' + nome + ': apri il link per data, luogo e dettagli.') + m.group(2), e)
+        e = re.sub(r'(<meta name="theme-color" content=")[^"]*(")', lambda m: m.group(1) + col[0] + m.group(2), e)
+        e = re.sub(r'(<span class="epbrand" id="epbrand">)[^<]*(</span>)', lambda m: m.group(1) + esc(nome) + m.group(2), e)
+        if re.search(r'pergioco', e, re.I) and 'pergioco' not in (nome + full + x.app_url).lower(): die('evento.html contiene ancora PerGioco: aggiorna il generatore')
+        ev.write_text(e)
     # manifest
     m = json.loads((out / 'manifest.json').read_text())
     m.update({'name': cfg['title'], 'short_name': nome[:12], 'theme_color': col[0], 'background_color': col[3]})

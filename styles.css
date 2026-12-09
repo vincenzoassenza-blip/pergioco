@@ -1228,3 +1228,49 @@ nav#tabs button>span{align-self:center;text-align:center;margin-left:0;margin-ri
 .uxconsB .ucbgo{flex:none;margin-left:auto;font-weight:800;color:#8a4b00;white-space:nowrap}
 .gflt:has(> .uxconsB:not([hidden])) #gmac{margin-bottom:8px}
 @media (max-width:340px){.uxconsB{font-size:12.5px;padding:4px 6px;gap:8px}.uxconsB .ucbt .ico{width:16px;height:16px;margin-right:.25em}}
+/* v41.27 — Squadra dell'evento, Grazie, badge a livelli, Albo degli eventi */
+.evsq:empty{display:none}.evsq{margin:6px 0}.sqgr{margin:6px 0;line-height:1.45}
+.sqty{display:flex;align-items:center;gap:10px;margin:6px 0 8px}.sqtb{border-radius:999px;padding:7px 14px}
+.sqtb.on{background:#e3f6e8;color:#1d7a3a;border-color:#9fd8b0}
+.evb.sqb.sql0{background:#eee;color:#666}.evb.sqb.sql1{background:#f6e3d3;color:#8a4b1f}.evb.sqb.sql2{background:#e9edf2;color:#46505c}.evb.sqb.sql3{background:#fff1c2;color:#7a5a00}
+.evb.sqb b{font-weight:800;text-transform:capitalize}.evb.sqb small{font-weight:600}
+.squl{margin:6px 0 0;padding-left:18px}.squl li{margin:4px 0}
+.sqar{padding:8px 0;border-bottom:1px solid #eee}.sqar:last-of-type{border-bottom:0}.sqah{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sqad{font-size:12px;color:#666;min-width:74px}.sqar small{display:inline;line-height:1.4}.sqalbo #sqmore{margin-top:8px}
+.evb.sqb.sqpv{background:#e3f6e8;color:#1d7a3a}
+/* v41.27.2 — chiudi/riapri evento, condividi, avviso nuovi badge */
+.evfull{display:block;width:100%;margin-top:8px}
+.evb.evconc{background:#e3f6e8;color:#1d7a3a}
+.evconcda{margin:8px 0 0;font-size:13px}
+.shprev{background:#f4f6fb;border-radius:10px;padding:8px 10px;font-size:13px;color:#333;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}
+.shnota{font-size:13px;margin:6px 0}
+.shlist{display:flex;flex-direction:column;margin-top:4px}
+.shit{display:flex;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid #eee;background:#fff;padding:10px 6px;font-size:15.5px;font-weight:600;color:var(--b);text-align:left;text-decoration:none;min-height:48px;margin:0;border-radius:0}
+.shic{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-weight:800;font-size:17px;background:#eef1f8;color:var(--b)}
+.shic svg.ico{width:20px;height:20px}
+.sh-wa{background:#dcf8c6;color:#128c4a}.sh-tg{background:#d9eefb;color:#1c7fb8}.sh-fb{background:#dbe6fb;color:#1877f2}.sh-x{background:#e6e6e6;color:#111}
+.pgbdg{border:0;border-radius:16px;padding:18px 16px 14px;width:min(340px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.3);background:#fff;text-align:center;position:relative}
+.pgbdg::backdrop{background:rgba(10,20,40,.55)}
+.pgbx{position:absolute;top:6px;right:6px;border:0;background:transparent;color:#667;padding:8px;width:auto;margin:0;min-height:0}
+.pgbhd{display:flex;align-items:center;justify-content:center;gap:6px}.pgbhd svg.ico{width:26px;height:26px}.pgbhd h2{margin:4px 0 2px;font-size:20px;color:var(--b)}
+.pgbsub{color:#4a5263;font-size:13.5px;margin:0 0 10px}
+.pgbbig{width:84px;height:84px;border-radius:50%;margin:6px auto 8px;display:flex;align-items:center;justify-content:center;background:#fff6e0;border:3px solid #e8c766;font-size:40px}
+.pgbbig svg.ico{width:48px;height:48px}.pgbbig.b1{background:#f6e3d3;border-color:#c98a55}.pgbbig.b2{background:#e9edf2;border-color:#9aa5b1}.pgbbig.b3{background:#fff1c2;border-color:#d9a400}
+.pgbname{font-size:18px;font-weight:800;color:var(--b);overflow-wrap:anywhere}
+.pgblv{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:800;margin-top:4px;white-space:nowrap}
+.pgblv.lv1{background:#f6e3d3;color:#8a4b1f}.pgblv.lv2{background:#e9edf2;color:#46505c}.pgblv.lv3{background:#fff1c2;color:#7a5a00}
+.pgbdesc{font-size:13.5px;color:#333;margin:8px 0 4px;line-height:1.4}
+.pgblist{list-style:none;margin:6px 0 0;padding:0;text-align:left;max-height:50vh;overflow:auto}
+.pgblist li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid #eee}
+.pgbic{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto;background:#fff6e0;font-size:22px}
+.pgbic svg.ico{width:26px;height:26px}.pgbic.b1{background:#f6e3d3}.pgbic.b2{background:#e9edf2}.pgbic.b3{background:#fff1c2}
+.pgbt{flex:1 1 auto;min-width:0}.pgbt b{display:block;color:var(--b);font-size:15px;overflow-wrap:anywhere}.pgbt small{color:#4a5263;font-size:12.5px}
+.pgblist .pgblv{margin-left:auto}
+.pgbbt{display:flex;gap:8px;margin-top:12px}.pgbbt button{flex:1 1 0;width:auto;margin:0;min-height:44px;padding:10px 8px;font-size:14.5px;white-space:nowrap}
+/* v41.27.3 — podio Classifica XP a gradini: 1° più alto del 2°, 2° più alto del 3°, qualunque sia la lunghezza dei nomi.
+   Griglia con due righe fisse sopra la riga dei contenuti: il 1° occupa tutte e tre le righe, il 2° le ultime due, il 3° solo l’ultima.
+   I fondi restano allineati; i contenuti restano in alto in ogni scheda (medaglie a scaletta). */
+.clpod{display:grid;grid-template-columns:repeat(3,minmax(0,120px));grid-template-rows:20px 18px auto;align-items:stretch;gap:0 8px}
+.clpod>.clp.p2{grid-column:1;grid-row:2/4}
+.clpod>.clp.p1{grid-column:2;grid-row:1/4}
+.clpod>.clp.p3{grid-column:3;grid-row:3/4}

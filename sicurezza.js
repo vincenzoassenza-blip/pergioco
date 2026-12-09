@@ -70,7 +70,7 @@ const IMP_MAX_MB=5,IMP_MAX_ROWS=5000;
 // data layer: pulizia e limiti prima di ogni scrittura
 if(typeof SupabaseAdapter!=='undefined'){const _run=SupabaseAdapter.run.bind(SupabaseAdapter);SupabaseAdapter.run=async o=>{if(o.row)try{rowClean(MAP[o.k].t,o.row)}catch(e){const A={games:'GIOCO',plays:'PARTITA',eventi:'EVENTO',tables:'EVENTO',members:'SOCI',libro_soci:'LIBRI',libro_volontari:'LIBRI'}[MAP[o.k]?MAP[o.k].t:'']||errCtx().area;toastVal(e.message+' Accorcia il testo o correggi il campo e salva di nuovo.','E-'+A+'-V9');return{message:e.message,code:'CLIENT'}}return _run(o)}}
 if(typeof LB!=='undefined'){const _s=LB.save.bind(LB);LB.save=(t,r)=>_s(t,rowClean(t,r))}
-if(typeof EV!=='undefined'){const _s=EV.save;EV.save=e=>_s(rowClean('eventi',e))}
+if(typeof EV!=='undefined'){const _s=EV.save;EV.save=(e,...r)=>_s(rowClean('eventi',e),...r)}
 // immagini rotte (al posto di onerror inline, bloccato dalla CSP)
 document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;if(t.classList.contains('evimg')){t.remove();return}if(t.classList.contains('avimg')){const p=t.parentElement,ini=p&&p.getAttribute('data-ini')||'',av=p&&p.getAttribute('data-av')||'';t.remove();if(p){p.classList.remove('avph');p.textContent=av||ini}}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.act==='reload')location.reload();else if(b.dataset.act.startsWith('go:'))go(b.dataset.act.slice(3))});

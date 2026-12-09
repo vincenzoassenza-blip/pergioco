@@ -25,9 +25,9 @@ function seen(e){if(!e||e.id==null)return;const id=String(e.id).slice(0,80),t=Da
 let _evc=null;
 async function evs(fresh){if(!online()||typeof EV==='undefined')return[];if(!fresh&&_evc&&Date.now()-_evc.t<15e3)return _evc.l;
  try{const l=await EV.list();_evc={t:Date.now(),l:Array.isArray(l)?l:[]};return _evc.l}catch(e){return[]}}
-// eventi non annullati da oggi in poi (data serale di Roma), dal più vicino; d = giorni da oggi, v = già visto
+// eventi non annullati né conclusi (v41.27.2) da oggi in poi (data serale di Roma), dal più vicino; d = giorni da oggi, v = già visto
 function futuri(l,oggi){const base=gg(oggi),sv=new Set(seenGet().map(x=>x[0]));
- return(l||[]).filter(e=>e&&!e.annullato&&e.inizio).map(e=>({e,d:gg(evDate(e))-base,v:sv.has(String(e.id))})).filter(x=>x.d>=0)
+ return(l||[]).filter(e=>e&&!e.annullato&&!e.concluso_il&&e.inizio).map(e=>({e,d:gg(evDate(e))-base,v:sv.has(String(e.id))})).filter(x=>x.d>=0)
   .sort((a,b)=>String(a.e.inizio).localeCompare(String(b.e.inizio)))}
 // pallino sull'icona Agenda: c'è almeno un evento futuro non ancora visto (qualsiasi data)
 function dot(on){const b=document.querySelector('#tabs button[data-v="serata"]');if(!b)return;let d=b.querySelector('.navdot');

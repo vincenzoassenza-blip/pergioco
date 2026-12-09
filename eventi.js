@@ -9,7 +9,9 @@ const EV={
  async annulla(id){const {error}=await EV.c().rpc('evento_annulla',{p_evento:id});if(error)throw error},
  async staff(pren,azione,importo,presente){const {error}=await EV.c().rpc('evento_staff',{p_pren:pren,p_azione:azione,p_importo:importo??null,p_presente:presente??null});if(error)throw error},
  async prenotati(id){const {data,error}=await EV.c().from('evento_pren').select('*').eq('evento_id',id).order('created_at');if(error)throw error;return data||[]},
- async save(e){const q=e.id?EV.c().from('eventi').update(e).eq('id',e.id):EV.c().from('eventi').insert(e);const {error}=await q;if(error)throw error},
+ async save(e,ins){const q=e.id&&!ins?EV.c().from('eventi').update(e).eq('id',e.id):EV.c().from('eventi').insert(e);const {error}=await q;if(error)throw error},
+ async chiudi(id){const {data,error}=await EV.c().rpc('evento_chiudi',{p_evento:id});if(error)throw error;return data}, // v41.27.2
+ async riapri(id){const {error}=await EV.c().rpc('evento_riapri',{p_evento:id});if(error)throw error},
  async presenze(mid){const {data}=await EV.c().rpc('evento_presenze',{p_member:mid});return data||{eventi:0,tornei:0}}};
 const TZ='Europe/Rome';
 const evData=iso=>isNaN(new Date(iso))?'—':new Date(iso).toLocaleString('it-IT',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -31,6 +33,7 @@ const hasQuota=e=>(+e.quota||0)>0||(+e.caparra||0)>0||(hasQO(e)&&+e.quota_ospiti
 const ST={confermata:['ok',PGICO.m('✅ Confermata')],in_attesa_conferma:['pend',PGICO.m('⏳ In attesa di conferma caparra')],attesa:['wait',PGICO.m('🕒 Lista d\'attesa')],annullata:['off','Annullata'],rifiutata:['off','Annullata dallo staff']};
 const stBadge=s=>ST[s]?`<span class="evb ${ST[s][0]}">${ST[s][1]}</span>`:'';
 const ATTIVE=['confermata','in_attesa_conferma','attesa'];
+const concluso=e=>!!(e&&e.concluso_il); // v41.27.2: chiuso dallo staff → tra i passati, niente prenotazioni né modifiche
 const evMsg=e=>{const a=errCtx().area;const r=errSpiega(e,a==='PREN'||a==='EVENTO'?a:'EVENTO');return `${PGICO.m('⚠️')} ${r.msg} [${r.code}]`};
 const ico=(id,cls)=>typeof PGICO!=='undefined'?PGICO.html(id,cls):'';
 const segHtml=a=>`<div class="seg evseg"><button data-sv="serata" class="${a==='serata'?'on':''}">${ico('i-sedia','ico-sedia')} Tavoli</button><button data-sv="eventi" class="${a==='eventi'?'on':''}">${ico('i-festa','ico-festa')} Eventi</button></div>`;
@@ -41,8 +44,8 @@ function ics(e){const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace
  const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//'+CFG.nome.replace(/[^\w .-]/g,'')+'//IT','BEGIN:VEVENT','UID:'+e.id+'@'+CFG.slug,'DTSTAMP:'+z(Date.now()),'DTSTART:'+z(e.inizio),'DTEND:'+z(new Date(e.inizio).getTime()+3*36e5),'SUMMARY:'+x(e.titolo),e.luogo?'LOCATION:'+x(e.luogo):'',e.descrizione?'DESCRIPTION:'+x(e.descrizione):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download=(e.titolo||'evento').replace(/[^\w-]+/g,'_')+'.ics';document.body.append(a);a.click();a.remove()}
 const evCosto=e=>hasQuota(e)?PGICO.m('💶 ')+(splitQ(e)?['Soci '+((+e.quota||0)>0?euro(e.quota):'gratis'),'Non soci '+(+e.quota_ospiti>0?euro(e.quota_ospiti):'gratis')]:[e.quota?euro(e.quota):'']).concat([e.caparra?'caparra '+euro(e.caparra):'']).filter(Boolean).join(' · '):'Gratuito';
-const card=(e,p,i,nuovoId)=>{const fut=new Date(e.inizio)>new Date(),chiuso=new Date(e.chiusura)<new Date(),lib=i?Math.max(0,e.posti-i.occupati):null;const u=safeUrl(e.immagine);
- const st=e.annullato?'<span class="agst">Annullato</span>':!fut?`<span class="agst">${PGICO.i('✔')} ${i?i.presenti:0} presenti</span>`:chiuso?'<span class="agst">Prenotazioni chiuse</span>':lib===null?'':lib>0?`<span class="agst free">${lib} ${lib===1?'posto libero':'posti liberi'}</span>`:`<span class="agst">Pieno${i&&i.attesa?' · '+i.attesa+' in attesa':''}</span>`;
+const card=(e,p,i,nuovoId)=>{const fut=new Date(e.inizio)>new Date()&&!concluso(e),chiuso=new Date(e.chiusura)<new Date(),lib=i?Math.max(0,e.posti-i.occupati):null;const u=safeUrl(e.immagine);
+ const st=e.annullato?'<span class="agst">Annullato</span>':concluso(e)?`<span class="agst">${PGICO.i('🏁')} Concluso · ${i?i.presenti:0} presenti</span>`:!fut?`<span class="agst">${PGICO.i('✔')} ${i?i.presenti:0} presenti</span>`:chiuso?'<span class="agst">Prenotazioni chiuse</span>':lib===null?'':lib>0?`<span class="agst free">${lib} ${lib===1?'posto libero':'posti liberi'}</span>`:`<span class="agst">Pieno${i&&i.attesa?' · '+i.attesa+' in attesa':''}</span>`;
  const nuovo=!!nuovoId&&String(e.id)===nuovoId; // v41.26.6
  return`<div class="card evc agt${e.annullato?' evx':''}${nuovo?' evnuovo':''}" data-ev="${esc(e.id)}" role="button" tabindex="0"><div class="agrow"><div class="gcov">${u?`<img src="${esc(u)}" alt="" loading="lazy" width="48" height="48" referrerpolicy="no-referrer">`:(e.torneo?(PGICO.i('🏆')):(PGICO.i('🎉')))}</div><div class="agtx">
  <div class="agl1"><b>${esc(e.titolo)}</b><span class="agl1r">${nuovo?'<span class="evnuovolab">Nuovo</span>':''}${st}</span></div>
@@ -55,7 +58,7 @@ async function eventi(){navSerata();
  const staff=adminMode(),arch=staff&&window._evArch;
  V.innerHTML=segHtml('eventi')+('<h2>'+PGICO.i('🎉')+' Eventi</h2><p class="muted">Caricamento…</p>');bindSeg();segNuovi();
  let es,mine;try{[es,mine]=await Promise.all([EV.list(),EV.mine()])}catch(e){V.innerHTML=segHtml('eventi')+`<h2>${PGICO.i('🎉')} Eventi</h2><p class="warn">${esc(evMsg(e))}</p>`;bindSeg();segNuovi();return}
- const now=Date.now(),past=e=>new Date(e.inizio).getTime()<now-12*36e5;
+ const now=Date.now(),past=e=>concluso(e)||new Date(e.inizio).getTime()<now-12*36e5;
  let show=es.filter(e=>arch?past(e):!past(e));if(arch)show.reverse();
  const info={};await Promise.all(show.map(async e=>{try{info[e.id]=await EV.info(e.id)}catch(x){}}));
  const myP=id=>mine.find(p=>p.evento_id===id&&ATTIVE.includes(p.stato))||mine.filter(p=>p.evento_id===id).pop();
@@ -69,31 +72,47 @@ async function eventi(){navSerata();
  {const nv=V.querySelector('.evc.evnuovo'),ar=V.querySelector('[data-ar]');if(nv&&ar)ar.closest('.seg').before(nv)} // v41.26.6: evento nuovo anche sopra l'interruttore Prossimi/Archivio (staff)
  if($('#evnew'))$('#evnew').onclick=()=>evForm({});
  V.querySelectorAll('[data-ev]').forEach(c=>c.onclick=()=>openEvent(c.dataset.ev));
- if(window._evid){const ex=es.find(e=>e.id===window._evid);if(ex)evDetail(ex,myP(ex.id),info[ex.id])}}
+ // v41.27.3 — il dettaglio si apre da solo al massimo una volta per navigazione (tocco su un evento o link #eventi/<id>):
+ // i ridisegni (cambio modalità, aggiornamento dati) non riaprono un pannello chiuso; se il pannello è ancora aperto lo aggiornano sul posto
+ if(evRichiesta&&evHashEv())evAuto=true;
+ const aperto=evPanelAperto();
+ if(window._evid&&(evAuto||aperto)){evAuto=false;evRichiesta=false;const ex=es.find(e=>e.id===window._evid);if(ex)evDetail(ex,myP(ex.id),info[ex.id])}}
 async function evDetail(e,p,i){if(e&&e.id){if(typeof STASERA!=='undefined'&&STASERA.seen)STASERA.seen(e);window._evid=e.id;const hk='eventi/'+encodeURIComponent(e.id);window._cur=window._cur||'eventi';window._curKey=hk;if(location.hash.slice(1)!==hk)location.hash=hk}const staff=adminMode(),ms=await DB.members(),mn=id=>{const m=ms.find(m=>m.id===id);return m?memberName(m):'Socio'};
- i=i||await EV.info(e.id).catch(()=>null);const aperto=!e.annullato&&new Date(e.chiusura)>new Date(),attiva=p&&ATTIVE.includes(p.stato);
+ i=i||await EV.info(e.id).catch(()=>null);const conc=concluso(e),aperto=!e.annullato&&!conc&&new Date(e.chiusura)>new Date(),attiva=p&&ATTIVE.includes(p.stato);
  const nomi=(i&&i.nomi||[]).map(n=>{const k=n.n_ospiti!=null?+n.n_ospiti:(n.ospite?1:0);return(n.member_id?mLink(n.member_id,esc(mn(n.member_id))+lv(n.member_id)):esc(mn(n.member_id)))+(k>0?` <span class="muted">+${k} ${k===1?'ospite':'ospiti'}</span>`:'')});
- const o=openPanel(`${safeUrl(e.immagine)?`<img class="evimg big" src="${esc(safeUrl(e.immagine))}" alt="" referrerpolicy="no-referrer">`:''}<h3>${esc(e.titolo)}</h3>
+ let o=evPanelAperto();const riusa=!!o;if(!riusa)o=openPanel('');o.dataset.evdetail=String(e.id);
+ if(!riusa){const _oc=o.close;o.close=function(v){evSegnaChiuso();return _oc.call(this,v)}}
+ const contenuto=`${safeUrl(e.immagine)?`<img class="evimg big" src="${esc(safeUrl(e.immagine))}" alt="" referrerpolicy="no-referrer">`:''}<h3>${esc(e.titolo)}</h3>
  <p>${PGICO.i('📅')} <b>${evDay(e.inizio)?linkEvening(evDay(e.inizio),evData(e.inizio)):esc(evData(e.inizio))}</b>${e.luogo?`<br>${PGICO.i('📍')} ${esc(e.luogo)}`:''}<br>${PGICO.i('⏰')} Prenotazioni fino a ${esc(evData(e.chiusura))}</p>
  ${e.descrizione?`<p class="evdesc">${esc(e.descrizione)}</p>`:''}
- <div class="evtags">${e.annullato?'<span class="evb off">Evento annullato</span>':''}${e.torneo?('<span class="evb t">'+PGICO.i('🏆')+' Torneo</span>'):''}${e.solo_soci?'<span class="evb t">Solo soci in regola con la quota</span>':'<span class="evb t">Aperto a tutti</span>'}${maxOsp(e)?`<span class="evb t">Ospiti ammessi (fino a ${maxOsp(e)} per socio)</span>`:''}${i?`<span class="evb st">${i.occupati}/${e.posti} posti${i.attesa?` · ${i.attesa} in lista d'attesa`:''}</span>`:''}</div>
+ <div class="evtags">${e.annullato?'<span class="evb off">Evento annullato</span>':''}${conc?`<span class="evb evconc">${PGICO.i('🏁')} Concluso</span>`:''}${e.torneo?('<span class="evb t">'+PGICO.i('🏆')+' Torneo</span>'):''}${e.solo_soci?'<span class="evb t">Solo soci in regola con la quota</span>':'<span class="evb t">Aperto a tutti</span>'}${maxOsp(e)?`<span class="evb t">Ospiti ammessi (fino a ${maxOsp(e)} per socio)</span>`:''}${i?`<span class="evb st">${i.occupati}/${e.posti} posti${i.attesa?` · ${i.attesa} in lista d'attesa`:''}</span>`:''}</div>
+ <div id="evsq" class="evsq"></div>
  ${typeof IG!=='undefined'?IG.link(PGICO.m('📸 Foto e aggiornamenti su Instagram'),'igev'):''}
  ${hasQuota(e)?`<div class="lwarn">${PGICO.i('💶')} ${splitQ(e)?`Quota soci: <b>${+e.quota>0?euro(e.quota):'gratis'}</b>. Quota non soci (ospiti): <b>${+e.quota_ospiti>0?euro(e.quota_ospiti):'gratis'}</b> per ogni ospite. `:(e.quota?`Quota di partecipazione: <b>${euro(e.quota)}</b>. `:'')}${e.caparra?`Caparra: <b>${euro(e.caparra)}</b>. `:''}La prenotazione diventa <b>confermata</b> solo dopo che hai versato la caparra di persona a un admin o moderatore. Nessun pagamento nell'app.</div>`:''}
  ${p?`<p>La tua prenotazione: ${stBadge(p.stato)}${nOsp(p)?` <span class="muted">· con ${nomiOsp(p).map(esc).join(', ')}</span>`:''}</p>`:''}
  <div class="mbt evact">${aperto&&!attiva?`${maxOsp(e)?'<div id="evgw" class="evgw"></div>':''}<button class="p" id="evbook">${PGICO.i('🎟')} Prenota</button>`:''}
- ${aperto&&attiva?'<button class="danger" id="evcanc">Annulla prenotazione</button>':''}${!aperto&&!e.annullato&&!attiva?'<p class="muted">Prenotazioni chiuse.</p>':''}
- ${!e.annullato&&new Date(e.inizio)>new Date()?('<button class="s" id="evics">'+PGICO.i('📆')+' Aggiungi al calendario</button>'):''}</div>
+ ${aperto&&attiva?'<button class="danger" id="evcanc">Annulla prenotazione</button>':''}${!aperto&&!e.annullato&&(!attiva||conc)?`<p class="muted">${conc?'Evento concluso: prenotazioni chiuse.':'Prenotazioni chiuse.'}</p>`:''}
+ ${!e.annullato&&!conc&&new Date(e.inizio)>new Date()?('<button class="s" id="evics">'+PGICO.i('📆')+' Aggiungi al calendario</button>'):''}</div>
+ ${!e.annullato?`<button type="button" class="s evfull" id="evshare">${PGICO.i('📤')} Condividi</button>`:''}
  ${nomi.length?`<details><summary>Chi partecipa (${nomi.length})</summary><ul class="lbl">${nomi.map(n=>`<li>${n}</li>`).join('')}</ul></details>`:''}
- ${staff?('<hr><div class="mbt"><button class="p" id="evpr">'+PGICO.i('👥')+' Prenotati</button><button class="s" id="evedit">'+PGICO.i('✏️')+' Modifica</button></div>'):''}
- <div class="mbt"><button class="s" data-close>Chiudi</button></div>`);
+ ${staff?('<hr><div class="mbt"><button class="p" id="evpr">'+PGICO.i('👥')+' Prenotati</button><button class="s" id="evedit"'+(conc?' disabled title="Evento concluso: riaprilo per modificarlo"':'')+'>'+PGICO.i('✏️')+' Modifica</button></div>'+(conc?`<p class="muted evconcda">Chiuso${e.concluso_da?' da '+esc(e.concluso_da):''} il ${esc(evData(e.concluso_il))}.</p><button type="button" class="s evfull" id="evriapri">${PGICO.i('↩️')} Riapri evento</button>`:(!e.annullato&&new Date(e.inizio)<=new Date()?`<button type="button" class="s evfull" id="evchiudi">${PGICO.i('🏁')} Chiudi evento</button>`:''))):''}
+ <div class="mbt"><button class="s" data-close>Chiudi</button></div>`;
+ evRiempi(o,contenuto);
  const q=s=>o.querySelector(s),re=()=>{o.close();eventi()};
  if(q('#evgw'))ospitiUI(q('#evgw'),e);
+ if(typeof SQ!=='undefined')SQ.evento(q('#evsq'),e); // v41.27 squadra dell'evento + «Grazie 🙌»
 if(q('#evbook'))q('#evbook').onclick=async()=>{const g=q('#evgw')?[...q('#evgw').querySelectorAll('input.evgn')].map(x=>x.value.trim().replace(/\s+/g,' ')):[];if(g.some(x=>!x))return toast('Scrivi il nome di ogni ospite');
   try{const s=await EV.prenota(e.id,g);o.close();await modal(s==='confermata'?'Prenotazione confermata! Ti aspettiamo.':s==='in_attesa_conferma'?'Posto riservato. La prenotazione sarà confermata quando verserai la caparra di persona a un admin o moderatore.':'L\'evento è al completo: sei in lista d\'attesa. Se si libera un posto vieni promosso automaticamente.',{cancel:false});eventi()}catch(x){toast(evMsg(x))}};
 if(q('#evcanc'))q('#evcanc').onclick=async()=>{if(!await ask('Annullare la tua prenotazione?'))return;try{await EV.annulla(e.id);toast('Prenotazione annullata');re()}catch(x){toast(evMsg(x))}};
  if(q('#evics'))q('#evics').onclick=()=>ics(e);
  if(q('#evedit'))q('#evedit').onclick=()=>{o.close();evForm(e)};
- if(q('#evpr'))q('#evpr').onclick=()=>{o.close();evStaff(e)}}
+ if(q('#evpr'))q('#evpr').onclick=()=>{o.close();evStaff(e)};
+ if(q('#evshare'))q('#evshare').onclick=()=>{if(typeof EVSH!=='undefined')EVSH.condividi(e)};
+ // v41.27.2 — «Chiudi evento» / «Riapri evento» (solo staff; le regole vere sono nel database)
+ if(q('#evchiudi'))q('#evchiudi').onclick=async()=>{if(!await modal('Chiudere l\'evento «'+e.titolo+'»? Risulterà concluso e passerà tra gli eventi passati. Prenotazioni e modifiche saranno bloccate; i «Grazie» restano possibili. Badge ed esperienza della squadra vengono conteggiati. Potrai riaprirlo.',{okL:'Chiudi evento'}))return;
+  try{await EV.chiudi(e.id);toast('Evento chiuso');o.close();eventi()}catch(x){toast(evMsg(x))}};
+ if(q('#evriapri'))q('#evriapri').onclick=async()=>{if(!await modal('Riaprire l\'evento «'+e.titolo+'»? Tornerà modificabile; se nessuno è segnato presente, badge ed esperienza della squadra non conteranno finché non lo richiudi.',{okL:'Riapri evento'}))return;
+  try{await EV.riapri(e.id);toast('Evento riaperto');o.close();eventi()}catch(x){toast(evMsg(x))}}}
 // Ospiti alla prenotazione: fino a maxOsp(e), un campo nome per ciascuno (aggiungi/togli). Solo textContent e attributi: nessun HTML con dati.
 function ospitiUI(box,e){const N=maxOsp(e),mk=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
  const list=mk('div','evgl'),add=mk('button','s evgadd'),tot=mk('p','muted evgtot');add.type='button';
@@ -118,15 +137,17 @@ function evForm(e){const nuovo=!e.id;
  <label class="lchk"><input type="checkbox" name="solo_soci"${e.solo_soci?' checked':''}> Solo soci in regola con la quota (dal Libro soci)</label>
   <label class="lchk"><input type="checkbox" name="torneo"${e.torneo?' checked':''}> È un torneo</label>
  <p class="muted">Con quota o caparra le prenotazioni restano «in attesa di conferma» (tengono il posto) finché lo staff non conferma la caparra ricevuta di persona.</p>
+ ${!nuovo&&typeof SQ!=='undefined'?`<button type="button" class="s" id="evsqb">${PGICO.i('👥')} Squadra dell'evento</button>`:''}
  <div class="mbt">${!nuovo&&!e.annullato?'<button type="button" class="danger" id="evdel">Annulla evento</button>':''}<button type="button" class="s" data-close>Chiudi</button><button class="p">Salva</button></div></form>`);
- const f=o.querySelector('#evf');{const mo=f.elements.max_ospiti,qb=o.querySelector('#evqo');if(mo&&qb)mo.addEventListener('input',()=>{qb.hidden=!(+String(mo.value).replace(',','.')>0)})}
+ const f=o.querySelector('#evf'),cop=window.COP?COP.campo(f,e):null; /* v41.27.3: «Carica copertina» */{const mo=f.elements.max_ospiti,qb=o.querySelector('#evqo');if(mo&&qb)mo.addEventListener('input',()=>{qb.hidden=!(+String(mo.value).replace(',','.')>0)})}
  f.onsubmit=async ev=>{ev.preventDefault();if(!numForm(f))return;const F=new FormData(f),n=k=>F.get(k).trim()===''?null:+F.get(k).replace(',','.');
   const d={titolo:F.get('titolo').trim(),descrizione:F.get('descrizione').trim()||null,luogo:F.get('luogo').trim()||null,immagine:F.get('immagine').trim()||null,inizio:fromInput(dateTime24Val('ev-inizio')),chiusura:fromInput(dateTime24Val('ev-chiusura')),posti:+F.get('posti'),quota:n('quota'),caparra:n('caparra'),solo_soci:!!F.get('solo_soci'),max_ospiti:Math.max(0,Math.min(MAXOSP,Math.floor(+F.get('max_ospiti')||0))),torneo:!!F.get('torneo')};d.quota_ospiti=d.max_ospiti>0?n('quota_ospiti'):null;
   if(e.id)d.id=e.id;if(!d.titolo)return modal('Il titolo è obbligatorio.',{cancel:false});if(!d.inizio||!d.chiusura)return modal('Inserisci data e ora di inizio e di chiusura prenotazioni valide.',{cancel:false});
   if((nuovo||d.inizio!==e.inizio)&&new Date(d.inizio)<new Date())return modal('La data dell\'evento non può essere nel passato.',{cancel:false});
   if(new Date(d.chiusura)>new Date(d.inizio))return modal('La chiusura delle prenotazioni deve essere prima dell\'inizio.',{cancel:false});
   if(d.immagine&&!safeUrl(d.immagine))return modal('Il link della locandina deve iniziare con https://',{cancel:false});
-  try{await EV.save(d);toast('Evento salvato');o.close();eventi()}catch(x){modal(evMsg(x),{cancel:false})}};
+  try{await(cop?COP.salva(cop,d,e,()=>EV.save(d,nuovo)):EV.save(d));toast('Evento salvato');o.close();eventi()}catch(x){modal(x&&x.user&&window.COP?COP.msg(x):evMsg(x),{cancel:false})}};
+ if(o.querySelector('#evsqb'))o.querySelector('#evsqb').onclick=()=>SQ.editor(e);
  if(o.querySelector('#evdel'))o.querySelector('#evdel').onclick=async()=>{if(!await ask('Annullare l\'evento? Resterà visibile come «annullato» e non si potrà più prenotare.'))return;try{await EV.save({id:e.id,annullato:true});toast('Evento annullato');o.close();eventi()}catch(x){toast(evMsg(x))}}}
 async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=>m.id===id);return m?memberName(m):'(socio non collegato)'};
  let ps;try{ps=await EV.prenotati(e.id)}catch(x){return toast(evMsg(x))}
@@ -164,3 +185,32 @@ const _serata=views.serata;views.serata=async(...a)=>{await _serata(...a);{V.ins
 const _profilo=views.profilo;views.profilo=async(...a)=>{await _profilo(...a);if(window._pv||!DB.remote||DB.status!=='online'||!(await DB.remote.user()))return;const h=await mieiEventiHtml();if(!h||location.hash!=='#profilo')return;V.insertAdjacentHTML('beforeend',h);
  $('#goev').onclick=()=>{window._evid=null;go('eventi')};V.querySelectorAll('[data-mev]').forEach(r=>r.onclick=e=>{if(e.target.closest('a'))return;openEvent(r.dataset.mev)})};
 views.eventi=eventi;
+// v41.27.3 — la schermata dell'evento non si riapre più da sola. Prima, dopo aver chiuso il pannello, l'indirizzo restava #eventi/<id>
+// e window._evid restava impostato: ogni ridisegno della lista Eventi (cambio modalità admin/utente, aggiornamento dati, azioni nell'evento) riapriva il pannello.
+const evHashEv=()=>/^eventi\/.+/.test(location.hash.slice(1));
+let evAuto=evHashEv(),evRichiesta=false; // link #eventi/<id> all'avvio: apre il dettaglio una volta
+const evPanelAperto=()=>document.querySelector('.mdl[data-evdetail]');
+function evRiempi(o,html){const box=o.querySelector('.mbox'),t=box.querySelector('.mtt');box.innerHTML=(t?t.outerHTML:'')+html}
+// il pannello è stato chiuso (Chiudi, tocco fuori, tasto Indietro): via l'id dell'evento dall'indirizzo, senza nuove voci di cronologia
+// chiusura sincrona: «Chiudi», tocco fuori e le azioni che chiudono il pannello (o.close) — l'observer arriva solo dopo, a microtask
+function evSegnaChiuso(){window._evid=null;evAuto=false;evRichiesta=false}
+function evPannelloChiuso(){if(evPanelAperto())return;window._evid=null;evAuto=false;evRichiesta=false;
+ if(/^eventi\//.test(location.hash.slice(1))){
+  if(String(window._curKey||'').startsWith('eventi/'))window._curKey='eventi';
+  // v41.27.3 — se la voce precedente della cronologia è già la lista #eventi (pannello aperto da lì), si torna a quella voce invece di
+  // riscrivere questa: altrimenti restano due #eventi di fila e un Indietro sembra non fare nulla. Altrimenti (link condiviso, avvio) si riscrive.
+  if(evPrecLista()){history.back();return}
+  history.replaceState(history.state,'',location.pathname+location.search+'#eventi')}}
+// la voce precedente della cronologia è #eventi? (Navigation API, solo voci dello stesso documento; se non disponibile: no)
+function evPrecLista(){try{const nv=window.navigation;if(!nv||!nv.currentEntry)return false;const i=nv.currentEntry.index;if(!(i>0))return false;
+  const e=nv.entries()[i-1];if(!e||!e.sameDocument)return false;const u=new URL(e.url);return u.pathname===location.pathname&&u.search===location.search&&u.hash==='#eventi'}catch(x){return false}}
+let evAttesaPop=false;
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.removedNodes)if(n.nodeType===1&&n.matches&&n.matches('.mdl[data-evdetail]')){
+  // «Chiudi»/tocco fuori: il pannello sparisce prima che history.back() tolga la voce del pannello; si aspetta quel popstate per non riscrivere la voce sbagliata
+  if(history.state&&history.state.ov)evAttesaPop=true;else evPannelloChiuso()}}).observe(document.body,{childList:true});
+addEventListener('popstate',()=>{if(evAttesaPop){evAttesaPop=false;evPannelloChiuso()}});
+// nuova navigazione verso un evento (tocco su un evento, link interno, Avanti del browser): il dettaglio si apre una volta
+addEventListener('hashchange',()=>{if(evHashEv()){evAuto=true;evRichiesta=true;
+  // se la lista Eventi è già stata ridisegnata per questo indirizzo (senza pannello), apre ora il dettaglio, una volta sola
+  setTimeout(()=>{if(evRichiesta&&window._cur==='eventi'&&!evPanelAperto()&&!document.body.classList.contains('gate'))eventi()},0)}});
+{const _oe=openEvent;openEvent=function(id){evAuto=true;return _oe(id)}}
