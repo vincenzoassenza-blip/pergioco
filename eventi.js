@@ -72,11 +72,17 @@ async function eventi(){navSerata();
  {const nv=V.querySelector('.evc.evnuovo'),ar=V.querySelector('[data-ar]');if(nv&&ar)ar.closest('.seg').before(nv)} // v41.26.6: evento nuovo anche sopra l'interruttore Prossimi/Archivio (staff)
  if($('#evnew'))$('#evnew').onclick=()=>evForm({});
  V.querySelectorAll('[data-ev]').forEach(c=>c.onclick=()=>openEvent(c.dataset.ev));
- if(window._evid){const ex=es.find(e=>e.id===window._evid);if(ex)evDetail(ex,myP(ex.id),info[ex.id])}}
+ // v41.27.3 — il dettaglio si apre da solo al massimo una volta per navigazione (tocco su un evento o link #eventi/<id>):
+ // i ridisegni (cambio modalità, aggiornamento dati) non riaprono un pannello chiuso; se il pannello è ancora aperto lo aggiornano sul posto
+ if(evRichiesta&&evHashEv())evAuto=true;
+ const aperto=evPanelAperto();
+ if(window._evid&&(evAuto||aperto)){evAuto=false;evRichiesta=false;const ex=es.find(e=>e.id===window._evid);if(ex)evDetail(ex,myP(ex.id),info[ex.id])}}
 async function evDetail(e,p,i){if(e&&e.id){if(typeof STASERA!=='undefined'&&STASERA.seen)STASERA.seen(e);window._evid=e.id;const hk='eventi/'+encodeURIComponent(e.id);window._cur=window._cur||'eventi';window._curKey=hk;if(location.hash.slice(1)!==hk)location.hash=hk}const staff=adminMode(),ms=await DB.members(),mn=id=>{const m=ms.find(m=>m.id===id);return m?memberName(m):'Socio'};
  i=i||await EV.info(e.id).catch(()=>null);const conc=concluso(e),aperto=!e.annullato&&!conc&&new Date(e.chiusura)>new Date(),attiva=p&&ATTIVE.includes(p.stato);
  const nomi=(i&&i.nomi||[]).map(n=>{const k=n.n_ospiti!=null?+n.n_ospiti:(n.ospite?1:0);return(n.member_id?mLink(n.member_id,esc(mn(n.member_id))+lv(n.member_id)):esc(mn(n.member_id)))+(k>0?` <span class="muted">+${k} ${k===1?'ospite':'ospiti'}</span>`:'')});
- const o=openPanel(`${safeUrl(e.immagine)?`<img class="evimg big" src="${esc(safeUrl(e.immagine))}" alt="" referrerpolicy="no-referrer">`:''}<h3>${esc(e.titolo)}</h3>
+ let o=evPanelAperto();const riusa=!!o;if(!riusa)o=openPanel('');o.dataset.evdetail=String(e.id);
+ if(!riusa){const _oc=o.close;o.close=function(v){evSegnaChiuso();return _oc.call(this,v)}}
+ const contenuto=`${safeUrl(e.immagine)?`<img class="evimg big" src="${esc(safeUrl(e.immagine))}" alt="" referrerpolicy="no-referrer">`:''}<h3>${esc(e.titolo)}</h3>
  <p>${PGICO.i('📅')} <b>${evDay(e.inizio)?linkEvening(evDay(e.inizio),evData(e.inizio)):esc(evData(e.inizio))}</b>${e.luogo?`<br>${PGICO.i('📍')} ${esc(e.luogo)}`:''}<br>${PGICO.i('⏰')} Prenotazioni fino a ${esc(evData(e.chiusura))}</p>
  ${e.descrizione?`<p class="evdesc">${esc(e.descrizione)}</p>`:''}
  <div class="evtags">${e.annullato?'<span class="evb off">Evento annullato</span>':''}${conc?`<span class="evb evconc">${PGICO.i('🏁')} Concluso</span>`:''}${e.torneo?('<span class="evb t">'+PGICO.i('🏆')+' Torneo</span>'):''}${e.solo_soci?'<span class="evb t">Solo soci in regola con la quota</span>':'<span class="evb t">Aperto a tutti</span>'}${maxOsp(e)?`<span class="evb t">Ospiti ammessi (fino a ${maxOsp(e)} per socio)</span>`:''}${i?`<span class="evb st">${i.occupati}/${e.posti} posti${i.attesa?` · ${i.attesa} in lista d'attesa`:''}</span>`:''}</div>
@@ -90,7 +96,8 @@ async function evDetail(e,p,i){if(e&&e.id){if(typeof STASERA!=='undefined'&&STAS
  ${!e.annullato?`<button type="button" class="s evfull" id="evshare">${PGICO.i('📤')} Condividi</button>`:''}
  ${nomi.length?`<details><summary>Chi partecipa (${nomi.length})</summary><ul class="lbl">${nomi.map(n=>`<li>${n}</li>`).join('')}</ul></details>`:''}
  ${staff?('<hr><div class="mbt"><button class="p" id="evpr">'+PGICO.i('👥')+' Prenotati</button><button class="s" id="evedit"'+(conc?' disabled title="Evento concluso: riaprilo per modificarlo"':'')+'>'+PGICO.i('✏️')+' Modifica</button></div>'+(conc?`<p class="muted evconcda">Chiuso${e.concluso_da?' da '+esc(e.concluso_da):''} il ${esc(evData(e.concluso_il))}.</p><button type="button" class="s evfull" id="evriapri">${PGICO.i('↩️')} Riapri evento</button>`:(!e.annullato&&new Date(e.inizio)<=new Date()?`<button type="button" class="s evfull" id="evchiudi">${PGICO.i('🏁')} Chiudi evento</button>`:''))):''}
- <div class="mbt"><button class="s" data-close>Chiudi</button></div>`);
+ <div class="mbt"><button class="s" data-close>Chiudi</button></div>`;
+ evRiempi(o,contenuto);
  const q=s=>o.querySelector(s),re=()=>{o.close();eventi()};
  if(q('#evgw'))ospitiUI(q('#evgw'),e);
  if(typeof SQ!=='undefined')SQ.evento(q('#evsq'),e); // v41.27 squadra dell'evento + «Grazie 🙌»
@@ -178,3 +185,32 @@ const _serata=views.serata;views.serata=async(...a)=>{await _serata(...a);{V.ins
 const _profilo=views.profilo;views.profilo=async(...a)=>{await _profilo(...a);if(window._pv||!DB.remote||DB.status!=='online'||!(await DB.remote.user()))return;const h=await mieiEventiHtml();if(!h||location.hash!=='#profilo')return;V.insertAdjacentHTML('beforeend',h);
  $('#goev').onclick=()=>{window._evid=null;go('eventi')};V.querySelectorAll('[data-mev]').forEach(r=>r.onclick=e=>{if(e.target.closest('a'))return;openEvent(r.dataset.mev)})};
 views.eventi=eventi;
+// v41.27.3 — la schermata dell'evento non si riapre più da sola. Prima, dopo aver chiuso il pannello, l'indirizzo restava #eventi/<id>
+// e window._evid restava impostato: ogni ridisegno della lista Eventi (cambio modalità admin/utente, aggiornamento dati, azioni nell'evento) riapriva il pannello.
+const evHashEv=()=>/^eventi\/.+/.test(location.hash.slice(1));
+let evAuto=evHashEv(),evRichiesta=false; // link #eventi/<id> all'avvio: apre il dettaglio una volta
+const evPanelAperto=()=>document.querySelector('.mdl[data-evdetail]');
+function evRiempi(o,html){const box=o.querySelector('.mbox'),t=box.querySelector('.mtt');box.innerHTML=(t?t.outerHTML:'')+html}
+// il pannello è stato chiuso (Chiudi, tocco fuori, tasto Indietro): via l'id dell'evento dall'indirizzo, senza nuove voci di cronologia
+// chiusura sincrona: «Chiudi», tocco fuori e le azioni che chiudono il pannello (o.close) — l'observer arriva solo dopo, a microtask
+function evSegnaChiuso(){window._evid=null;evAuto=false;evRichiesta=false}
+function evPannelloChiuso(){if(evPanelAperto())return;window._evid=null;evAuto=false;evRichiesta=false;
+ if(/^eventi\//.test(location.hash.slice(1))){
+  if(String(window._curKey||'').startsWith('eventi/'))window._curKey='eventi';
+  // v41.27.3 — se la voce precedente della cronologia è già la lista #eventi (pannello aperto da lì), si torna a quella voce invece di
+  // riscrivere questa: altrimenti restano due #eventi di fila e un Indietro sembra non fare nulla. Altrimenti (link condiviso, avvio) si riscrive.
+  if(evPrecLista()){history.back();return}
+  history.replaceState(history.state,'',location.pathname+location.search+'#eventi')}}
+// la voce precedente della cronologia è #eventi? (Navigation API, solo voci dello stesso documento; se non disponibile: no)
+function evPrecLista(){try{const nv=window.navigation;if(!nv||!nv.currentEntry)return false;const i=nv.currentEntry.index;if(!(i>0))return false;
+  const e=nv.entries()[i-1];if(!e||!e.sameDocument)return false;const u=new URL(e.url);return u.pathname===location.pathname&&u.search===location.search&&u.hash==='#eventi'}catch(x){return false}}
+let evAttesaPop=false;
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.removedNodes)if(n.nodeType===1&&n.matches&&n.matches('.mdl[data-evdetail]')){
+  // «Chiudi»/tocco fuori: il pannello sparisce prima che history.back() tolga la voce del pannello; si aspetta quel popstate per non riscrivere la voce sbagliata
+  if(history.state&&history.state.ov)evAttesaPop=true;else evPannelloChiuso()}}).observe(document.body,{childList:true});
+addEventListener('popstate',()=>{if(evAttesaPop){evAttesaPop=false;evPannelloChiuso()}});
+// nuova navigazione verso un evento (tocco su un evento, link interno, Avanti del browser): il dettaglio si apre una volta
+addEventListener('hashchange',()=>{if(evHashEv()){evAuto=true;evRichiesta=true;
+  // se la lista Eventi è già stata ridisegnata per questo indirizzo (senza pannello), apre ora il dettaglio, una volta sola
+  setTimeout(()=>{if(evRichiesta&&window._cur==='eventi'&&!evPanelAperto()&&!document.body.classList.contains('gate'))eventi()},0)}});
+{const _oe=openEvent;openEvent=function(id){evAuto=true;return _oe(id)}}
