@@ -48,6 +48,12 @@ const panelText=p=>p.evaluate(()=>[...document.querySelectorAll('dialog,.panel,[
   chk(/char_length\(btrim\(ruolo_libero\)\) between 1 and 40/.test(sql),'sql: ruolo libero 1–40 caratteri');
   chk(/then 20 else 15 end \+ 5\*\(k-1\), case when t then 30 else 25 end/.test(sql),'sql: XP 15/20 + 5 per ruolo, tetto 25/30');
   chk(/exists\(select 1 from public\.evento_pren p where p\.evento_id=e\.id and p\.presente\)/.test(sql),'sql: XP solo per eventi con almeno una presenza');
+  const sql1=fs.readFileSync(path.join(__dirname,'../supabase/migrate-v41.27.1.sql'),'utf8');
+  const pu=sql1.split('function public.ev_puo_ringraziare(')[1].split('$$;')[0];
+  chk(!/p\.ospite is null/.test(pu),'sql 41.27.1: prenotazione con ospiti riconosciuta');
+  chk(/s\.member_id<>p_member/.test(pu)&&/exists\(select 1 from public\.evento_squadra s where s\.evento_id=p_evento and s\.member_id=p_member\)/.test(pu),'sql 41.27.1: serve un compagno; anche chi è in squadra può ringraziare');
+  chk(/where g\.member_id<>p_member/.test(sql1),'sql 41.27.1: il proprio «Grazie» non conta per se stessi');
+  chk(/set search_path = public/.test(pu)&&/security definer/.test(pu)&&/revoke all on function public\.ev_puo_ringraziare\(uuid,text\) from public, anon, authenticated/.test(sql1),'sql 41.27.1: security definer, search_path fisso, niente public/anon/authenticated');
   const js=fs.readFileSync(path.join(__dirname,'../squadra.js'),'utf8');
   chk(!/'Master'|\bmaster\b/i.test(js.replace(/\/\/.*$/gm,'')),'niente ruolo «Master»');chk(!/\bclub\b|ludoteca/i.test(js.replace(/views\.|go\('ludoteca'\)/g,'')),'niente «club»/«ludoteca» nei testi');
 

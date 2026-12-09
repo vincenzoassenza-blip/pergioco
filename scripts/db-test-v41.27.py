@@ -52,7 +52,6 @@ begin
   begin perform public.evento_squadra_aggiungi(e1,'zz-s2','libero','   '); r:=r||'libero_vuoto=PASSATO;'; exception when others then r:=r||'libero_vuoto=negato;'; end;
   begin perform public.evento_squadra_aggiungi(e1,'zz-s2','master',null); r:=r||'ruolo_ignoto=PASSATO;'; exception when others then r:=r||'ruolo_ignoto=negato;'; end;
   begin perform public.evento_squadra_aggiungi(e1,'zz-nessuno','aiuto',null); r:=r||'socio_ignoto=PASSATO;'; exception when others then r:=r||'socio_ignoto=negato;'; end;
-  perform public.evento_squadra_aggiungi(e1,'zz-s3','aiuto',null);
   -- 2) socio u1: niente scritture né letture dirette
   perform set_config('role','postgres', true);
   perform set_config('request.jwt.claims', json_build_object('sub',u1,'role','authenticated')::text, true);
@@ -79,14 +78,17 @@ begin
   begin perform public.evento_grazie_toggle(e1); r:=r||'grazie_non_confermato=PASSATO;'; exception when others then r:=r||'grazie_non_confermato=negato;'; end;
   perform set_config('role','postgres', true);
   perform set_config('request.jwt.claims', json_build_object('sub',u2,'role','authenticated')::text, true);
+  perform set_config('role','postgres', true);
+  insert into public.evento_squadra(evento_id,member_id,ruolo) values (e1,'zz-s3','aiuto');
   perform set_config('role','authenticated', true);
-  begin perform public.evento_grazie_toggle(e1); r:=r||'grazie_se_stesso=PASSATO;'; exception when others then r:=r||'grazie_se_stesso=negato;'; end;
+  begin j:=public.evento_grazie_toggle(e1); r:=r||'grazie_se_stesso='||(j->>'mio')||'/'||(j->>'grazie')||';'; exception when others then r:=r||'grazie_se_stesso=negato;'; end;
+  j:=public.socio_contributi('zz-s2'); r:=r||'grazie_ricevuti_da_compagno='||(j->>'grazie')||';';
   -- 4) esperienza: prima nessuna presenza → niente; poi presenze su e1 ed e4 (torneo)
   perform set_config('role','postgres', true);
   select coalesce((select xp from public.squadra_xp() where member_id='zz-s2'),0) into n; r:=r||'xp_senza_presenze='||n||';';
   update public.evento_pren set presente=true where evento_id in (e1,e4) and member_id='zz-s1';
   select xp into n from public.squadra_xp() where member_id='zz-s2'; r:=r||'xp_squadra='||n||';';
-  select xp into n from public.squadra_xp() where member_id='zz-s3'; r:=r||'xp_aiuto='||n||';';
+  select coalesce((select xp from public.squadra_xp() where member_id='zz-s3'),0) into n; r:=r||'xp_aiuto='||n||';';
   select dettaglio->'squadra'->>1 into s from public.member_xp() where member_id='zz-s2'; r:=r||'member_xp_dettaglio='||s||';';
   perform set_config('request.jwt.claims', json_build_object('sub',u1,'role','authenticated')::text, true);
   perform set_config('role','authenticated', true);
@@ -105,6 +107,14 @@ begin
   begin perform public.evento_grazie_toggle(e1); r:=r||'anon_grazie=PASSATO;'; exception when others then r:=r||'anon_grazie=negato;'; end;
   begin perform public.socio_contributi('zz-s2'); r:=r||'anon_contributi=PASSATO;'; exception when others then r:=r||'anon_contributi=negato;'; end;
   perform set_config('role','postgres', true);
+  -- v41.27.1: squadra di una sola persona → non può ringraziare se stessa; prenotazione con ospiti riconosciuta
+  perform set_config('role','postgres', true);
+  set local session_replication_role = replica;
+  insert into public.eventi(titolo,inizio,chiusura,posti) values ('ZZ solo',now()-interval '1 day',now()-interval '2 days',10) returning id into e2;
+  insert into public.evento_squadra(evento_id,member_id,ruolo) values (e2,'zz-s2','ideatore');
+  insert into public.evento_pren(evento_id,user_id,member_id,stato,ospite,ospiti_nomi) values (e2,u1,'zz-s1','confermata','Ospite X',array['Ospite X']);
+  set local session_replication_role = origin;
+  r:=r||'solo_se_stesso='||public.ev_puo_ringraziare(e2,'zz-s2')::text||';partecipante_con_ospiti='||public.ev_puo_ringraziare(e2,'zz-s1')::text||';';
   raise exception 'RISULTATI: %', r;
 end $t$;
 """
@@ -114,10 +124,11 @@ if not m: print('ERRORE',out[:1500]); sys.exit(1)
 res=dict(x.split('=',1) for x in m.group(1).strip(';').split(';'))
 attesi={'libero_pulito':'Cuoco_di_sala','doppione':'negato','doppione_libero':'negato','libero_41':'negato','libero_html':'negato','libero_vuoto':'negato',
  'ruolo_ignoto':'negato','socio_ignoto':'negato','socio_aggiunge':'negato','socio_toglie':'negato','select_diretto':'negato','insert_grazie_diretto':'negato',
- 'squadra_xp_diretto':'negato','info_n':'4','info_puo':'true','info_senza_cognome':'true','grazie_1':'true/1','grazie_2':'false/0','grazie_3':'true/1',
+ 'squadra_xp_diretto':'negato','info_n':'3','info_puo':'true','info_senza_cognome':'true','grazie_1':'true/1','grazie_2':'false/0','grazie_3':'true/1',
  'grazie_futuro':'negato','grazie_annullato':'negato','info_annullato_n':'0','albo_e1':'true','albo_e2':'false','albo_e3':'false','albo_e4':'true','albo_ordine':'true','albo_limite':'true',
- 'grazie_non_confermato':'negato','grazie_se_stesso':'negato','xp_senza_presenze':'0','xp_squadra':'45','xp_aiuto':'15','member_xp_dettaglio':'45',
+ 'grazie_non_confermato':'negato','grazie_se_stesso':'true/2','xp_senza_presenze':'0','xp_squadra':'45','xp_aiuto':'15','member_xp_dettaglio':'45',
  'contrib_n':'2','fam_ideatore':'1','fam_narratore':'2','fam_braccio':'1','fam_org':'0','grazie_ricevuti':'1','svolti':'2','staff_toglie_rimasti':'0',
+ 'grazie_ricevuti_da_compagno':'1','solo_se_stesso':'false','partecipante_con_ospiti':'true',
  'anon_info':'negato','anon_albo':'negato','anon_grazie':'negato','anon_contributi':'negato'}
 bad=0
 for k,v in attesi.items():
