@@ -1,7 +1,10 @@
 // v29 — "Sfida equilibrata": propone i giochi più equilibrati per un gruppo di soci.
 // Dati: partite registrate (RLS esistente: lettura per utenti autenticati) + game_meta (fortuna; lettura già consentita agli autenticati).
 // Le risposte alle domande "pochi dati" sono salvate per socio in member_profile_gioco (migrate-v29.sql), così non si richiedono due volte.
-const EQ={MIN_N:5,FULL_N:10,TIME:{'30':30,'60':60,'120':120,'0':0},PREF:['ind','new','known'],FREQ:['raro','spesso','vet'],GUSTO:['strat','mix','luck'],
+// v41.27.5 — correzioni: gioco sconosciuto = incertezza (non parità perfetta), equilibrio dimostrato premiato, numero di giocatori ideale da BGG, frasi che spiegano il motivo vero.
+// Pesi (punti su ~100): NEU 60 = voto neutro di un gioco di cui non si sa nulla; NEWP 88 = lo stesso se si è scelto «Nuovo per tutti»;
+// best +12 / rec +5 / fuori dai consigliati −14 (−6 se BGG indica solo il «migliore»); equilibrio dimostrato fino a +12 (cresce con le partite decisive, si annulla se uno domina).
+const EQ={MIN_N:5,FULL_N:10,NEU:60,NEWP:88,W:{best:12,rec:5,no:-14,noBest:-6,prov:12},TIME:{'30':30,'60':60,'120':120,'0':0},PREF:['ind','new','known'],FREQ:['raro','spesso','vet'],GUSTO:['strat','mix','luck'],
  hash(s){let h=2166136261;for(const c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0},
  // esperienza/forza di ogni partecipante nel gioco g
  stats(ps,ids,games){const comp=ps.filter(p=>!p.coop&&Array.isArray(p.players)),S={};
@@ -14,41 +17,77 @@ const EQ={MIN_N:5,FULL_N:10,TIME:{'30':30,'60':60,'120':120,'0':0},PREF:['ind','
   return{S,comp}},
  rel(o,k=3){return o&&o.n?(o.w+k*o.exp/o.n)/(o.exp+k*o.exp/o.n):1}, // win rate rispetto all'atteso, smussato verso 1
  // scontri diretti nel gioco tra i partecipanti
- h2h(comp,ids,gid){const set=new Set(ids),W={};let pairs=0,sum=0;
-  comp.forEach(p=>{if(p.gameId!==gid)return;const pr=p.players.filter(x=>set.has(x.memberId));if(pr.length<2)return;
+ h2h(comp,ids,gid){const set=new Set(ids),W={};let pairs=0,sum=0,tot=0,dec=0;
+  comp.forEach(p=>{if(p.gameId!==gid)return;const pr=p.players.filter(x=>set.has(x.memberId));if(pr.length<2)return;tot++;if(pr.some(x=>x.winner)&&pr.some(x=>!x.winner))dec++;
    pr.forEach(a=>pr.forEach(b=>{if(a!==b&&a.winner&&!b.winner){const k=a.memberId+'>'+b.memberId;W[k]=(W[k]||0)+1}}))});
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=W[ids[i]+'>'+ids[j]]||0,b=W[ids[j]+'>'+ids[i]]||0;if(a+b){pairs++;sum+=Math.abs(a-b)/(a+b+2)}}
-  return{v:pairs?sum/pairs:0,n:pairs}},
+  return{v:pairs?sum/pairs:0,n:pairs,tot,dec,all:ids.length*(ids.length-1)/2}},
+ // numero di giocatori da BGG (games.best_players/rec_players, con game_meta come ripiego); nessun dato = nessun effetto
+ ints(a){return Array.isArray(a)?a.filter(x=>Number.isInteger(x)&&x>=1&&x<=100).slice(0,20):[]},
+ fit(g,M,n){const best=EQ.ints(g&&g.best&&g.best.length?g.best:M&&M.best),rec=EQ.ints(g&&g.rec&&g.rec.length?g.rec:M&&M.rec),W=EQ.W;
+  if(!best.length&&!rec.length)return{k:null,d:0,best,rec};
+  if(best.includes(n))return{k:'best',d:W.best,best,rec};
+  if(rec.includes(n))return{k:'rec',d:W.rec,best,rec};
+  return{k:'no',d:rec.length?W.no:W.noBest,best,rec}},
+ rng(a){const s=[...new Set(a)].sort((x,y)=>x-y),o=[];for(let i=0;i<s.length;){let j=i;while(j+1<s.length&&s[j+1]===s[j]+1)j++;o.push(j>i?`${s[i]}–${s[j]}`:`${s[i]}`);i=j+1}return o.join(', ')},
+ fitTxt(f,n){if(!f||!f.k)return'';if(f.k==='best')return`Rende al meglio in ${EQ.rng(f.best)}`;if(f.k==='rec')return`Consigliato in ${EQ.rng(f.rec)} (BGG)`;
+  return f.best.length?`Rende meno in ${n}: meglio in ${EQ.rng(f.best)} (BGG)`:`Consigliato in ${EQ.rng(f.rec)}, non in ${n} (BGG)`},
  // peso dei dati reali per persona (0..1): sotto MIN_N partite servono le domande
  wData(s){return Math.min(1,s.n/EQ.FULL_N)},
  needQuiz(S,ids){return ids.filter(id=>S[id].n<EQ.FULL_N)},
- score(g,ctx){const{S,comp,ids,Q,meta,pref}=ctx,M=meta[g.id]||{},luck=M.luck!=null?M.luck:1;
+ score(g,ctx){const{S,comp,ids,Q,meta,pref}=ctx,M=meta[g.id]||{},luck=M.luck!=null?M.luck:1,nPl=ctx.n>0?ctx.n:ids.length;
   const per=ids.map(id=>{const s=S[id],wd=EQ.wData(s),q=Q[id]||null,a=s.g[g.id];
    const eD=a?1-Math.exp(-a.n/3):0,fq=q?EQ.FREQ.indexOf(q.freq):-1,kn=!!(a&&a.n)||!!(q&&q.known.includes(g.id));
    const eQ=q?(kn?[0.45,0.65,0.85][fq]:[0,0.08,0.2][fq]):eD;
    const E=q?wd*eD+(1-wd)*eQ:eD;
    const sk=a&&a.n>=2?EQ.rel(a):EQ.rel(s.cat[typeof gMain==='function'?gMain(g):'']||s);
    const skQ=q?[0.85,1,1.2][fq]:sk,skill=q?wd*sk+(1-wd)*skQ:sk;
-   const gu=q?q.gusto:null;
-   return{E,F:skill*(0.6+0.8*E),gu,kn:!!kn,played:a?a.n:0}});
+   const gu=q?q.gusto:null,c=Math.max(wd,q?0.7:0,a?Math.min(1,a.n/3):0); // c = quanto ci fidiamo dei dati su questa persona (0..1)
+   return{E,F:skill*(0.6+0.8*E),gu,kn:!!kn,played:a?a.n:0,c}});
   const F=per.map(x=>x.F),m=F.reduce((a,b)=>a+b,0)/F.length,sd=Math.sqrt(F.reduce((a,b)=>a+(b-m)**2,0)/F.length);
   const imb=Math.min(1,sd/(m||1)),Es=per.map(x=>x.E),gap=Math.max(...Es)-Math.min(...Es);
   const lf=1-0.15*luck*Math.min(1,(imb+gap)*2);       // la fortuna aiuta soprattutto quando i livelli differiscono
   const H=EQ.h2h(comp,ids,g.id);
-  let s=100*(1-(0.5*imb*lf+0.3*H.v+0.2*gap*lf));
-  const gs=per.map(x=>x.gu).filter(Boolean);if(gs.length){const t=gs.reduce((a,x)=>a+EQ.GUSTO.indexOf(x)-1,0)/gs.length;s-=6*Math.abs(t-(luck-1))}
+  const raw=100*(1-(0.5*imb*lf+0.3*H.v+0.2*gap*lf));
+  const conf=per.reduce((a,x)=>a+x.c,0)/per.length;
   const allNew=per.every(x=>!x.played&&!x.kn),allKnow=per.every(x=>x.E>=0.3);
-  if(pref==='new')s+=allNew?8:-6;if(pref==='known')s+=allKnow?8:-6;
-  return{g,s,imb,gap,h:H,luck,allNew,allKnow,per}},
- why(r,i){const h=EQ.hash(r.g.id+'|'+i),pk=a=>a[h%a.length],out=[];
-  if(r.h.n&&r.h.v<0.2)out.push(pk(['Nei vostri scontri diretti a questo gioco siete quasi pari.','Tra di voi qui il conto è in equilibrio: nessuno domina.','Le partite già fatte tra voi a questo gioco sono finite in modo vario.']));
-  else if(r.h.n)out.push(pk(['Qualcuno qui ha vinto più spesso, ma il resto compensa.','Gli scontri diretti pendono un po\', ma i livelli sono vicini.']));
-  if(r.allNew)out.push(pk(['Nessuno di voi lo conosce: partite tutti dallo stesso via.','È nuovo per tutti, quindi si parte alla pari.','Si scopre insieme: nessun vantaggio di esperienza.']));
-  else if(r.gap<0.2)out.push(pk(['Avete un\'esperienza simile con questo gioco.','Lo conoscete più o meno allo stesso modo.','Livelli di esperienza vicini: partita aperta.']));
-  else if(r.luck>=1.5)out.push(pk(['Un po\' di fortuna rimescola le carte e livella le differenze.','Il caso dà una mano anche a chi ha meno esperienza.']));
-  if(r.imb<0.12&&out.length<2)out.push(pk(['Sulla carta ve la giocate alla pari.','Il pronostico è davvero incerto.','Difficile dire chi vincerà: ottimo segno.']));
-  if(!out.length)out.push(pk(['Tra i giochi possibili è quello con meno squilibri.','Buon compromesso tra esperienza e talento del gruppo.']));
-  return out.slice(0,2).join(' ')}};
+  // pochi dati = voto neutro: il calcolo conta solo quanto ci fidiamo dei dati; un gioco che nessuno conosce è un'incognita, non una parità perfetta
+  let s=allNew?(pref==='new'?EQ.NEWP:EQ.NEU):EQ.NEU+conf*(raw-EQ.NEU);
+  const gs=per.map(x=>x.gu).filter(Boolean);if(gs.length){const t=gs.reduce((a,x)=>a+EQ.GUSTO.indexOf(x)-1,0)/gs.length;s-=6*Math.abs(t-(luck-1))}
+  // equilibrio dimostrato: partite già fatte insieme (decisive) e finite in modo vario, su buona parte delle coppie
+  let prov=0;if(H.dec>=2&&H.n&&pref!=='new')prov=EQ.W.prov*Math.min(1,H.dec/4)*Math.max(0,1-H.v/0.4)*Math.min(1,(H.n/(H.all||1))/0.67);
+  s+=prov;
+  const f=EQ.fit(g,M,nPl);s+=f.d;
+  if(pref==='new'&&!allNew)s-=25; // «Nuovo per tutti»: i giochi già giocati non possono battere quelli davvero nuovi
+  if(pref==='known')s+=allKnow?8:-6;
+  return{g,s,imb,gap,h:H,luck,allNew,allKnow,per,conf,prov,fit:f,pref,n:nPl}},
+ // frasi: ogni motivo ha una priorità; si scelgono i due più forti, evitando i motivi e le frasi già usati dalle schede precedenti (used)
+ why(r,i,used){used=used||{t:new Set(),k:new Set()};const h=EQ.hash(r.g.id+'|'+i),R=[],H=r.h,nn=H.dec|0;
+  const pk=a=>{for(let j=0;j<a.length;j++){const t=a[(h+j)%a.length];if(!used.t.has(t)){used.t.add(t);return t}}return a[h%a.length]};
+  const add=(k,p,a)=>R.push({k,p,a});
+  if(r.prov>=3)add('prov',100+r.prov,[`L'avete già giocato insieme ${nn} volte e i risultati sono stati vari: l'equilibrio è dimostrato.`,`Tra di voi ${nn} partite decisive a questo gioco e nessuno domina: qui si è già visto che siete pari.`,`Le ${nn} partite fatte insieme a questo gioco sono finite in modo vario.`,`Già ${nn} sfide decisive a questo gioco e il conto resta in pari: equilibrio provato sul campo.`,`Avete già misurato le forze in ${nn} partite a questo gioco: nessuno prevale.`]);
+  else if(H.dec>=2&&H.v>=0.5)add('dom',90,['Nei vostri scontri diretti a questo gioco uno dei due vince quasi sempre: l\'equilibrio è più difficile.','Qui tra voi c\'è già un favorito: le partite fatte pendono da una parte.']);
+  else if(H.n&&H.v<0.2)add('h2h',52,['Nei vostri scontri diretti a questo gioco siete quasi pari.','Le partite già fatte tra voi a questo gioco sono finite in modo vario.']);
+  else if(H.n)add('h2hp',40,['Qualcuno qui ha vinto più spesso, ma il resto compensa.','Gli scontri diretti pendono un po\', ma i livelli sono vicini.']);
+  if(r.allNew&&r.pref==='new')add('newc',95,['Lo scoprite insieme, come avete chiesto: nessuno parte avvantaggiato.','È nuovo per tutti, proprio come volevate: si parte davvero dallo stesso via.','Nessuno di voi lo ha mai giocato, ed è proprio la novità che cercavate.']);
+  else if(r.allNew)add('unk',70,['Nessuno di voi lo conosce: è un\'incognita, non si può dire quanto sarà equilibrato.','Non ci sono dati su questo gioco: lo proponiamo come scommessa.','Per voi è terra incognita: l\'equilibrio si scopre giocando.','Nessuna partita registrata a questo gioco: non possiamo dire chi parte avvantaggiato.']);
+  if(r.fit.k==='best')add('fitb',60,['Con questo numero di giocatori il gioco dà il meglio di sé.','Il numero di giocatori è quello ideale per questo gioco.','È pensato proprio per un tavolo come il vostro.','A questo numero di giocatori è nel suo momento migliore.']);
+  else if(r.fit.k==='rec')add('fitr',45,['Con questo numero di giocatori il gioco funziona bene.','Il numero di giocatori è adatto a questo gioco.','Regge bene il vostro numero di giocatori.']);
+  else if(r.fit.k==='no')add('fitn',30,['Attenzione: a questo numero di giocatori rende meno del solito.','Con questo numero di giocatori non è la sua formula migliore.']);
+  if(!r.allNew){
+   if(r.luck>=1.5&&r.imb+r.gap>0.12)add('luck',55,['Un po\' di fortuna rimescola le carte e livella le differenze.','Il caso dà una mano anche a chi ha meno esperienza.']);
+   if(r.gap<0.2&&r.per.some(x=>x.played))add('gap',50,['Avete un\'esperienza simile con questo gioco.','Lo conoscete più o meno allo stesso modo.','Livelli di esperienza vicini: partita aperta.']);
+   if(r.conf<0.35&&r.fit.k&&r.fit.k!=='no')add('poco',65,['Abbiamo ancora pochi dati sulle vostre partite: pesa soprattutto il numero di giocatori.','Poche partite registrate su di voi: qui conta soprattutto il numero di giocatori.']);
+   if(r.imb<0.12&&r.conf>=0.5)add('pari',35,['Sulla carta ve la giocate alla pari.','Il pronostico è davvero incerto.','Difficile dire chi vincerà: ottimo segno.'])}
+  if(R.some(x=>x.k==='poco')){for(let j=R.length-1;j>=0;j--)if(R[j].k==='fitb'||R[j].k==='fitr')R.splice(j,1)} // con pochi dati la frase sul numero di giocatori è già nel motivo «poco»
+  R.sort((a,b)=>b.p-a.p);const pick=[];
+  if(R.length)pick.push(R[0]); // il motivo principale c'è sempre; il secondo è il più forte tra quelli non ancora usati dalle schede precedenti
+  for(const x of R){if(pick.length<2&&!pick.includes(x)&&!used.k.has(x.k))pick.push(x)}
+  for(const x of R){if(pick.length<2&&!pick.includes(x))pick.push(x)}
+  pick.forEach(x=>used.k.add(x.k));
+  const out=pick.map(x=>pk(x.a));
+  if(!out.length)out.push(pk(['Tra i giochi possibili è quello con meno squilibri.','Buon compromesso tra esperienza e talento del gruppo.','Un compromesso ragionevole per questo gruppo.']));
+  return out.join(' ')}};
 
 // profilo di gioco per socio: validato in lettura e in scrittura (stessi vincoli dei CHECK in migrate-v29.sql)
 const EQP={key:'pergioco-eqprof-v29',ID:/^[A-Za-z0-9_-]{1,40}$/,
@@ -116,12 +155,12 @@ async function eqOpen(){const all=await DB.members(),ms=all.filter(m=>m.active),
    edit?s1():res()};
   if($('#eqskip'))$('#eqskip').onclick=res};
  // 3) risultato
- const res=()=>{const{S,comp}=EQ.stats(ps,st.ids,games),ctx={S,comp,ids:st.ids,Q:st.Q,meta,pref:st.pref};
+ const res=()=>{const{S,comp}=EQ.stats(ps,st.ids,games),ctx={S,comp,ids:st.ids,Q:st.Q,meta,pref:st.pref,n:N()},used={t:new Set(),k:new Set()};
   const L=cand().map(g=>EQ.score(g,ctx)).sort((a,b)=>b.s-a.s||a.g.name.localeCompare(b.g.name));
   if(st.off>=L.length)st.off=0;const show=L.slice(st.off,st.off+3);
   V.innerHTML=`<div class="cwz eq">${top('Le sfide più equilibrate','Modifica')}
   <p class="muted">${esc(st.ids.map(nm).join(', '))}${st.guests?` + ${st.guests} ospit${st.guests===1?'e':'i'}`:''} · ${N()} al tavolo</p>
-  ${show.length?show.map((r,j)=>`<div class="card cwz-r"><div class="row"><b>${[PGICO.m('🥇'),PGICO.m('🥈'),PGICO.m('🥉')][j]} ${esc(r.g.name)}</b><span class="muted" style="flex:0 0 auto">${PGICO.i('👥')} ${esc(pRange(r.g))} · ${CLK} ~${esc(gPt(r.g))} min</span></div><p class="cwz-why">${esc(EQ.why(r,st.off+j))}</p>
+  ${show.length?show.map((r,j)=>`<div class="card cwz-r"><div class="row"><b>${[PGICO.m('🥇'),PGICO.m('🥈'),PGICO.m('🥉')][j]} ${esc(r.g.name)}</b><span class="muted" style="flex:0 0 auto">${PGICO.i('👥')} ${esc(pRange(r.g))} · ${CLK} ~${esc(gPt(r.g))} min</span></div>${r.fit.k?`<p class="cwz-fit ${esc(r.fit.k)}">${PGICO.i('👥')} ${esc(EQ.fitTxt(r.fit,N()))}</p>`:''}<p class="cwz-why">${esc(EQ.why(r,st.off+j,used))}</p>
    <div class="cwz-btns"><button data-see="${esc(r.g.id)}">${PGICO.i('📖')} Scheda</button><button class="p" data-book="${esc(r.g.id)}">${PGICO.i('📅')} Crea tavolo</button><button class="p" data-play="${esc(r.g.id)}">${PGICO.i('⚔️')} Giochiamo questa</button></div></div>`).join('')
    :'<p class="muted">Nessun gioco della collezione va bene per questo numero di giocatori e questo tempo. Prova ad allargare il tempo.</p>'}
   <div class="cwz-btns">${L.length>3?('<button id="eqn">'+PGICO.i('🔄')+' Altra proposta</button>'):''}<button id="eqm">${PGICO.i('✏️')} Cambia partecipanti</button></div></div>`;

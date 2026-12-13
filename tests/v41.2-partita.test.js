@@ -23,7 +23,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
  await p.evaluate(async()=>{document.getElementById('ptob').click();const g=document.getElementById('gn');g.value='<img src=x onerror="window.X=1">';document.getElementById('ga').click()});await p.waitForTimeout(200);
  chk(await p.evaluate(()=>!document.querySelector('#pl img')&&!window.X&&[...document.querySelectorAll('.ptnm')].some(x=>x.textContent.includes('<img'))),'XSS: nome ospite come testo');
  chk(await p.evaluate(()=>document.getElementById('gn').maxLength===40),'ospite max 40');
- await p.evaluate(()=>[...document.querySelectorAll('#pl .prow')].pop().querySelector('button').click());
+ await p.evaluate(()=>[...document.querySelectorAll('#pl .prow')].pop().querySelector('button:not(.pcalc)').click());
  await p.evaluate(()=>{window._add=[];DB.addPlay=async x=>{_add.push(x);return{...x,id:'n1',players:x.players.map(y=>({...y,winner:false}))}};const ps=document.querySelectorAll('#pl .ps');ps[0].value='999999';ps[0].dispatchEvent(new Event('input',{bubbles:true}))});
  await p.click('#save');await p.waitForTimeout(400);chk(await p.evaluate(()=>_add.length===0),'punti fuori limite: non salva');
  await p.evaluate(()=>document.querySelectorAll('.mdl button').forEach(b=>b.click()));await p.waitForTimeout(300);
@@ -32,7 +32,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
  await p.context().close();
  // socio: io sempre presente con 🔒, colori dalla config
  p=await setup(b,'socio');p.on('pageerror',e=>errs.push(e.message));
- const s=await p.evaluate(()=>{const r=document.querySelector('#pl .prow');return{n:r.querySelector('.ptnm').textContent,lk:r.querySelector('button').disabled&&!!r.querySelector('button svg')}});
+ const s=await p.evaluate(()=>{const r=document.querySelector('#pl .prow');return{n:r.querySelector('.ptnm').textContent,lk:r.querySelector('button:not(.pcalc)').disabled&&!!r.querySelector('button svg')}});
  chk(s.n==='Vincenzo Assenza (tu)'&&s.lk,'socio: (tu) 🔒 '+JSON.stringify(s));
  chk(await p.evaluate(()=>{document.documentElement.style.setProperty('--a','rgb(1, 2, 3)');document.documentElement.style.setProperty('--b','rgb(4, 5, 6)');return getComputedStyle(document.querySelector('#pl .ps')).borderTopColor==='rgb(1, 2, 3)'&&getComputedStyle(document.querySelector('.pth .n')).backgroundColor==='rgb(4, 5, 6)'}),'colori dalle variabili della config');
  await p.evaluate(()=>go('ludoteca'));await p.waitForTimeout(500);chk(!(await p.$('#eqo')),'Sfida equilibrata solo in Partita');

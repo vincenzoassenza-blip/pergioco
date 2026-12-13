@@ -31,7 +31,7 @@ const M={
 '💾':['salva','neutro'],'🏷':['etichetta','giochi'],'🏠':['casa','agenda'],'⚡':['fulmine','record'],'🔥':['fiamma','agenda'],'🗳':['sondaggio','stasera'],'🎟':['biglietto','agenda'],'💶':['euro','community'],
 '👁':['occhio','neutro'],'🎂':['torta','agenda'],'📦':['pacco','agenda'],'🗄':['archivio','neutro'],'🌐':['globo','profilo'],'🏢':['edificio','neutro'],'🏛':['edificio','neutro'],'🖨':['stampante','neutro'],
 '✉':['busta','profilo'],'📣':['megafono','agenda'],'✂':['forbici','neutro'],'🎯':['bersaglio','profilo'],'🧭':['bussola','giochi'],'🗺':['mappa','giochi'],'🗂':['cartella','neutro'],
-'🐉':['d20','giochi'],'🎓':['laurea','record'],'🧪':['razzo','agenda'],'🚀':['razzo','agenda'],'🎴':['scatola','giochi'],'🔽':['imbuto','giochi'],'🎭':['mago','gestione'],'🧞':['lampadina','record'],'🎪':['tendone','agenda'],'👑':['corona','record'],'🥊':['pugno','record'],'🗡':['spada','profilo'],'💎':['gemma','record'],'💬':['uno','record']
+'🐉':['d20','giochi'],'🎓':['laurea','record'],'🧪':['razzo','agenda'],'🚀':['razzo','agenda'],'🎴':['scatola','giochi'],'🔽':['imbuto','giochi'],'🎭':['mago','gestione'],'🧞':['lampadina','record'],'🎪':['tendone','agenda'],'👑':['corona','record'],'🥊':['pugno','record'],'🗡':['spada','profilo'],'💎':['gemma','record'],'💬':['uno','record'],'🧮':['calcolatrice','profilo']
 };
 const norm=e=>String(e).replace(/\uFE0F/g,'');
 const KEYS=Object.keys(M).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));

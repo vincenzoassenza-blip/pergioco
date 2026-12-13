@@ -32,7 +32,7 @@ function ptApply(ed){const card=V.querySelector('.card');if(!card||!$('#save')||
    let v=inp.value,suf='';const lk=v.endsWith(' · Tu 🔒'),os=v.endsWith(' (ospite)');if(lk){v=v.slice(0,-8);suf='(tu)'}else if(os){v=v.slice(0,-9);suf='(ospite)'}
    const n=document.createElement('span');n.className='ptn';n.innerHTML=`<span class="ptnm">${esc(v)}${suf?` <small>${suf}</small>`:''}</span><span class="ptgo" aria-hidden="true">▸</span>`;
    const tr=document.createElement('span');tr.className='pttr';tr.setAttribute('aria-hidden','true');inp.replaceWith(tr,n);
-   const b=d.querySelector('button');if(b&&b.disabled){b.textContent=PGICO.m('🔒');b.classList.add('ptlk');b.setAttribute('aria-label','Sei sempre tra i giocatori')}else if(b){b.setAttribute('aria-label','Togli '+v)}
+   const b=d.querySelector(':scope>button:not(.pcalc)');if(b&&b.disabled){b.textContent=PGICO.m('🔒');b.classList.add('ptlk');b.setAttribute('aria-label','Sei sempre tra i giocatori')}else if(b){b.setAttribute('aria-label','Togli '+v)}
    const p=d.querySelector('.ps');if(p){p.addEventListener('input',upd)}
    d.addEventListener('click',e=>{if(e.target.closest('input,button'))return;const p=d.querySelector('.ps');if(p&&!p.hidden){p.focus();p.select&&p.select()}})});
   upd()};
