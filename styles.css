@@ -1306,3 +1306,5 @@ nav#tabs button>span{align-self:center;text-align:center;margin-left:0;margin-ri
 @media (min-width:600px){.calcov{align-items:center}.calcsh{border-radius:18px}}
 @media (prefers-reduced-motion:reduce){.calcsh,.calcov{animation:none}}
 @media (max-height:560px){.calcgr{grid-template-rows:repeat(5,44px);gap:6px}.calcdp{min-height:60px}}
+/* v41.27.5 — Sfida equilibrata: riga sul numero di giocatori ideale (da BGG) */
+.cwz-fit{margin:6px 0 0;font-size:13px;font-weight:700;color:var(--ok)}.cwz-fit.rec{color:var(--b2)}.cwz-fit.no{color:var(--err)}
