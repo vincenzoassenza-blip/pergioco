@@ -548,17 +548,17 @@ async function registraAltro(t,typ,ed){
       const name=s.memberId?memberName(all.find(m=>m.id===s.memberId)):((s.name||'')+(s.guest?' (ospite)':''));
       const d=el('div','prow'+(wl?' ptwl':'')+(tm?' ptm':''));
       const a=el('input');a.disabled=true;a.value=name;
-      const b=el('input','ps');b.placeholder='Punti';b.value=s.score??'';b.hidden=coop||wl||tm;b.oninput=e=>s.score=e.target.value;
+      const b=el('input','ps');b.placeholder='Punti';b.value=s.score??'';b.hidden=coop||wl||tm;b.oninput=e=>s.score=e.target.value;const bc=typeof CALC!=='undefined'?(()=>{const w=document.createElement('div');w.innerHTML=CALC.btn(name);return w.firstElementChild})():null;if(bc)bc.hidden=b.hidden;
       if(typeof nA==='function'){/* already on input if set */}
       if(wl){const g=el('div','seg ptres');g.setAttribute('role','group');g.setAttribute('aria-label','Esito di '+name);
         const w1=el('button',s.winner?'on':'','Vittoria');w1.type='button';w1.dataset.w='1';
         const w0=el('button',s.winner?'':'on','Sconfitta');w0.type='button';w0.dataset.w='0';
         w1.onclick=ev=>{ev.preventDefault();s.winner=true;drawSel()};w0.onclick=ev=>{ev.preventDefault();s.winner=false;drawSel()};
-        g.append(w1,w0);d.append(a,b,g)}
+        g.append(w1,w0);d.append(a,b,...(bc?[bc]:[]),g)}
       else if(tm){const g=el('div','seg tmassign');g.setAttribute('role','group');g.setAttribute('aria-label','Squadra di '+name);
         teams.forEach(tm0=>{const bt=el('button',s.teamId===tm0.id?'on':'',(tm0.id||'').toUpperCase());bt.type='button';bt.dataset.tid=tm0.id;bt.onclick=ev=>{ev.preventDefault();s.teamId=tm0.id;drawSel()};g.append(bt)});
-        d.append(a,b,g)}
-      else d.append(a,b);
+        d.append(a,b,...(bc?[bc]:[]),g)}
+      else d.append(a,b,...(bc?[bc]:[]));
       const rm=el('button','s',PGICO.m('✕'));rm.type='button';rm.onclick=()=>{sel.splice(i,1);drawSel()};
       d.append(rm);pl.append(d)});
   };

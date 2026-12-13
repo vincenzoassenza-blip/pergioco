@@ -951,7 +951,7 @@ body.priv-lock nav,body.priv-lock header{pointer-events:none;opacity:.45}
 #tmadd{width:auto;margin-top:8px}
 .tmrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
 .tmid{flex:0 0 28px;font-weight:800;text-align:center}
-.tmnm{flex:1 1 8em;min-width:0}
+.tmnm{flex:1 1 5em;min-width:0}
 .tmsc{flex:0 0 78px;width:78px;text-align:center;font-weight:800}
 .tmres{flex:1 1 100%}
 .tmres button{flex:1;min-height:40px;font-weight:700}
@@ -1274,3 +1274,35 @@ nav#tabs button>span{align-self:center;text-align:center;margin-left:0;margin-ri
 .clpod>.clp.p2{grid-column:1;grid-row:2/4}
 .clpod>.clp.p1{grid-column:2;grid-row:1/4}
 .clpod>.clp.p3{grid-column:3;grid-row:3/4}
+
+/* v41.27.4 — Calcolatrice per i punteggi (calcolatrice.js) */
+.pcalc{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-height:36px;padding:0;margin:0;border-radius:8px}
+.pt .prow button.pcalc{flex:0 0 36px;width:36px;min-height:36px}
+.pcalc .ico{width:20px;height:20px;margin:0}
+.ps[hidden]+.pcalc,.pcalc[hidden]{display:none!important}
+.tmrow .pcalc{align-self:center}
+.calcov{position:fixed;inset:0;z-index:60;background:#0007;display:flex;align-items:flex-end;justify-content:center;animation:fi .15s}
+.calcsh{background:#fff;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:calc(var(--vvh,100dvh) - 8px);overflow-y:auto;overscroll-behavior:contain;outline:none;animation:calcup .2s ease-out;box-shadow:0 -6px 24px #0003}
+@keyframes calcup{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.calchd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.calchd h3{margin:0;font-size:17px;color:var(--b);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calcx{flex:0 0 40px;width:40px;height:40px;border:0;border-radius:10px;background:#e7ecf7;color:var(--b);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.calcx .ico{width:20px;height:20px;margin:0}
+.calcdp{background:var(--bg);border-radius:12px;padding:10px 14px;margin-bottom:10px;text-align:right;min-height:78px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.calce{font-size:19px;color:var(--m);font-weight:600;overflow-wrap:anywhere;line-height:1.3;min-height:25px}
+.calcr{font-size:30px;font-weight:800;color:var(--b);line-height:1.15;overflow-wrap:anywhere}
+.calcr.prov{color:#7a8296}.calcr.err{font-size:15px;color:#b3261e;font-weight:700;line-height:1.3;padding:4px 0}
+.calcgr{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,54px);gap:8px}
+.calck{border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px #d5dbe8;color:var(--t);font-size:22px;font-weight:700;padding:0;min-height:0;touch-action:manipulation}
+.calck:active{background:#e7ecf7}
+.calck.calco{background:#e7ecf7;color:var(--b2);box-shadow:none;font-size:26px}
+.calck.calcf{background:#f4e6e4;color:#8a2a22;box-shadow:none;font-size:20px}
+.calck.calcap{grid-column:4;grid-row:4 / span 2;background:var(--b);color:#fff;box-shadow:none;font-size:17px}
+.calck.calc0{grid-column:1 / span 2}
+.calck:disabled{opacity:.4}
+.calcnx{display:block;width:100%;margin-top:8px;min-height:50px;border:2px solid var(--b);border-radius:12px;background:#fff;color:var(--b);font-size:16px;font-weight:800;padding:0 12px;touch-action:manipulation}
+.calcnx[hidden]{display:none}.calcnx:disabled{opacity:.4}
+.calck:focus-visible,.calcnx:focus-visible,.calcx:focus-visible,.pcalc:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+@media (min-width:600px){.calcov{align-items:center}.calcsh{border-radius:18px}}
+@media (prefers-reduced-motion:reduce){.calcsh,.calcov{animation:none}}
+@media (max-height:560px){.calcgr{grid-template-rows:repeat(5,44px);gap:6px}.calcdp{min-height:60px}}
