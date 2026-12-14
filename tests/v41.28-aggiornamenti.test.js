@@ -39,7 +39,9 @@ chk(/PROD not in url/.test(R('scripts/db-test-aggiornamenti.py'))&&/TEST='oosqsj
 // ogni aggiornamento è riportato in fondo allo schema (stesso testo) e la rigenerazione non li perde
 const marker=[...S.matchAll(/^-- ---- aggiornamento (\d{4}) /gm)].map(m=>m[1]);
 chk(marker.join()===files.map(f=>f.slice(0,4)).join(),'schema di installazione: un blocco per ogni aggiornamento, in ordine ('+marker.join()+')');
-for(const f of files) chk(S.includes('-- ---- aggiornamento '+f.slice(0,4)+' (stesso testo di supabase/aggiornamenti/'+f+') ----\n'+fs.readFileSync(path.join(AGG,f),'utf8').trimEnd()+'\n'),'schema di installazione: blocco di '+f+' identico al file');
+for(const f of files){const t=fs.readFileSync(path.join(AGG,f),'utf8'),ck=crypto.createHash('sha256').update(t).digest('hex');
+  chk(S.includes('-- ---- aggiornamento '+f.slice(0,4)+' (stesso testo di supabase/aggiornamenti/'+f+') ----\n'+t.trimEnd()+'\n'),'schema di installazione: blocco di '+f+' identico al file');
+  if(!f.startsWith('0001_'))chk(S.includes("values ("+(+f.slice(0,4))+", '"+f+"', '"+ck+"', 'installazione') on conflict"),'schema di installazione: '+f+' già segnato nel registro');}
 const G=R('scripts/genera-schema-install.py');
 chk(/def blocchi_aggiornamenti/.test(G)&&/senza_aggiornamenti\(D\)/.test(G)&&/--solo-aggiornamenti/.test(G),'genera-schema-install.py riporta i blocchi degli aggiornamenti');
 const AA=R('scripts/aggiorna-associazione.py');

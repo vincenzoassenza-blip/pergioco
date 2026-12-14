@@ -8,7 +8,7 @@ Uso:  python3 scripts/genera-schema-install.py [--da-json file.json] [--salva-js
       python3 scripts/genera-schema-install.py --solo-aggiornamenti   (senza database: riscrive solo i blocchi degli aggiornamenti in fondo a schema.sql)
 Gli aggiornamenti numerati (supabase/aggiornamenti) sono riportati in fondo allo schema; le tabelle/funzioni che creano non vengono estratte dal database.
 Dopo la rigenerazione rilancia scripts/test-installazione.sh (verifica locale)."""
-import json, os, re, sys, urllib.request, urllib.error
+import hashlib, json, os, re, sys, urllib.request, urllib.error
 from pathlib import Path
 TEST = 'oosqsjbtlixufqscdwou'; PROD = 'egmrtcezrjyoynlhknpz'
 OUT = Path(__file__).resolve().parent.parent / 'supabase' / 'install' / 'schema.sql'
@@ -41,7 +41,10 @@ def blocchi_aggiornamenti():
     così una nuova installazione parte già aggiornata e la rigenerazione dal database non li perde."""
     o = []
     for p in file_aggiornamenti():
-        o.append(f"\n-- ---- aggiornamento {p.name[:4]} (stesso testo di supabase/aggiornamenti/{p.name}) ----\n" + p.read_text().rstrip() + '\n')
+        t = p.read_text().rstrip() + '\n'
+        if not p.name.startswith('0001_'):   # 0001 si registra da solo; per gli altri lo fa lo script di aggiornamento, qui lo si scrive nello schema
+            t += "insert into public.aggiornamenti_applicati (numero, nome, checksum, applicato_da) values (%d, '%s', '%s', 'installazione') on conflict (numero) do nothing;\n" % (int(p.name[:4]), p.name, hashlib.sha256(p.read_text().encode()).hexdigest())
+        o.append(f"\n-- ---- aggiornamento {p.name[:4]} (stesso testo di supabase/aggiornamenti/{p.name}) ----\n" + t)
     return ''.join(o)
 def creati_da_aggiornamenti():
     """Tabelle e funzioni create dagli aggiornamenti: la parte generata dal database le salta (le porta il blocco in fondo)."""

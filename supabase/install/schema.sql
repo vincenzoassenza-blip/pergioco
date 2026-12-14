@@ -7815,4 +7815,21 @@ insert into public.aggiornamenti_applicati (numero, nome, checksum, applicato_da
 values (1, '0001_registro_aggiornamenti.sql', 'af1a91326fe537ca8e00c917fdafaccc46dcd6cbfb5eb9bc730add4dcd07c85d', 'baseline')
 on conflict (numero) do nothing;
 
+-- ---- aggiornamento 0002 (stesso testo di supabase/aggiornamenti/0002_stato_aggiornamenti.sql) ----
+-- 0002_stato_aggiornamenti.sql — lo staff può sapere a che punto è il database (ultimo aggiornamento numerato applicato).
+-- L'app lo confronta con il numero che si aspetta e, se il database è indietro, avvisa solo lo staff.
+-- Generico, nessun dato. Idempotente. Funzione di sola lettura: SECURITY DEFINER con search_path fisso, controllo staff,
+-- niente anon; il registro resta illeggibile dal client (la funzione lo legge con i diritti del proprietario).
+
+create or replace function public.aggiornamenti_stato() returns jsonb
+ language plpgsql stable security definer set search_path = public as $function$
+begin
+  if not public.is_staff() then raise exception 'Solo admin o moderatori'; end if;
+  return jsonb_build_object('ultimo', coalesce((select max(numero) from public.aggiornamenti_applicati), 0));
+end $function$;
+
+revoke all on function public.aggiornamenti_stato() from public, anon, authenticated, service_role;
+grant execute on function public.aggiornamenti_stato() to authenticated, service_role;
+insert into public.aggiornamenti_applicati (numero, nome, checksum, applicato_da) values (2, '0002_stato_aggiornamenti.sql', 'de7b820f5794a348550b8725804ff3104a0963818ae646abd5164c3c4b56ed28', 'installazione') on conflict (numero) do nothing;
+
 -- fine schema
