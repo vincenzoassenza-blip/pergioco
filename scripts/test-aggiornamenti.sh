@@ -50,6 +50,45 @@ for V in "0,'0000_x.sql',repeat('a',64)" "2,'Nome.sql',repeat('a',64)" "2,'0002_
   psql -d agg_nuovo -q -v ON_ERROR_STOP=1 -c "insert into public.aggiornamenti_applicati(numero,nome,checksum) values ($V)" >/dev/null 2>&1; [ $? -ne 0 ]; chk "rifiutato: $V" $?
 done
 psql -d agg_nuovo -q -v ON_ERROR_STOP=1 -c "insert into public.aggiornamenti_applicati(numero,nome,checksum,applicato_da) values (2,'0002_x.sql',repeat('a',64),repeat('x',81))" >/dev/null 2>&1; [ $? -ne 0 ]; chk "rifiutato: applicato_da di 81 caratteri" $?
+echo "== 6) scripts/aggiorna-associazione.sh"
+AGG=scripts/aggiorna-associazione.sh
+URLV="postgresql://postgres@/agg_vecchio?host=$PGL_SOCK&port=$PGL_PORT"
+TMPD=$(mktemp -d); BK="$TMPD/backup"; CART="$TMPD/agg"; mkdir -p "$CART"; cp supabase/aggiornamenti/*.sql "$CART/"
+# installazione di partenza senza registro
+psql -d agg_vecchio -q -v ON_ERROR_STOP=1 -c "drop table public.aggiornamenti_applicati" >/dev/null
+O=$(bash $AGG --db-url "$URLV" --dry-run 2>&1); R=$?; echo "$O" | grep -q "ASSENTE" && echo "$O" | grep -q "da applicare: 0001"; chk "dry-run: vede il registro assente e 0001 da applicare" $?
+[ "$(psql -d agg_vecchio -qAt -c "select to_regclass('public.aggiornamenti_applicati') is null")" = t ]; chk "dry-run: non scrive nulla" $?
+O=$(bash $AGG --db-url "$URLV" 2>&1); R=$?; [ $R = 2 ] && echo "$O" | grep -q "backup-dir"; chk "senza --backup-dir rifiuta (codice 2)" $?
+O=$(bash $AGG --db-url "postgresql://x@/egmrtcezrjyoynlhknpz" --backup-dir "$BK" 2>&1); R=$?; [ $R = 2 ] && echo "$O" | grep -q "PRODUZIONE"; chk "rifiuta il progetto di produzione senza --consenti-produzione (codice 2)" $?
+O=$(bash $AGG --ref egmrtcezrjyoynlhknpz --backup-dir "$BK" 2>&1); R=$?; [ $R = 2 ] && echo "$O" | grep -q "PRODUZIONE"; chk "rifiuta la produzione anche con --ref" $?
+O=$(bash $AGG --db-url "$URLV" --backup-dir "$BK" --applicato-da prova 2>&1); R=$?; [ $R = 0 ] && echo "$O" | grep -q "applicato: 0001"; chk "applica 0001 su un'installazione senza registro" $?
+BKF=$(ls "$BK"/backup-*.json.gz 2>/dev/null | head -1); [ -n "$BKF" ] && [ "$(stat -c %a "$BKF")" = 600 ] && [ "$(stat -c %a "$BK")" = 700 ]; chk "backup fatto prima, con permessi 600/700" $?
+[ "$(psql -d agg_vecchio -qAt -c "select applicato_da from public.aggiornamenti_applicati where numero=1")" = baseline ]; chk "0001 registrato (baseline)" $?
+O=$(bash $AGG --db-url "$URLV" --backup-dir "$BK" 2>&1); [ $? = 0 ] && echo "$O" | grep -q "già aggiornato"; chk "secondo lancio: già aggiornato, niente da fare" $?
+# aggiornamenti di prova in una cartella temporanea
+cat > "$CART/0002_prova_tabella.sql" <<'EOS'
+create table if not exists public.zz_prova (id integer primary key);
+alter table public.zz_prova enable row level security;
+revoke all on table public.zz_prova from public, anon, authenticated;
+EOS
+cat > "$CART/0003_prova_errore.sql" <<'EOS'
+create table public.zz_prova_b (id integer primary key);
+select 1/0;
+EOS
+O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" --applicato-da prova 2>&1); R=$?
+[ $R = 4 ]; chk "0003 con errore: uscita 4" $?
+[ "$(psql -d agg_vecchio -qAt -c "select string_agg(numero::text,',' order by numero) from public.aggiornamenti_applicati")" = "1,2" ]; chk "0002 applicato e registrato, 0003 non registrato" $?
+[ "$(psql -d agg_vecchio -qAt -c "select to_regclass('public.zz_prova_b') is null")" = t ]; chk "0003 tutto o niente: la tabella creata prima dell'errore non resta" $?
+echo "$O" | grep -q "applicato: 0002"; chk "0002 comunicato come applicato" $?
+# un file già applicato che cambia: stop
+echo "-- modificato" >> "$CART/0002_prova_tabella.sql"; rm "$CART/0003_prova_errore.sql"
+echo "create table if not exists public.zz_prova_c (id integer);" > "$CART/0003_nuovo.sql"
+O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" 2>&1); R=$?; [ $R = 3 ] && echo "$O" | grep -q "cambiato"; chk "file già applicato modificato: stop (codice 3)" $?
+[ "$(psql -d agg_vecchio -qAt -c "select to_regclass('public.zz_prova_c') is null")" = t ]; chk "con checksum diverso non si applica nulla" $?
+# registro con file mancante (copia del codice più vecchia)
+rm "$CART/0002_prova_tabella.sql"; rm "$CART/0003_nuovo.sql"
+O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" 2>&1); R=$?; [ $R = 3 ]; chk "registro più avanti dei file: stop (codice 3)" $?
+rm -rf "$TMPD"
 psql -d postgres -qAt -c "drop database if exists agg_nuovo with (force)" -c "drop database if exists agg_vecchio with (force)" >/dev/null
 echo "== risultato: $OK/$N"
 [ "$OK" = "$N" ]
