@@ -4,9 +4,11 @@ Perché: le migrazioni storiche in supabase/ NON rispecchiano più il database v
 associazione parte invece da questo file consolidato.
 Sicurezza: legge il token solo dal file/ambiente, non lo stampa; interroga SOLO il progetto di test (mai la produzione);
 non esegue nessuna scrittura. Non estrae righe di nessuna tabella.
-Uso:  python3 scripts/genera-schema-install.py [--da-json file.json] [--salva-json file.json]
+Uso:  python3 scripts/genera-schema-install.py [--da-json file.json] [--salva-json file.json] [--out file.sql]
+      python3 scripts/genera-schema-install.py --solo-aggiornamenti   (senza database: riscrive solo i blocchi degli aggiornamenti in fondo a schema.sql)
+Gli aggiornamenti numerati (supabase/aggiornamenti) sono riportati in fondo allo schema; le tabelle/funzioni che creano non vengono estratte dal database.
 Dopo la rigenerazione rilancia scripts/test-installazione.sh (verifica locale)."""
-import json, os, re, sys, urllib.request, urllib.error
+import hashlib, json, os, re, sys, urllib.request, urllib.error
 from pathlib import Path
 TEST = 'oosqsjbtlixufqscdwou'; PROD = 'egmrtcezrjyoynlhknpz'
 OUT = Path(__file__).resolve().parent.parent / 'supabase' / 'install' / 'schema.sql'
@@ -28,6 +30,44 @@ def q(sql):
     try:
         with urllib.request.urlopen(req, timeout=180) as r: return json.loads(r.read().decode())
     except urllib.error.HTTPError as e: sys.exit('errore HTTP %s' % e.code)
+
+
+AGG = Path(__file__).resolve().parent.parent / 'supabase' / 'aggiornamenti'
+MARKER = re.compile(r'^-- ---- aggiornamento \d{4} ', re.M)
+def file_aggiornamenti():
+    return sorted(p for p in AGG.glob('[0-9][0-9][0-9][0-9]_*.sql'))
+def blocchi_aggiornamenti():
+    """Gli aggiornamenti numerati (supabase/aggiornamenti) vengono riportati in fondo allo schema, con lo stesso testo dei file:
+    così una nuova installazione parte già aggiornata e la rigenerazione dal database non li perde."""
+    o = []
+    for p in file_aggiornamenti():
+        t = p.read_text().rstrip() + '\n'
+        if not p.name.startswith('0001_'):   # 0001 si registra da solo; per gli altri lo fa lo script di aggiornamento, qui lo si scrive nello schema
+            t += "insert into public.aggiornamenti_applicati (numero, nome, checksum, applicato_da) values (%d, '%s', '%s', 'installazione') on conflict (numero) do nothing;\n" % (int(p.name[:4]), p.name, hashlib.sha256(p.read_text().encode()).hexdigest())
+        o.append(f"\n-- ---- aggiornamento {p.name[:4]} (stesso testo di supabase/aggiornamenti/{p.name}) ----\n" + t)
+    return ''.join(o)
+def creati_da_aggiornamenti():
+    """Tabelle e funzioni create dagli aggiornamenti: la parte generata dal database le salta (le porta il blocco in fondo)."""
+    tab, fn = set(), set()
+    for p in file_aggiornamenti():
+        t = re.sub(r'--[^\n]*', '', p.read_text())
+        tab |= set(re.findall(r'create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z0-9_]+)', t, re.I))
+        fn |= set(re.findall(r'create\s+(?:or\s+replace\s+)?function\s+public\.([a-z0-9_]+)', t, re.I))
+    return tab, fn
+def senza_aggiornamenti(D):
+    tab, fn = creati_da_aggiornamenti()
+    D = dict(D)
+    D['tab'] = [x for x in D['tab'] if x['relname'] not in tab]
+    D['seq'] = [x for x in D['seq'] if not (x.get('owned') and x['owned'].split('.')[-2].replace('public.', '') in tab)]
+    D['col'] = [x for x in D['col'] if x['relname'] not in tab]
+    D['con'] = [x for x in D['con'] if x['relname'] not in tab]
+    D['idx'] = [x for x in D['idx'] if x['tbl'] not in tab]
+    D['trg'] = [x for x in D['trg'] if x['relname'] not in tab]
+    D['pol'] = [x for x in D['pol'] if not (x['schemaname'] == 'public' and x['tablename'] in tab)]
+    D['tacl'] = [x for x in D['tacl'] if x['relname'] not in tab]
+    D['colacl'] = [x for x in D['colacl'] if x['relname'] not in tab]
+    D['fn'] = [x for x in D['fn'] if x['proname'] not in fn]
+    return D
 
 S = "'public'::regnamespace"
 def estrai():
@@ -174,18 +214,26 @@ alter default privileges in schema public revoke all on functions from anon;
     for b in D['buckets']:
         mt = '{' + ','.join(b['allowed_mime_types']) + '}' if b['allowed_mime_types'] else None
         w(f"insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ({lit(b['id'])}, {lit(b['name'])}, {str(b['public']).lower()}, {b['file_size_limit'] if b['file_size_limit'] else 'null'}, {lit(mt) + '::text[]' if mt else 'null'})\n  on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;")
+    w(blocchi_aggiornamenti())
     w('\n-- fine schema\n')
     return '\n'.join(o)
 
+def solo_aggiornamenti():
+    t = OUT.read_text(); m = MARKER.search(t); fine = t.rindex('\n-- fine schema')
+    base = t[:m.start()].rstrip('\n') + '\n' if m else t[:fine].rstrip('\n') + '\n'
+    OUT.write_text(base + blocchi_aggiornamenti() + t[fine:]); print('blocchi degli aggiornamenti riscritti in', OUT)
+
 def main():
     a = sys.argv[1:]
+    if '--solo-aggiornamenti' in a: return solo_aggiornamenti()
     if '--da-json' in a: D = json.load(open(a[a.index('--da-json') + 1]))
     else: D = estrai()
     if '--salva-json' in a: json.dump(D, open(a[a.index('--salva-json') + 1], 'w'), ensure_ascii=False)
-    sql = genera(D)
+    sql = genera(senza_aggiornamenti(D))
     # il progetto di test (o di produzione) non deve restare scritto dentro lo schema
     sql = sql.replace(PROD, REF_PLACEHOLDER).replace(TEST, REF_PLACEHOLDER)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(sql)
-    print(f'scritto {OUT} ({len(sql)//1024} KB, {len(D["fn"])} funzioni, {len(D["tab"])} tabelle, {len(D["pol"])} policy)')
+    out = Path(a[a.index('--out') + 1]) if '--out' in a else OUT
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(sql)
+    print(f'scritto {out} ({len(sql)//1024} KB, {len(D["fn"])} funzioni, {len(D["tab"])} tabelle, {len(D["pol"])} policy)')
 if __name__ == '__main__': main()

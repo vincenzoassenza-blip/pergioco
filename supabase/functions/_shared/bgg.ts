@@ -1,7 +1,12 @@
 // Shared BGG XML API2 helpers (server-only). No client import.
 export const BGG_HOST = "https://boardgamegeek.com";
 export const RPG_HOST = "https://rpggeek.com";
-export const UA = "PerGioco/1.0 (APS Ragusa; +https://app.pergioco.org)";
+// User-Agent generico, configurabile col segreto BGG_USER_AGENT (solo caratteri semplici, max 120).
+export const UA = (() => {
+  const v = (typeof Deno !== "undefined" ? Deno.env.get("BGG_USER_AGENT") : "") || "";
+  const c = v.replace(/[^\x20-\x7E]/g, "").trim().slice(0, 120);
+  return c || "BoardGameApp/1.0";
+})();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const txt = (s: unknown, max = 80) =>

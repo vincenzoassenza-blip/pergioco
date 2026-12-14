@@ -58,3 +58,4 @@ else
 fi
 if [ "$VERIFICA" = 1 ] && [ -n "$DBURL" ]; then python3 scripts/db-test-sicurezza.py --db-url "$DBURL"; fi
 echo "Prossimi passi: vedi docs/INSTALLAZIONE.md (impostazioni di Auth, indirizzo dell'app, primo accesso dell'admin)."
+echo "Funzioni BGG (facoltative): imposta il segreto ALLOWED_ORIGINS con l'indirizzo del sito dell'associazione (docs/INSTALLAZIONE.md, punto 6)."

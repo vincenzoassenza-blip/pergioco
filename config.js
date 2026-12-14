@@ -18,5 +18,6 @@ window.PERGIOCO_CONFIG={
  title:"PerGioco – Gioca, prenota, condividi",
  themeColor:"#14254a",
  moduli:{coppa:"Coppa Antero",sfida:"Sfida di Antero"},   // nomi predefiniti dei moduli (modificabili dall'app)
+ softwareTesto:"Il software è stato realizzato e viene mantenuto da Vincenzo Assenza, che lo concede all'associazione in uso gratuito. Vincenzo Assenza resta titolare dei diritti sul codice,",
  lore:{santo:"Sant'Antero",festa:"01-03",antero:"antero",anteri:"anteri"}
 };

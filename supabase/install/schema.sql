@@ -7767,4 +7767,69 @@ create trigger eventi_copertina_log after update of immagine on public.eventi
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('profile-photos', 'profile-photos', false, 524288, '{image/webp,image/jpeg,image/png}'::text[])
   on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
+-- ---- aggiornamento 0001 (stesso testo di supabase/aggiornamenti/0001_registro_aggiornamenti.sql) ----
+-- 0001_registro_aggiornamenti.sql — registro degli aggiornamenti applicati (primo aggiornamento = punto di partenza / «baseline»).
+-- Generico: nessun dato, nessun nome, indirizzo o riferimento di una singola associazione.
+-- Idempotente: si può rieseguire senza errori e senza cambiare le righe già presenti.
+-- Eseguire dentro UNA transazione (begin … commit): lo farà lo script di aggiornamento.
+
+-- 1) Registro: una riga per ogni aggiornamento numerato applicato a questo database.
+create table if not exists public.aggiornamenti_applicati (
+  numero        integer     not null,
+  nome          text        not null,
+  checksum      text        not null,
+  applicato_il  timestamptz not null default now(),
+  applicato_da  text
+);
+
+do $agg$ begin
+  if not exists (select 1 from pg_constraint where conname = 'aggiornamenti_applicati_pkey' and conrelid = 'public.aggiornamenti_applicati'::regclass) then
+    alter table public.aggiornamenti_applicati add constraint aggiornamenti_applicati_pkey primary key (numero);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'aggiornamenti_applicati_numero_chk' and conrelid = 'public.aggiornamenti_applicati'::regclass) then
+    alter table public.aggiornamenti_applicati add constraint aggiornamenti_applicati_numero_chk check (numero > 0);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'aggiornamenti_applicati_nome_chk' and conrelid = 'public.aggiornamenti_applicati'::regclass) then
+    alter table public.aggiornamenti_applicati add constraint aggiornamenti_applicati_nome_chk check (nome ~ '^[0-9]{4}_[a-z0-9_]{1,80}\.sql$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'aggiornamenti_applicati_checksum_chk' and conrelid = 'public.aggiornamenti_applicati'::regclass) then
+    alter table public.aggiornamenti_applicati add constraint aggiornamenti_applicati_checksum_chk check (checksum ~ '^[0-9a-f]{64}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'aggiornamenti_applicati_da_chk' and conrelid = 'public.aggiornamenti_applicati'::regclass) then
+    alter table public.aggiornamenti_applicati add constraint aggiornamenti_applicati_da_chk check (applicato_da is null or char_length(applicato_da) between 1 and 80);
+  end if;
+end $agg$;
+
+comment on table public.aggiornamenti_applicati is 'Registro degli aggiornamenti numerati applicati al database. Lo scrivono solo gli script di aggiornamento; nessuna lettura o scrittura dall''app.';
+
+-- 2) Sicurezza: RLS attiva e NESSUNA policy; nessun privilegio per public, anon e authenticated.
+--    (Il proprietario della tabella e gli script che usano l'API di gestione scrivono comunque.)
+alter table public.aggiornamenti_applicati enable row level security;
+revoke all on table public.aggiornamenti_applicati from public, anon, authenticated;
+grant all on table public.aggiornamenti_applicati to service_role;
+
+-- 3) Punto di partenza: questo aggiornamento risulta applicato.
+--    checksum = sha256 (esadecimale minuscolo) di QUESTO file, calcolato con il valore del checksum sostituito da 64 zeri
+--    (così il file può contenere il proprio checksum). Se la riga esiste già non viene toccata.
+insert into public.aggiornamenti_applicati (numero, nome, checksum, applicato_da)
+values (1, '0001_registro_aggiornamenti.sql', 'af1a91326fe537ca8e00c917fdafaccc46dcd6cbfb5eb9bc730add4dcd07c85d', 'baseline')
+on conflict (numero) do nothing;
+
+-- ---- aggiornamento 0002 (stesso testo di supabase/aggiornamenti/0002_stato_aggiornamenti.sql) ----
+-- 0002_stato_aggiornamenti.sql — lo staff può sapere a che punto è il database (ultimo aggiornamento numerato applicato).
+-- L'app lo confronta con il numero che si aspetta e, se il database è indietro, avvisa solo lo staff.
+-- Generico, nessun dato. Idempotente. Funzione di sola lettura: SECURITY DEFINER con search_path fisso, controllo staff,
+-- niente anon; il registro resta illeggibile dal client (la funzione lo legge con i diritti del proprietario).
+
+create or replace function public.aggiornamenti_stato() returns jsonb
+ language plpgsql stable security definer set search_path = public as $function$
+begin
+  if not public.is_staff() then raise exception 'Solo admin o moderatori'; end if;
+  return jsonb_build_object('ultimo', coalesce((select max(numero) from public.aggiornamenti_applicati), 0));
+end $function$;
+
+revoke all on function public.aggiornamenti_stato() from public, anon, authenticated, service_role;
+grant execute on function public.aggiornamenti_stato() to authenticated, service_role;
+insert into public.aggiornamenti_applicati (numero, nome, checksum, applicato_da) values (2, '0002_stato_aggiornamenti.sql', 'de7b820f5794a348550b8725804ff3104a0963818ae646abd5164c3c4b56ed28', 'installazione') on conflict (numero) do nothing;
+
 -- fine schema

@@ -3,14 +3,10 @@
 // mode "user": XML API2 user?name=… (verifica username + avatar).
 // Retry 202, throttle, cache TTL, Bearer BGG_TOKEN. Nessun token nel client.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { corsHeaders } from "../_shared/cors.ts";
 import { bggXml, parseCollectionItems, parseUser, txt } from "../_shared/bgg.ts";
 
-const ORIGINS = ["https://app.pergioco.org", "https://vincenzoassenza-blip.github.io", "http://localhost:8765", "http://localhost:8799", "http://127.0.0.1:8799"];
-const cors = (o: string | null) => ({
-  "Access-Control-Allow-Origin": o && ORIGINS.includes(o) ? o : ORIGINS[0],
-  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin",
-});
+const cors = (o: string | null) => corsHeaders(o);
 const TTL_MS = 6 * 60 * 60 * 1000;
 const TTL_USER_MS = 24 * 60 * 60 * 1000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

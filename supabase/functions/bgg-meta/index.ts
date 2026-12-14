@@ -2,14 +2,10 @@
 // Rimosso: api.geekdo.com, search/boardgame scraping, Wikidata come canale dati giochi.
 // Cache server su public.bgg_api_cache (TTL). Token mai nel client / mai nei log.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { corsHeaders } from "../_shared/cors.ts";
 import { bggXml, int, parseRpgThing, parseSearch, parseThing, rankRpgSearch, txt } from "../_shared/bgg.ts";
 
-const ORIGINS = ["https://app.pergioco.org", "https://vincenzoassenza-blip.github.io", "http://localhost:8765", "http://localhost:8799", "http://127.0.0.1:8799"];
-const cors = (o: string | null) => ({
-  "Access-Control-Allow-Origin": o && ORIGINS.includes(o) ? o : ORIGINS[0],
-  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin",
-});
+const cors = (o: string | null) => corsHeaders(o);
 const TTL_SEARCH_MS = 60 * 60 * 1000;
 const TTL_THING_MS = 7 * 24 * 60 * 60 * 1000;
 
