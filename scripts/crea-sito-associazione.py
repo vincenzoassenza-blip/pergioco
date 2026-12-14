@@ -78,6 +78,7 @@ def main():
     a.add_argument('--ref'); a.add_argument('--anon-key', help='chiave publishable/anon (pubblica); MAI la secret')
     a.add_argument('--nome'); a.add_argument('--nome-completo', default='')
     a.add_argument('--app-url'); a.add_argument('--out', required=True)
+    a.add_argument('--fornitore-sw', default='', help='chi fornisce il software: compare nell\'informativa privacy predefinita («Il software è fornito da …»); se manca, testo neutro. Non cambia un testo già salvato nel database')
     a.add_argument('--aggiorna', action='store_true', help='AGGIORNA un sito già creato in --out con il codice nuovo: config.js, CNAME, icone e logo restano com\'erano; i valori si leggono dal config.js esistente')
     a.add_argument('--motto', default=''); a.add_argument('--citta', default=''); a.add_argument('--instagram', default='')
     a.add_argument('--email', default=''); a.add_argument('--email-privacy', default=''); a.add_argument('--ente-cf', default=''); a.add_argument('--ente-sede', default='')
@@ -87,6 +88,8 @@ def main():
     a.add_argument('--icone', default='', help='cartella con icone già pronte (icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png, logo-barra.svg)')
     x = a.parse_args()
     if x.aggiorna: carica_esistente(x)
+    if x.aggiorna and x.fornitore_sw.strip(): die('--fornitore-sw non si usa con --aggiorna: config.js resta com\'era (modificalo a mano se serve)')
+    if len(x.fornitore_sw.strip())>120: die('--fornitore-sw: massimo 120 caratteri')
     elif not (x.ref and x.anon_key and x.nome and x.app_url): die('servono --ref, --anon-key, --nome e --app-url (oppure --aggiorna su un sito già creato)')
     if not re.fullmatch(r'[a-z0-9]{20}', x.ref): die('--ref: 20 caratteri minuscoli/cifre')
     if x.ref in (PG_PROD, PG_TEST): die('quel progetto è di PerGioco')
@@ -111,7 +114,8 @@ def main():
     # config.js
     cfg = {'supabaseUrl': f'https://{x.ref}.supabase.co', 'supabaseAnonKey': x.anon_key, 'appUrl': x.app_url.rstrip('/'), 'nome': nome, 'nomeCompleto': full,
            'motto': x.motto, 'citta': x.citta, 'instagram': x.instagram, 'email': x.email, 'emailPrivacy': x.email_privacy or x.email, 'enteCf': x.ente_cf, 'enteSede': x.ente_sede,
-           'title': nome + (' – ' + x.motto if x.motto else ''), 'themeColor': col[0], 'moduli': {'coppa': x.modulo_coppa, 'sfida': x.modulo_sfida}}
+           'title': nome + (' – ' + x.motto if x.motto else ''), 'themeColor': col[0],
+           **({'fornitoreSw': x.fornitore_sw.strip()} if x.fornitore_sw.strip() else {}), 'moduli': {'coppa': x.modulo_coppa, 'sfida': x.modulo_sfida}}
     if not x.aggiorna: (out / 'config.js').write_text('// Generato da scripts/crea-sito-associazione.py — solo valori PUBBLICI (la chiave anon è fatta per stare nel browser).\nwindow.PERGIOCO_CONFIG=' + json.dumps(cfg, indent=1, ensure_ascii=False) + ';\n')
     # index.html
     h = (out / 'index.html').read_text()

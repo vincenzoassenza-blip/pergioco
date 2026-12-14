@@ -62,6 +62,10 @@ Limite: l'app è solo in italiano.
 
 ## 6. Facoltativo
 - **Funzioni BGG** (importazione da BoardGameGeek): distribuisci `supabase/functions/bgg-collection` e `bgg-meta` con la CLI Supabase e imposta il segreto con la chiave BGG dell'associazione.
+  Imposta anche il segreto `ALLOWED_ORIGINS` con l'indirizzo del sito dell'associazione (più indirizzi separati da virgola, senza barra finale), per esempio:
+  `supabase secrets set --project-ref REF ALLOWED_ORIGINS=https://app.esempio.it`
+  Senza questo segreto il browser blocca le chiamate alle funzioni BGG da qualunque sito. Facoltativo: `BGG_USER_AGENT` (testo inviato a BGG; se manca è un testo generico).
+  Attenzione per PerGioco: prima di pubblicare queste funzioni in produzione va impostato `ALLOWED_ORIGINS` anche lì, altrimenti le chiamate BGG dal sito vengono bloccate.
 - **Pulizia notturna dei metadati BGG**: va ricreata a mano con `pg_cron` sul nuovo progetto (il job di PerGioco non viene copiato).
 
 ## 7. Verifica e aggiornamenti
