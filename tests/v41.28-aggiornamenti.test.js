@@ -36,6 +36,14 @@ chk(/alter table public\.aggiornamenti_applicati enable row level security/.test
 chk(/revoke all on table public\.aggiornamenti_applicati from public, anon, authenticated/.test(S),'schema di installazione: anon e authenticated revocati');
 chk(S.includes(a1.trim()),'schema di installazione: contiene lo stesso testo di 0001 (quindi 0001 già segnato)');
 chk(/PROD not in url/.test(R('scripts/db-test-aggiornamenti.py'))&&/TEST='oosqsjbtlixufqscdwou'/.test(R('scripts/db-test-aggiornamenti.py')),'db-test-aggiornamenti parla solo con il test');
+// ogni aggiornamento è riportato in fondo allo schema (stesso testo) e la rigenerazione non li perde
+const marker=[...S.matchAll(/^-- ---- aggiornamento (\d{4}) /gm)].map(m=>m[1]);
+chk(marker.join()===files.map(f=>f.slice(0,4)).join(),'schema di installazione: un blocco per ogni aggiornamento, in ordine ('+marker.join()+')');
+for(const f of files) chk(S.includes('-- ---- aggiornamento '+f.slice(0,4)+' (stesso testo di supabase/aggiornamenti/'+f+') ----\n'+fs.readFileSync(path.join(AGG,f),'utf8').trimEnd()+'\n'),'schema di installazione: blocco di '+f+' identico al file');
+const G=R('scripts/genera-schema-install.py');
+chk(/def blocchi_aggiornamenti/.test(G)&&/senza_aggiornamenti\(D\)/.test(G)&&/--solo-aggiornamenti/.test(G),'genera-schema-install.py riporta i blocchi degli aggiornamenti');
+const AA=R('scripts/aggiorna-associazione.py');
+chk(/consenti-produzione/.test(AA)&&/egmrtcezrjyoynlhknpz/.test(AA)&&/single-transaction/.test(AA),'aggiorna-associazione: rifiuta la produzione senza flag, una transazione per file');
 const fileN=n, fileOk=ok;
 
 let p2='saltato';

@@ -55,11 +55,30 @@ def icone_da_logo(logo, col, out):
     disegna(512, .22, True).save(out / 'icons/icon-maskable-512.png'); disegna(180, .1, True).save(out / 'icons/apple-touch-icon.png')
     return True
 
+CONSERVA_FILE = ['config.js', 'CNAME', 'img/logo-barra.svg']
+CONSERVA_DIR = ['icons']
+def carica_esistente(x):
+    """--aggiorna: legge i valori dal config.js già presente nella cartella di uscita (che non viene riscritto)."""
+    out = Path(x.out); cf = out / 'config.js'
+    if not cf.is_file(): die('--aggiorna: in %s non c\'è config.js (usa la creazione normale)' % out)
+    m = re.search(r'PERGIOCO_CONFIG\s*=\s*(\{.*\})\s*;', cf.read_text(), re.S)
+    if not m: die('--aggiorna: config.js non nel formato atteso')
+    c = json.loads(m.group(1))
+    x.ref = re.sub(r'^https://([a-z0-9]{20})\.supabase\.co.*$', r'\1', c['supabaseUrl']); x.anon_key = c['supabaseAnonKey']; x.app_url = c['appUrl']
+    x.nome = c['nome']; x.nome_completo = c.get('nomeCompleto', ''); x.motto = c.get('motto', ''); x.citta = c.get('citta', ''); x.instagram = c.get('instagram', '')
+    x.email = c.get('email', ''); x.email_privacy = c.get('emailPrivacy', ''); x.ente_cf = c.get('enteCf', ''); x.ente_sede = c.get('enteSede', '')
+    x.modulo_coppa = c.get('moduli', {}).get('coppa', 'Coppa'); x.modulo_sfida = c.get('moduli', {}).get('sfida', 'Sfida')
+    t = c.get('themeColor', '#14254a'); bg = '#f4f6fb'
+    try: bg = json.loads((out / 'manifest.json').read_text()).get('background_color', bg)
+    except Exception: pass
+    x.colori = ','.join([t, t, t, bg]); x.logo = ''; x.icone = ''; x.cname = False
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument('--ref', required=True); a.add_argument('--anon-key', required=True, help='chiave publishable/anon (pubblica); MAI la secret')
-    a.add_argument('--nome', required=True); a.add_argument('--nome-completo', default='')
-    a.add_argument('--app-url', required=True); a.add_argument('--out', required=True)
+    a.add_argument('--ref'); a.add_argument('--anon-key', help='chiave publishable/anon (pubblica); MAI la secret')
+    a.add_argument('--nome'); a.add_argument('--nome-completo', default='')
+    a.add_argument('--app-url'); a.add_argument('--out', required=True)
+    a.add_argument('--aggiorna', action='store_true', help='AGGIORNA un sito già creato in --out con il codice nuovo: config.js, CNAME, icone e logo restano com\'erano; i valori si leggono dal config.js esistente')
     a.add_argument('--motto', default=''); a.add_argument('--citta', default=''); a.add_argument('--instagram', default='')
     a.add_argument('--email', default=''); a.add_argument('--email-privacy', default=''); a.add_argument('--ente-cf', default=''); a.add_argument('--ente-sede', default='')
     a.add_argument('--colori', default='#14254a,#2a4785,#f2b134,#f4f6fb'); a.add_argument('--logo', default='')
@@ -67,6 +86,8 @@ def main():
     a.add_argument('--cname', action='store_true', help='scrive il file CNAME con il dominio di --app-url (GitHub Pages)')
     a.add_argument('--icone', default='', help='cartella con icone già pronte (icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png, logo-barra.svg)')
     x = a.parse_args()
+    if x.aggiorna: carica_esistente(x)
+    elif not (x.ref and x.anon_key and x.nome and x.app_url): die('servono --ref, --anon-key, --nome e --app-url (oppure --aggiorna su un sito già creato)')
     if not re.fullmatch(r'[a-z0-9]{20}', x.ref): die('--ref: 20 caratteri minuscoli/cifre')
     if x.ref in (PG_PROD, PG_TEST): die('quel progetto è di PerGioco')
     if not re.fullmatch(r'https://[^\s"<>/]+(/[^\s"<>]*)?', x.app_url): die('--app-url deve iniziare con https://')
@@ -77,17 +98,21 @@ def main():
     if not 2 <= len(nome) <= 40: die('--nome: 2-40 caratteri')
     sys.argv_nome = nome
     out = Path(x.out)
-    if out.exists() and any(out.iterdir()): die('la cartella di uscita non è vuota: indicane una nuova')
+    if out.exists() and any(out.iterdir()) and not x.aggiorna: die('la cartella di uscita non è vuota: indicane una nuova (oppure --aggiorna per aggiornare un sito già creato)')
     out.mkdir(parents=True, exist_ok=True)
+    conservati = {}
+    if x.aggiorna:   # file propri dell'associazione: restano com'erano
+        for rel in CONSERVA_FILE + [str(q.relative_to(out)) for d in CONSERVA_DIR for q in (out / d).rglob('*') if q.is_file()]:
+            if (out / rel).is_file(): conservati[rel] = (out / rel).read_bytes()
     for n in os.listdir(ROOT):
         if n in SKIP or n.startswith('.'): continue
         s = ROOT / n
-        shutil.copytree(s, out / n) if s.is_dir() else shutil.copy2(s, out / n)
+        shutil.copytree(s, out / n, dirs_exist_ok=True) if s.is_dir() else shutil.copy2(s, out / n)
     # config.js
     cfg = {'supabaseUrl': f'https://{x.ref}.supabase.co', 'supabaseAnonKey': x.anon_key, 'appUrl': x.app_url.rstrip('/'), 'nome': nome, 'nomeCompleto': full,
            'motto': x.motto, 'citta': x.citta, 'instagram': x.instagram, 'email': x.email, 'emailPrivacy': x.email_privacy or x.email, 'enteCf': x.ente_cf, 'enteSede': x.ente_sede,
            'title': nome + (' – ' + x.motto if x.motto else ''), 'themeColor': col[0], 'moduli': {'coppa': x.modulo_coppa, 'sfida': x.modulo_sfida}}
-    (out / 'config.js').write_text('// Generato da scripts/crea-sito-associazione.py — solo valori PUBBLICI (la chiave anon è fatta per stare nel browser).\nwindow.PERGIOCO_CONFIG=' + json.dumps(cfg, indent=1, ensure_ascii=False) + ';\n')
+    if not x.aggiorna: (out / 'config.js').write_text('// Generato da scripts/crea-sito-associazione.py — solo valori PUBBLICI (la chiave anon è fatta per stare nel browser).\nwindow.PERGIOCO_CONFIG=' + json.dumps(cfg, indent=1, ensure_ascii=False) + ';\n')
     # index.html
     h = (out / 'index.html').read_text()
     h = h.replace(PG_PROD, x.ref)
@@ -114,20 +139,22 @@ def main():
     m = json.loads((out / 'manifest.json').read_text())
     m.update({'name': cfg['title'], 'short_name': nome[:12], 'theme_color': col[0], 'background_color': col[3]})
     (out / 'manifest.json').write_text(json.dumps(m, ensure_ascii=False) + '\n')
-    if x.cname: (out / 'CNAME').write_text(re.sub(r'^https://([^/]+).*$', r'\1', x.app_url) + '\n')
+    if x.cname and not x.aggiorna: (out / 'CNAME').write_text(re.sub(r'^https://([^/]+).*$', r'\1', x.app_url) + '\n')
     # icone e logo barra
-    if x.icone:
+    if x.aggiorna: pass
+    elif x.icone:
         for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'):
             if not (Path(x.icone) / f).is_file(): die(f'in --icone manca {f}')
             shutil.copy2(Path(x.icone) / f, out / 'icons' / f)
         if (Path(x.icone) / 'logo-barra.svg').is_file(): shutil.copy2(Path(x.icone) / 'logo-barra.svg', out / 'img/logo-barra.svg')
     else:
         icone_da_logo(x.logo or None, col, out)
-    if not x.icone:
+    if not x.icone and not x.aggiorna:
         if x.logo and Path(x.logo).suffix.lower() == '.svg': shutil.copy2(x.logo, out / 'img/logo-barra.svg')
         else:
             ini = ''.join(w[0] for w in re.findall(r'[A-Za-zÀ-ÿ0-9]+', nome))[:2].upper() or '?'
             (out / 'img/logo-barra.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#ffffff" fill-opacity=".15"/><text x="60" y="78" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="52" font-weight="700" fill="#ffffff">{esc(ini)}</text></svg>')
+    for rel, b in conservati.items(): (out / rel).write_bytes(b)
     # controllo finale: niente PerGioco nei file di testo generati (a meno che l'associazione si chiami così)
     cattivi = []
     if 'pergioco' not in (nome + full + x.app_url + x.email).lower():
