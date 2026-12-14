@@ -7767,7 +7767,7 @@ create trigger eventi_copertina_log after update of immagine on public.eventi
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('profile-photos', 'profile-photos', false, 524288, '{image/webp,image/jpeg,image/png}'::text[])
   on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
--- ---- aggiornamento 0001: registro degli aggiornamenti applicati (stesso testo di supabase/aggiornamenti/0001_registro_aggiornamenti.sql) ----
+-- ---- aggiornamento 0001 (stesso testo di supabase/aggiornamenti/0001_registro_aggiornamenti.sql) ----
 -- 0001_registro_aggiornamenti.sql — registro degli aggiornamenti applicati (primo aggiornamento = punto di partenza / «baseline»).
 -- Generico: nessun dato, nessun nome, indirizzo o riferimento di una singola associazione.
 -- Idempotente: si può rieseguire senza errori e senza cambiare le righe già presenti.

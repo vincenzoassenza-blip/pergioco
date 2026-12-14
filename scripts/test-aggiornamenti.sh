@@ -53,7 +53,7 @@ psql -d agg_nuovo -q -v ON_ERROR_STOP=1 -c "insert into public.aggiornamenti_app
 echo "== 6) scripts/aggiorna-associazione.sh"
 AGG=scripts/aggiorna-associazione.sh
 URLV="postgresql://postgres@/agg_vecchio?host=$PGL_SOCK&port=$PGL_PORT"
-TMPD=$(mktemp -d); BK="$TMPD/backup"; CART="$TMPD/agg"; mkdir -p "$CART"; cp supabase/aggiornamenti/*.sql "$CART/"
+TMPD=$(mktemp -d); TMPB=$(mktemp); BK="$TMPD/backup"; CART="$TMPD/agg"; mkdir -p "$CART"; cp supabase/aggiornamenti/*.sql "$CART/"
 # installazione di partenza senza registro
 psql -d agg_vecchio -q -v ON_ERROR_STOP=1 -c "drop table public.aggiornamenti_applicati" >/dev/null
 O=$(bash $AGG --db-url "$URLV" --dry-run 2>&1); R=$?; echo "$O" | grep -q "ASSENTE" && echo "$O" | grep -q "da applicare: 0001"; chk "dry-run: vede il registro assente e 0001 da applicare" $?
@@ -88,6 +88,24 @@ O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" 2>&1); R=$?
 # registro con file mancante (copia del codice più vecchia)
 rm "$CART/0002_prova_tabella.sql"; rm "$CART/0003_nuovo.sql"
 O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" 2>&1); R=$?; [ $R = 3 ]; chk "registro più avanti dei file: stop (codice 3)" $?
+echo "== 7) installazione vecchia (schema di partenza) + aggiornamenti == installazione nuova"
+python3 - <<'PYX' > "$TMPB"
+import re
+t=open('supabase/install/schema.sql').read(); m=re.search(r'^-- ---- aggiornamento \d{4} ',t,re.M)
+fine=t.rindex('\n-- fine schema')
+print(t[:m.start()].rstrip('\n')+t[fine:] if m else t)
+PYX
+grep -q "aggiornamenti_applicati" "$TMPB"; [ $? -ne 0 ]; chk "lo schema di partenza (prima dei blocchi degli aggiornamenti) non contiene il registro" $?
+pgl_reset_db agg_cmp_a; sed 's/__PROJECT_REF__/abcdefghijklmnopqrst/g' "$TMPB" | psql -d agg_cmp_a -q -v ON_ERROR_STOP=1 >/dev/null 2>&1; chk "installazione di partenza" $?
+pgl_reset_db agg_cmp_b; sed 's/__PROJECT_REF__/abcdefghijklmnopqrst/g' supabase/install/schema.sql | psql -d agg_cmp_b -q -v ON_ERROR_STOP=1 >/dev/null 2>&1; chk "installazione nuova (schema completo)" $?
+UA="postgresql://postgres@/agg_cmp_a?host=$PGL_SOCK&port=$PGL_PORT"; UB="postgresql://postgres@/agg_cmp_b?host=$PGL_SOCK&port=$PGL_PORT"
+bash scripts/aggiorna-associazione.sh --db-url "$UA" --backup-dir "$TMPD/bk2" >/dev/null 2>&1; chk "aggiornamenti applicati alla installazione vecchia" $?
+O=$(python3 scripts/confronta-schema.py "$UA" "$UB"); R=$?; echo "$O" | grep -v '^schemi uguali\|^elementi'; chk "schema vecchia+aggiornamenti identico a quello nuovo" $R
+echo "$O" | grep -q "schemi uguali"; chk "il confronto ha davvero confrontato" $?
+# il confronto vede le differenze (prova di sensibilità)
+psql -d agg_cmp_b -q -c "alter table public.aggiornamenti_applicati add column zz int" >/dev/null 2>&1; python3 scripts/confronta-schema.py "$UA" "$UB" >/dev/null 2>&1; [ $? -eq 1 ]; chk "il confronto segnala una colonna in più" $?
+psql -d postgres -qAt -c "drop database if exists agg_cmp_a with (force)" -c "drop database if exists agg_cmp_b with (force)" >/dev/null
+rm -f "$TMPB"
 rm -rf "$TMPD"
 psql -d postgres -qAt -c "drop database if exists agg_nuovo with (force)" -c "drop database if exists agg_vecchio with (force)" >/dev/null
 echo "== risultato: $OK/$N"
