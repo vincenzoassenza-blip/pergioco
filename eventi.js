@@ -12,6 +12,10 @@ const EV={
  async save(e,ins){const q=e.id&&!ins?EV.c().from('eventi').update(e).eq('id',e.id):EV.c().from('eventi').insert(e);const {error}=await q;if(error)throw error},
  async chiudi(id){const {data,error}=await EV.c().rpc('evento_chiudi',{p_evento:id});if(error)throw error;return data}, // v41.27.2
  async riapri(id){const {error}=await EV.c().rpc('evento_riapri',{p_evento:id});if(error)throw error},
+ async ospitiStaff(id){const {data,error}=await EV.c().rpc('evento_ospiti_staff_lista',{p_evento:id});if(error)throw error;return data||[]},
+ async ospitiStaffAdd(id,nomi){const {data,error}=await EV.c().rpc('evento_ospiti_staff_aggiungi',{p_evento:id,p_nomi:nomi});if(error)throw error;return data},
+ async ospitiStaffTogli(id){const {error}=await EV.c().rpc('evento_ospiti_staff_togli',{p_id:id});if(error)throw error},
+ async ospitiStaffPres(id,v){const {error}=await EV.c().rpc('evento_ospiti_staff_presente',{p_id:id,p_presente:v});if(error)throw error},
  async presenze(mid){const {data}=await EV.c().rpc('evento_presenze',{p_member:mid});return data||{eventi:0,tornei:0}}};
 const TZ='Europe/Rome';
 const evData=iso=>isNaN(new Date(iso))?'—':new Date(iso).toLocaleString('it-IT',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -94,7 +98,7 @@ async function evDetail(e,p,i){if(e&&e.id){if(typeof STASERA!=='undefined'&&STAS
  ${aperto&&attiva?'<button class="danger" id="evcanc">Annulla prenotazione</button>':''}${!aperto&&!e.annullato&&(!attiva||conc)?`<p class="muted">${conc?'Evento concluso: prenotazioni chiuse.':'Prenotazioni chiuse.'}</p>`:''}
  ${!e.annullato&&!conc&&new Date(e.inizio)>new Date()?('<button class="s" id="evics">'+PGICO.i('📆')+' Aggiungi al calendario</button>'):''}</div>
  ${!e.annullato?`<button type="button" class="s evfull" id="evshare">${PGICO.i('📤')} Condividi</button>`:''}
- ${nomi.length?`<details><summary>Chi partecipa (${nomi.length})</summary><ul class="lbl">${nomi.map(n=>`<li>${n}</li>`).join('')}</ul></details>`:''}
+ ${nomi.length||(i&&+i.ospiti_staff>0)?`<details><summary>Chi partecipa (${nomi.length+(i&&+i.ospiti_staff>0?+i.ospiti_staff:0)})</summary><ul class="lbl">${nomi.map(n=>`<li>${n}</li>`).join('')}${i&&+i.ospiti_staff>0?`<li class="muted">${+i.ospiti_staff} ${+i.ospiti_staff===1?'ospite inserito':'ospiti inseriti'} dallo staff</li>`:''}</ul></details>`:''}
  ${staff?('<hr><div class="mbt"><button class="p" id="evpr">'+PGICO.i('👥')+' Prenotati</button><button class="s" id="evedit"'+(conc?' disabled title="Evento concluso: riaprilo per modificarlo"':'')+'>'+PGICO.i('✏️')+' Modifica</button></div>'+(conc?`<p class="muted evconcda">Chiuso${e.concluso_da?' da '+esc(e.concluso_da):''} il ${esc(evData(e.concluso_il))}.</p><button type="button" class="s evfull" id="evriapri">${PGICO.i('↩️')} Riapri evento</button>`:(!e.annullato&&new Date(e.inizio)<=new Date()?`<button type="button" class="s evfull" id="evchiudi">${PGICO.i('🏁')} Chiudi evento</button>`:''))):''}
  <div class="mbt"><button class="s" data-close>Chiudi</button></div>`;
  evRiempi(o,contenuto);
@@ -149,10 +153,23 @@ function evForm(e){const nuovo=!e.id;
   try{await(cop?COP.salva(cop,d,e,()=>EV.save(d,nuovo)):EV.save(d));toast('Evento salvato');o.close();eventi()}catch(x){modal(x&&x.user&&window.COP?COP.msg(x):evMsg(x),{cancel:false})}};
  if(o.querySelector('#evsqb'))o.querySelector('#evsqb').onclick=()=>SQ.editor(e);
  if(o.querySelector('#evdel'))o.querySelector('#evdel').onclick=async()=>{if(!await ask('Annullare l\'evento? Resterà visibile come «annullato» e non si potrà più prenotare.'))return;try{await EV.save({id:e.id,annullato:true});toast('Evento annullato');o.close();eventi()}catch(x){toast(evMsg(x))}}}
+// v41.29.0 — BP-42: ospiti inseriti da moderatori/admin senza iscriversi. Ogni ospite occupa un posto; si vede chi l'ha inserito; lo staff può toglierlo.
+function osStaffHtml(e,os,conc){const puo=maxOsp(e)>0&&!conc;
+ const r=x=>`<div class="evrow osrow" data-os="${esc(x.id)}"><div><b>${PGICO.i('🧑')} ${esc(x.nome)}</b> <span class="muted">· ospite inserito da ${x.inserito_member?mLink(x.inserito_member,esc(x.inserito_nome||'staff')):esc(x.inserito_nome||'staff')}</span><br><small class="muted">${esc(evData(x.creato_il))}${hasQO(e)?` · quota ospite ${+e.quota_ospiti>0?euro(e.quota_ospiti):'gratis'}`:''}</small></div><div class="evbtn">${conc?'':`<label class="lchk"><input type="checkbox" data-ospres="${esc(x.id)}"${x.presente?' checked':''}> Presente</label><button class="s" data-ostogli="${esc(x.id)}">Togli</button>`}</div></div>`;
+ return `<div class="osstaff" id="osstaff"><hr><h4>${PGICO.i('🧑')} Ospiti inseriti dallo staff (${os.length})</h4>${os.map(r).join('')||'<p class="muted">Nessun ospite inserito dallo staff.</p>'}${puo?`<div class="osevadd"><label for="osnomi">Aggiungi ospiti (un nome per riga, senza iscriverti)</label><textarea id="osnomi" rows="2" maxlength="810" placeholder="Nome e cognome dell'ospite"></textarea><button type="button" class="p" id="osadd">${PGICO.i('➕')} Aggiungi ospiti</button></div>`:(!conc&&maxOsp(e)===0?'<p class="muted sm">Questo evento non ammette ospiti.</p>':'')}</div>`}
+function osStaffBind(o,e,os,again){const add=o.querySelector('#osadd');
+ if(add)add.onclick=async()=>{const nomi=String((o.querySelector('#osnomi')||{}).value||'').split(/\n|,/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean);
+  if(!nomi.length)return toast('Scrivi il nome di almeno un ospite');if(nomi.length>10)return toast('Al massimo 10 ospiti per volta');if(nomi.some(n=>n.length>80))return toast('Nome ospite troppo lungo (massimo 80 caratteri)');
+  add.disabled=true;try{const n=await EV.ospitiStaffAdd(e.id,nomi);toast(n===1?'Ospite aggiunto':n+' ospiti aggiunti');again()}catch(x){add.disabled=false;toast(evMsg(x))}};
+ o.querySelectorAll('[data-ostogli]').forEach(b=>b.onclick=async()=>{const x=os.find(y=>y.id===b.dataset.ostogli);if(!await ask('Togliere l\'ospite «'+(x?x.nome:'')+'»? Il posto si libera.'))return;try{await EV.ospitiStaffTogli(b.dataset.ostogli);toast('Ospite tolto');again()}catch(e2){toast(evMsg(e2))}});
+ o.querySelectorAll('[data-ospres]').forEach(c=>c.onchange=async()=>{try{await EV.ospitiStaffPres(c.dataset.ospres,c.checked);toast(c.checked?'Segnato presente':'Presenza tolta')}catch(x){c.checked=!c.checked;toast(evMsg(x))}})}
 async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=>m.id===id);return m?memberName(m):'(socio non collegato)'};
  let ps;try{ps=await EV.prenotati(e.id)}catch(x){return toast(evMsg(x))}
+ // v41.29.0 BP-42: ospiti inseriti dallo staff (senza che lo staff sia iscritto)
+ let os=[];try{os=await EV.ospitiStaff(e.id)}catch(x){os=[]}
+ const concS=concluso(e)||e.annullato;
  const ord={confermata:0,in_attesa_conferma:1,attesa:2,annullata:3,rifiutata:4};ps.sort((a,b)=>ord[a.stato]-ord[b.stato]||a.created_at.localeCompare(b.created_at));
- const occ=ps.filter(p=>p.stato==='confermata'||p.stato==='in_attesa_conferma').reduce((s,p)=>s+1+nOsp(p),0),pres=ps.filter(p=>p.presente).reduce((s,p)=>s+1+nOsp(p),0);
+ const occ=ps.filter(p=>p.stato==='confermata'||p.stato==='in_attesa_conferma').reduce((s,p)=>s+1+nOsp(p),0)+os.length,pres=ps.filter(p=>p.presente).reduce((s,p)=>s+1+nOsp(p),0)+os.filter(x=>x.presente).length;
  const att=p=>hasQO(e)?` <small class="muted">· importo atteso ${euro(dovuto(e,nOsp(p)))}${nOsp(p)?` (quota + ${nOsp(p)} × ${euro(e.quota_ospiti)})`:''}</small>`:'';
  const row=p=>`<div class="evrow"><div><b>${p.member_id?mLink(p.member_id,esc(mn(p.member_id))+lv(p.member_id)):esc(mn(p.member_id))}</b>${nOsp(p)?` <span class="muted">+ ${nOsp(p)} ${nOsp(p)===1?'ospite':'ospiti'}: ${nomiOsp(p).map(esc).join(', ')}</span>`:''}<br>${stBadge(p.stato)}${att(p)}${p.caparra_at?`<br><small class="muted">Caparra ${euro(p.caparra_importo)} ricevuta da ${esc(p.caparra_da)} il ${esc(evData(p.caparra_at))}</small>`:''}${p.caparra_mod_at?`<br><small class="muted">${PGICO.i('✏️')} Ultima modifica caparra: ${esc(p.caparra_mod_da)} il ${esc(evData(p.caparra_mod_at))}</small>`:''}</div><div class="evbtn">
  ${p.stato==='in_attesa_conferma'?`<button class="p" data-cap="${p.id}">${PGICO.i('💶')} Conferma caparra ricevuta</button>`:''}${p.stato==='confermata'&&p.caparra_at?`<button class="s" data-capfix="${p.id}">${PGICO.i('✏️')} Correggi importo</button><button class="s" data-capundo="${p.id}">${PGICO.i('↩️')} Annulla conferma caparra</button>`:''}
@@ -160,8 +177,10 @@ async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=
  ${ATTIVE.includes(p.stato)?`<button class="s" data-rif="${p.id}">Annulla</button>`:''}</div></div>`;
  const o=openPanel(`<div class="hrow"><h3>${PGICO.i('👥')} ${esc(e.titolo)}</h3></div><p class="muted">${esc(evData(e.inizio))} · ${occ}/${e.posti} posti occupati · ${pres} presenti</p>
  ${ps.map(row).join('')||'<p class="muted">Nessuna prenotazione.</p>'}
+ ${osStaffHtml(e,os,concS)}
  <div class="mbt"><button class="s" id="evcsv">${PGICO.i('⬇️')} CSV</button><button class="s" data-close>Chiudi</button></div>`,true);
  const again=()=>{o.close();evStaff(e)};
+ osStaffBind(o,e,os,again);
  o.querySelectorAll('[data-cap]').forEach(b=>b.onclick=async()=>{const v=await askText('Importo della caparra ricevuta di persona (€):',String(e.caparra??e.quota??'').replace('.',','),'dec');if(v==null)return;const n=+String(v).replace(',','.');if(!/^\d+([.,]\d{1,2})?$/.test(String(v).trim())||n>10000)return modal(PGICO.m('⚠️ «Importo caparra» deve essere un importo in euro (es. 12,50) tra 0 e 10000. Hai scritto: «')+String(v).slice(0,40)+'».',{cancel:false});
   try{await EV.staff(b.dataset.cap,'conferma_caparra',n);toast('Prenotazione confermata');again()}catch(x){toast(evMsg(x))}});
  const impOk=v=>{const t=String(v??'').trim();const n=+t.replace(',','.');return /^\d{1,5}([.,]\d{1,2})?$/.test(t)&&n<=10000?n:null};
@@ -173,7 +192,7 @@ async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=
   try{await EV.staff(p.id,'annulla_caparra');toast('Conferma caparra annullata');again()}catch(x){toast(evMsg(x))}});
  o.querySelectorAll('[data-rif]').forEach(b=>b.onclick=async()=>{if(!await ask('Annullare questa prenotazione? Il posto passa al primo in lista d\'attesa.'))return;try{await EV.staff(b.dataset.rif,'rifiuta');toast('Prenotazione annullata');again()}catch(x){toast(evMsg(x))}});
  o.querySelectorAll('[data-pres]').forEach(c=>c.onchange=async()=>{try{await EV.staff(c.dataset.pres,'presente',null,c.checked);toast(c.checked?'Segnato presente':'Presenza tolta')}catch(x){c.checked=!c.checked;toast(evMsg(x))}});
- o.querySelector('#evcsv').onclick=()=>{const c=csvCell;const L=[['Nome','Ospiti','N. ospiti'].concat(hasQO(e)?['Importo atteso']:[],['Stato','Prenotato il','Caparra','Caparra ricevuta da','Caparra il','Presente']).map(c).join(';')].concat(ps.map(p=>[mn(p.member_id),nomiOsp(p).join(', '),nOsp(p)].concat(hasQO(e)?[dovuto(e,nOsp(p)).toFixed(2).replace('.',',')]:[],[(ST[p.stato]||[,p.stato])[1].replace(/^\W+\s/,''),evData(p.created_at),p.caparra_importo,p.caparra_da,p.caparra_at?evData(p.caparra_at):'',p.presente?'Sì':'No']).map(c).join(';')));
+ o.querySelector('#evcsv').onclick=()=>{const c=csvCell;const L=[['Nome','Ospiti','N. ospiti'].concat(hasQO(e)?['Importo atteso']:[],['Stato','Prenotato il','Caparra','Caparra ricevuta da','Caparra il','Presente']).map(c).join(';')].concat(ps.map(p=>[mn(p.member_id),nomiOsp(p).join(', '),nOsp(p)].concat(hasQO(e)?[dovuto(e,nOsp(p)).toFixed(2).replace('.',',')]:[],[(ST[p.stato]||[,p.stato])[1].replace(/^\W+\s/,''),evData(p.created_at),p.caparra_importo,p.caparra_da,p.caparra_at?evData(p.caparra_at):'',p.presente?'Sì':'No']).map(c).join(';'))).concat(os.map(x=>['Ospite: '+x.nome,'','1'].concat(hasQO(e)?[(+e.quota_ospiti||0).toFixed(2).replace('.',',')]:[],['Inserito dallo staff'+(x.inserito_nome?' (da '+x.inserito_nome+')':'') ,evData(x.creato_il),'','','',x.presente?'Sì':'No']).map(c).join(';')));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'}));a.download='prenotati-'+e.titolo.replace(/[^\w-]+/g,'_')+'.csv';document.body.append(a);a.click();a.remove()}}
 // "I miei eventi" in fondo al proprio Profilo
 async function mieiEventiHtml(){try{const [mine,es]=await Promise.all([EV.mine(),EV.list()]);const u=await DB.remote.user(),me=(await DB.members()).find(m=>u&&m.userId===u.id);const pz=me?await EV.presenze(me.id):{eventi:0,tornei:0};

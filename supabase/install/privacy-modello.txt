@@ -22,6 +22,8 @@ A seconda delle funzioni che usi, l'app può trattare in particolare:
 - dati inseriti dallo staff: annotazioni sui libri sociali, quote, presenze, ruoli (socio, moderatore, admin), eventuali dati di residenza visibili solo allo staff quando previsti;
 - dati tecnici di funzionamento: identificativi di sessione, data e ora delle operazioni, versione dell'informativa accettata e data di accettazione, registri tecnici dei fornitori nei limiti delle loro impostazioni.
 
+Suggerimenti: i suggerimenti inviati tramite l'app sono mostrati allo staff in forma anonima. L'identità dell'autore viene conservata e può essere consultata esclusivamente dal responsabile tecnico dell'app, solo in caso di contenuti offensivi o abusivi; ogni consultazione viene registrata.
+
 I dati dei giochi (titoli, schede, immagini) provengono da BoardGameGeek e RPGGeek e riguardano i giochi, non le persone.
 
 4. Perché trattiamo i dati e su quale base

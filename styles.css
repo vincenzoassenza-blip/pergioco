@@ -1313,3 +1313,19 @@ nav#tabs button>span{align-self:center;text-align:center;margin-left:0;margin-ri
 .pgdbavv{position:fixed;left:8px;right:8px;bottom:84px;z-index:9998;display:flex;gap:10px;align-items:flex-start;background:#7a4a00;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.35;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 .pgdbavv span{flex:1}
 .pgdbavv button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;min-height:32px}
+
+/* v41.29.0 — BP-41 Suggerimenti anonimi e BP-42 ospiti inseriti dallo staff */
+.sg{margin-top:14px}.sg h3{margin:0 0 8px}
+.sg textarea{width:100%;box-sizing:border-box;resize:vertical}
+.sgfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.sgnota{margin:8px 0 0}
+.sgmio{background:color-mix(in srgb,var(--c) 60%,transparent);border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.sgtxt{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;margin:4px 0}
+.sgstaff{margin-top:12px;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);padding-top:8px}
+.sgstaff summary{cursor:pointer}
+.sgrow{border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:10px;padding:8px 10px;margin-top:8px}
+.sgrow.off{opacity:.6}
+.sgact{gap:6px;flex-wrap:wrap;align-items:center}
+.sgriv{margin-top:6px}
+.sglog{margin-top:6px}
+.osevadd{margin-top:8px}.osevadd textarea{width:100%;box-sizing:border-box}.osevadd button{width:100%;margin-top:6px}
