@@ -4,7 +4,7 @@
 // con il numero e il dettaglio tecnico. Soci e visitatori non vedono né chiamano nulla. Errori di rete: nessun avviso.
 // QUANDO si aggiunge un aggiornamento numerato che l'app richiede, alzare DB_AGG_ATTESO.
 (()=>{
-const DB_AGG_ATTESO=3;
+const DB_AGG_ATTESO=4;
 const online=()=>typeof DB!=='undefined'&&DB.remote&&DB.status==='online'&&DB.remote.client;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // funzione pura: decide se avvisare. ultimo = numero letto (o null se la lettura è fallita), err = errore della chiamata

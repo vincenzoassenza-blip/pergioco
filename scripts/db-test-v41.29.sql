@@ -3,6 +3,7 @@
 \set ON_ERROR_STOP 0
 create temp table esiti(ok boolean, nome text);
 create or replace function pg_temp.chk(c boolean, n text) returns void language sql as $$ insert into esiti values (coalesce(c,false), n) $$;
+grant execute on function pg_temp.chk(boolean, text) to public; -- v41.29.2: le nuove funzioni non sono più eseguibili da PUBLIC per impostazione predefinita
 -- utenti
 insert into members(id,nome,cognome) values ('t41a','Anna','Prova'),('t41b','Bruno','Prova'),('t41m','Marta','Mod'),('t41p','Paolo','Pres');
 insert into member_codes(member_id, code) values ('t41a','T41CODEA'),('t41b','T41CODEB'),('t41m','T41CODEM');

@@ -51,6 +51,10 @@ chk(not r,'funzioni SECURITY DEFINER senza search_path fisso: '+','.join(x['pron
 r=rows("select distinct p.proname from pg_proc p where p.pronamespace='public'::regnamespace and p.prosecdef and (has_function_privilege('anon',p.oid,'execute'))")
 extra=sorted(x['proname'] for x in r if x['proname'] not in ANON_OK)
 chk(not extra,'funzioni SECURITY DEFINER eseguibili da anon fuori elenco: '+','.join(extra))
+# v41.29.2: NESSUNA funzione di public eseguibile da anon (anche non SECURITY DEFINER, anche solo per il permesso a PUBLIC), tranne le 5 ammesse
+r=rows("select distinct p.proname from pg_proc p where p.pronamespace='public'::regnamespace and has_function_privilege('anon',p.oid,'execute')")
+extra=sorted(x['proname'] for x in r if x['proname'] not in ANON_OK)
+chk(not extra,'funzioni (anche di servizio) eseguibili da anon fuori elenco: '+','.join(extra))
 r=rows("select c.relname from pg_class c where c.relnamespace='public'::regnamespace and c.relkind='r' and not c.relrowsecurity")
 chk(not r,'tabelle senza RLS: '+','.join(x['relname'] for x in r))
 r=rows("select distinct table_name from information_schema.role_table_grants where table_schema='public' and grantee='anon'")
