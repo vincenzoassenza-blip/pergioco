@@ -1313,3 +1313,47 @@ nav#tabs button>span{align-self:center;text-align:center;margin-left:0;margin-ri
 .pgdbavv{position:fixed;left:8px;right:8px;bottom:84px;z-index:9998;display:flex;gap:10px;align-items:flex-start;background:#7a4a00;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.35;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 .pgdbavv span{flex:1}
 .pgdbavv button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;min-height:32px}
+
+/* v41.29.0 — BP-41 Suggerimenti anonimi e BP-42 ospiti inseriti dallo staff */
+.sg{margin-top:14px}.sg h3{margin:0 0 8px}
+.sg textarea{width:100%;box-sizing:border-box;resize:vertical}
+.sgfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.sgnota{margin:8px 0 0}
+.sgmio{background:color-mix(in srgb,var(--c) 60%,transparent);border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.sgtxt{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;margin:4px 0}
+.sgstaff{margin-top:12px;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);padding-top:8px}
+.sgstaff summary{cursor:pointer}
+.sgrow{border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:10px;padding:8px 10px;margin-top:8px}
+.sgrow.off{opacity:.6}
+.sgact{gap:6px;flex-wrap:wrap;align-items:center}
+.sgriv{margin-top:6px}
+.sglog{margin-top:6px}
+.osevadd{margin-top:8px}.osevadd textarea{width:100%;box-sizing:border-box}.osevadd button{width:100%;margin-top:6px}
+
+/* v41.29.1 — tab «Idee» (suggerimenti): badge, scheda staff e finestra a tutto schermo */
+.cmseg button{position:relative}
+.cmbadge{display:inline-block;min-width:16px;padding:0 5px;margin-left:4px;white-space:nowrap;border-radius:9px;background:#d9381e;color:#fff;font-size:11px;line-height:16px;font-weight:800;vertical-align:middle}
+.cmseg button.on .cmbadge{background:#fff;color:#d9381e}
+#sgw .sg{margin-top:0}
+.sgcard{display:flex;align-items:center;gap:14px;cursor:pointer;margin-top:0}
+.sgcard:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.sgcard .n{font-size:40px;font-weight:900;line-height:1;color:var(--b);min-width:44px;text-align:center}
+.sgcard .t{font-weight:800;font-size:17px}.sgcard .s{font-size:13px;opacity:.7}.sgcard .sgch{margin-left:auto;font-size:26px;opacity:.5}
+body.sgovopen{overflow:hidden}
+.sgov{position:fixed;inset:0;z-index:900;background:var(--bg,#f4f1ea);overflow:auto;-webkit-overflow-scrolling:touch;animation:fi .15s}
+.sgovin{max-width:640px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box}
+.sgovh{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:1;background:var(--bg,#f4f1ea);padding:4px 0 8px}
+.sgovh h3{margin:0}.sgovh button{width:auto}
+.sgov input[type=search]{width:100%;box-sizing:border-box}
+.sgchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.sgchips button{border:1px solid #0002;background:var(--c,#fff);color:var(--b);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700;min-height:0;width:auto}
+.sgchips button.on{background:var(--b);color:var(--c,#fff)}
+.sgrow2{display:flex;gap:8px;margin:6px 0}.sgrow2 select{flex:1;min-width:0}
+.sgsel{width:100%;box-sizing:border-box;margin-top:6px}
+.sgbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.sgbtns button{flex:1 1 130px}
+.sgrow{background:var(--c,#fff)}
+.sglogd{margin-top:14px}.sglog{margin-top:6px}
+
+/* v41.29.1 - barra staff nel dettaglio evento: Gestisci prenotazioni e Modifica ognuno a tutta larghezza (il nome lungo non entra accanto a Modifica a 360 px) */
+.evstaff .evfull{margin-top:8px}
+.cmseg button[data-cmt] .cmbadge{position:absolute;top:-5px;right:3px;margin:0;pointer-events:none}

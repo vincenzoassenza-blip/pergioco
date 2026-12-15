@@ -3,13 +3,14 @@
 // Ordina a tendina (+ filtro con «Tutto»), Arrivati chiuso, «➕ Proponi» sulla riga Proposte.
 // Dati, RPC, validazioni ed escaping restano quelli di desideri.js: ogni dato passa da esc().
 (function(){
-const T={titolo:PGICO.m('👥 Community'),soci:'Soci',lista:PGICO.m('🎁 Lista desideri'),proposte:'Proposte',ordina:'Ordina',mostra:'Mostra',tutto:'Tutto',
+const T={titolo:PGICO.m('👥 Community'),soci:'Soci',lista:PGICO.m('🎁 Lista desideri'),idee:'Idee',proposte:'Proposte',ordina:'Ordina',mostra:'Mostra',tutto:'Tutto',
  info:PGICO.m('Proponi un gioco che vorresti nella collezione dell\'associazione e vota 👍 quelli degli altri. Una proposta attiva a testa; si vede solo il numero dei voti.'),
  infoL:'Come funziona la lista desideri',aperti:'Voti aperti',fino:'fino al',sempre:'senza scadenza',tua:'tua proposta',vinta:'Ultima vinta',chiusa:'Votazione chiusa il',
  proponi:PGICO.m('➕ Proponi'),proponiH:n=>`Hai già una proposta attiva (${n}): potrai proporne un'altra quando arriva o viene archiviata.`,noAcc:'Collega il tuo account a una scheda socio per proporre e votare.',
  vota:'Vota',votato:'Votato',spiego:'Lo spiego io',spiegoT:'Conosco le regole e posso spiegarlo',daStaff:'Proposto da',tuaChip:'Proposta tua',arrivati:PGICO.m('🎉 Arrivati'),archiviati:PGICO.m('🗄️ Archiviati'),vuoto:'Ancora nessuna proposta: inizia tu!',
  nessuno:'Nessuna proposta con questo filtro.',ritira:PGICO.m('↩️ Ritira'),
  ord:[['voti',PGICO.m('👍 Voti')],['nuovi','🆕 Nuovi'],['giocatori',PGICO.m('👥 Giocatori')],['durata',PGICO.m('🕒 Durata')]]};
+const sgBadgeHtml=()=>{const n=window.SG41?SG41.count():0;return n>0?`<span class="cmbadge" aria-label="${n} da valutare">${n>99?'99+':n}</span>`:''};
 const TAB='pergioco-community-tab',ATT=['proposto','valutazione','ordinato'];
 DS.open=DS.open||new Set();DS.fil=DS.fil||'tutto';
 const arr=o=>`<span class="ar" aria-hidden="true">${o?'▾':'▸'}</span>`;
@@ -61,20 +62,25 @@ const _g=views.giocatori;views.giocatori=async function(...a){const r=await _g.a
  const w=$('#dsw');
  let pw=$('#psw');if(!pw&&window.PS){pw=document.createElement('div');pw.id='psw'}
  const showSon=!!(window.PS&&PS.showTab());
+ // v41.29.1 — tab «Idee» (suggerimenti anonimi, suggerimenti.js): visibile se le funzioni del database rispondono
+ let showSg=false;if(window.SG41){try{await SG41.load();showSg=SG41.ok()}catch(e){showSg=false}}
+ let sw=null;if(showSg){sw=document.createElement('div');sw.id='sgw'}
  const showDes=!!w;
  let tab=localStorage.getItem(TAB);if(!tab)tab=showDes?'desideri':'soci';
  if(tab==='sondaggi'&&!showSon)tab=showDes?'desideri':'soci';
  if(tab==='desideri'&&!showDes)tab='soci';
+ if(tab==='suggerimenti'&&!showSg)tab=showDes?'desideri':'soci';
  const so=document.createElement('div');so.id='cmsoci';[...V.childNodes].filter(n=>n!==w&&n!==pw).forEach(n=>so.append(n));
  const so2=so.querySelector('h2');if(so2)so2.classList.add('sr');
- const tabs=(showDes||showSon)?`<div class="cmseg" role="tablist"><button type="button" role="tab" data-cmt="soci">${T.soci}</button>${showDes?`<button type="button" role="tab" data-cmt="desideri">${T.lista}</button>`:''}${showSon?`<button type="button" role="tab" data-cmt="sondaggi">${PGICO.i('🗳️')} Sondaggi</button>`:''}</div>`:'';
+ const tabs=(showDes||showSon||showSg)?`<div class="cmseg" role="tablist"><button type="button" role="tab" data-cmt="soci">${T.soci}</button>${showDes?`<button type="button" role="tab" data-cmt="desideri">${T.lista}</button>`:''}${showSon?`<button type="button" role="tab" data-cmt="sondaggi">${PGICO.i('🗳️')} Sondaggi</button>`:''}${showSg?`<button type="button" role="tab" data-cmt="suggerimenti">${PGICO.i('💡')} ${T.idee}${sgBadgeHtml()}</button>`:''}</div>`:'';
  const hd=document.createElement('div');hd.className='cmtop';hd.innerHTML=`<h2>${T.titolo}</h2>${tabs}`;
- V.prepend(hd,so);if(w)V.append(w);if(pw)V.append(pw);
- const show=t=>{so.hidden=t!=='soci';if(w)w.hidden=t!=='desideri';if(pw)pw.hidden=t!=='sondaggi';hd.querySelectorAll('[data-cmt]').forEach(b=>{const on=b.dataset.cmt===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)})};
- hd.onclick=e=>{const b=e.target.closest('[data-cmt]');if(!b)return;localStorage.setItem(TAB,b.dataset.cmt);show(b.dataset.cmt);if(b.dataset.cmt==='sondaggi'&&window.PS&&PS.draw)PS.draw();if(b.dataset.cmt==='sondaggi'&&window.PS&&PS.rpc)PS.rpc('poll_notifiche_lette',{p_id:null}).catch(()=>{})};
- show(tab);if(w)bindCm(w);if(showSon&&tab==='sondaggi'&&window.PS&&PS.draw)await PS.draw();
- window.CM413={refreshTabs:()=>{const on=!!(window.PS&&PS.showTab());const b=hd.querySelector('[data-cmt="sondaggi"]');
-  if(on&&!b){const seg=hd.querySelector('.cmseg');if(seg)seg.insertAdjacentHTML('beforeend',('<button type="button" role="tab" data-cmt="sondaggi">'+PGICO.i('🗳️')+' Sondaggi</button>'))}
+ V.prepend(hd,so);if(w)V.append(w);if(pw)V.append(pw);if(sw)V.append(sw);
+ const show=t=>{so.hidden=t!=='soci';if(w)w.hidden=t!=='desideri';if(pw)pw.hidden=t!=='sondaggi';if(sw)sw.hidden=t!=='suggerimenti';hd.querySelectorAll('[data-cmt]').forEach(b=>{const on=b.dataset.cmt===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)})};
+ hd.onclick=e=>{const b=e.target.closest('[data-cmt]');if(!b)return;localStorage.setItem(TAB,b.dataset.cmt);show(b.dataset.cmt);if(b.dataset.cmt==='sondaggi'&&window.PS&&PS.draw)PS.draw();if(b.dataset.cmt==='suggerimenti'&&window.SG41)SG41.draw();if(b.dataset.cmt==='sondaggi'&&window.PS&&PS.rpc)PS.rpc('poll_notifiche_lette',{p_id:null}).catch(()=>{})};
+ show(tab);if(w)bindCm(w);if(sw&&window.SG41){if(SG41.close)SG41.close();if(tab==='suggerimenti')await SG41.draw();else SG41.paint()}
+ if(showSon&&tab==='sondaggi'&&window.PS&&PS.draw)await PS.draw();
+ window.CM413={sgBadge:()=>{const b=hd.querySelector('[data-cmt="suggerimenti"]');if(!b)return;const n=window.SG41?SG41.count():0;let s=b.querySelector('.cmbadge');if(n>0){if(!s){s=document.createElement('span');s.className='cmbadge';b.append(s)}s.textContent=n>99?'99+':String(n);s.setAttribute('aria-label',n+' da valutare')}else if(s)s.remove()},refreshTabs:()=>{const on=!!(window.PS&&PS.showTab());const b=hd.querySelector('[data-cmt="sondaggi"]');
+  if(on&&!b){const seg=hd.querySelector('.cmseg');if(seg){const h='<button type="button" role="tab" data-cmt="sondaggi">'+PGICO.i('🗳️')+' Sondaggi</button>',sgb=seg.querySelector('[data-cmt="suggerimenti"]');if(sgb)sgb.insertAdjacentHTML('beforebegin',h);else seg.insertAdjacentHTML('beforeend',h)}}
   else if(!on&&b){if((localStorage.getItem(TAB)||'')==='sondaggi'){localStorage.setItem(TAB,'soci');show('soci')}b.remove()}}};
  return r};
 })();

@@ -38,7 +38,7 @@ chk(v('abc',null,2).mostra===false&&v(null,null,2).mostra===false&&v(-1,null,2).
  staff=true;await A.controlla();
  chk(calls.join()==='aggiornamenti_stato'&&!!els.pgdbavv,'staff con database indietro: barra mostrata');
  const t=els.pgdbavv&&els.pgdbavv.children[0].textContent;
- chk(/aggiornamento 1 di 2/.test(t)&&/Solo staff/.test(t),'testo della barra con i numeri');
+ chk(new RegExp('aggiornamento 1 di '+atteso).test(t)&&/Solo staff/.test(t),'testo della barra con i numeri');
  const btn=els.pgdbavv.children[1];btn.onclick();chk(!els.pgdbavv&&store.pgdbavv==='1','«Chiudi» toglie la barra e la ricorda per la sessione');
  console.log('v41.28.0-avviso-db: '+ok+'/'+n);process.exit(ok===n?0:1);
 })();
