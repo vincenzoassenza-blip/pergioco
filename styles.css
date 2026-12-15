@@ -1357,3 +1357,9 @@ body.sgovopen{overflow:hidden}
 /* v41.29.1 - barra staff nel dettaglio evento: Gestisci prenotazioni e Modifica ognuno a tutta larghezza (il nome lungo non entra accanto a Modifica a 360 px) */
 .evstaff .evfull{margin-top:8px}
 .cmseg button[data-cmt] .cmbadge{position:absolute;top:-5px;right:3px;margin:0;pointer-events:none}
+
+/* v41.29.4 - logo 2027: dado azzurro senza scritta (img/logo-2027.svg) e, solo se config.js indica intestazioneWordmark (SVG locale), la scritta del logo al posto del nome; il nome resta come testo per i lettori di schermo */
+header .brand.wm-img{color:transparent;text-shadow:none}
+/* v41.29.5 - il nome invisibile non deve occupare una riga sopra la scritta (spingeva la scritta ~4 px sotto il centro del dado e allungava la barra da 69 a 86 px): scritta + motto tornano centrati insieme sul dado. Vale solo con la classe wm-img (config intestazioneWordmark) */
+header .brand.wm-img{font-size:0;line-height:0}
+header .brand.wm-img img.hwm{display:block;height:17px;width:auto;max-width:100%;object-fit:contain;object-position:left center;margin:3px 0 2px}

@@ -18,7 +18,7 @@ const ACC={
   document.body.classList.add('gate','acc-lock');
   const V=document.getElementById('view');if(!V)return;
   V.innerHTML=`<div class="login-hero acc-lock-screen" id="acc-lock">
-    <img src="icons/icon-192.png" alt="">
+    <img src="icons/icon-2027-192.png" alt="">
     <h1>${this._esc(this.nomeAss())}</h1>
     <p>Il tuo account è disattivato.</p>
     <p>Per rinnovare la tessera associativa, contatta lo staff.</p>

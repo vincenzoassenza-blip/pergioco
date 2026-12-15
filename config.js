@@ -9,6 +9,7 @@ window.PERGIOCO_CONFIG={
  nome:"PerGioco",                       // nome breve (intestazione, messaggi)
  nomeCompleto:"PerGioco APS",           // ente / titolare del trattamento
  motto:"Gioca, prenota, condividi",
+ intestazioneWordmark:"img/scritta-intestazione.svg", // v41.29.4: scritta PERGIOCO del logo 2027 (vettoriale, bianca) al posto del nome nell'intestazione; assente = nome come testo
  citta:"Ragusa",
  instagram:"pergiocoets",
  email:"info@pergioco.org",

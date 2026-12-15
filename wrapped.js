@@ -110,7 +110,7 @@ const WR={st:null,
  apri(S,titolo,pub){document.getElementById('wr')?.remove();let i=0;const el=document.createElement('div');el.id='wr';el.setAttribute('role','dialog');el.setAttribute('aria-label',titolo);document.body.append(el);
   const draw=()=>{const s=S[i],c=PAL[i%PAL.length];el.style.background=`linear-gradient(160deg,${c[0]},${c[1]})`;
    el.innerHTML=`<div class="wrbar">${S.map((_,k)=>`<i class="${k<i?'on':k===i?'cur':''}"></i>`).join('')}</div>
-   <div class="wrtop"><img src="icons/icon-192.png" alt=""><b>${esc(BRAND.v.nome)} Wrapped</b><button class="wrx" data-wr="x" aria-label="Chiudi">${PGICO.i('✕')}</button></div>
+   <div class="wrtop"><img src="icons/icon-2027-192.png" alt=""><b>${esc(BRAND.v.nome)} Wrapped</b><button class="wrx" data-wr="x" aria-label="Chiudi">${PGICO.i('✕')}</button></div>
    <div class="wrs"><div class="wre">${esc(s.emoji)}</div><div class="wrk">${esc(s.k)}</div><div class="wrb">${esc(s.big)}</div>${s.sub?`<div class="wrsub">${esc(s.sub)}</div>`:''}
    ${s.list&&s.list.length?`<div class="wrl">${s.list.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`:''}${s.note?`<div class="wrn">${esc(s.note)}</div>`:''}
    ${s.priv&&!pub?('<div class="wrp">'+PGICO.i('🔒')+' Solo per te: non compare nelle immagini condivise</div>'):''}</div>
@@ -131,7 +131,7 @@ const WR={st:null,
   const wrap=(t,y,size,weight,maxW,lh,col)=>{x.font=`${weight} ${size}px ${F}`;x.fillStyle=col||'#fff';x.textAlign='center';const words=String(t).split(/\s+/);let line='',lines=[];
    for(const w of words){const tt=line?line+' '+w:w;if(x.measureText(tt).width>maxW&&line){lines.push(line);line=w}else line=tt}if(line)lines.push(line);
    lines.slice(0,5).forEach((l,k)=>x.fillText(l,W/2,y+k*lh));return y+lines.slice(0,5).length*lh};
-  try{const im=new Image();im.src='icons/icon-192.png';await im.decode();x.save();x.beginPath();x.arc(W/2,190,80,0,7);x.clip();x.drawImage(im,W/2-80,110,160,160);x.restore()}catch(e){}
+  try{const im=new Image();im.src='icons/icon-2027-192.png';await im.decode();x.save();x.beginPath();x.arc(W/2,190,80,0,7);x.clip();x.drawImage(im,W/2-80,110,160,160);x.restore()}catch(e){}
   x.font=`700 44px ${F}`;x.fillStyle='rgba(255,255,255,.92)';x.textAlign='center';x.fillText(BRAND.v.nome+' Wrapped',W/2,340);
   // contenuto: le storie private senza statistiche pubbliche non vengono mai disegnate con nomi
   let k=s.k,big=s.big,sub=s.sub,list=s.list||[];if(s.priv&&!pub){big='🤫';sub='Questa la tengo per me!';list=[]}

@@ -19,7 +19,7 @@ for(const p of files){const rel=path.relative(out,p);for(const l of fs.readFileS
 chk(leaks.length===0,'file senza riferimenti a PerGioco/Vincenzo:\n  '+leaks.join('\n  '));
 chk(!/softwareTesto/.test(fs.readFileSync(path.join(out,'config.js'),'utf8')),'il config.js generato non porta il testo dell\'informativa di PerGioco');
 // icone e logo: diversi da quelli di PerGioco
-for(const f of ['icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','img/logo-barra.svg'])chk(!fs.readFileSync(path.join(out,f)).equals(fs.readFileSync(path.join(ROOT,f))),f+' non è quello di PerGioco');
+for(const f of [['icons/icon-192.png','icons/icon-2027-192.png'],['icons/icon-512.png','icons/icon-2027-512.png'],['icons/apple-touch-icon.png','icons/apple-touch-icon-2027.png'],['img/logo-barra.svg','img/logo-2027.svg']])chk(!fs.readFileSync(path.join(out,f[0])).equals(fs.readFileSync(path.join(ROOT,f[1]))),f[0]+' non è quello di PerGioco');
 const man=JSON.parse(fs.readFileSync(path.join(out,'manifest.json'),'utf8'));chk(man.short_name==='Dadi Rossi'&&!BAD.test(JSON.stringify(man)),'manifest con il nome dell\'associazione');
 // 2) browser
 const serve=dir=>new Promise(res=>{const s=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(dir,p);if(!f.startsWith(dir)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}

@@ -159,6 +159,19 @@ def main():
             ini = ''.join(w[0] for w in re.findall(r'[A-Za-zÀ-ÿ0-9]+', nome))[:2].upper() or '?'
             (out / 'img/logo-barra.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#ffffff" fill-opacity=".15"/><text x="60" y="78" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="52" font-weight="700" fill="#ffffff">{esc(ini)}</text></svg>')
     for rel, b in conservati.items(): (out / rel).write_bytes(b)
+    # v41.29.4 — i file del logo di PerGioco hanno nomi propri (logo-2027, icon-2027-*, apple-touch-icon-2027) per evitare copie vecchie in cache.
+    # Il sito di un'altra associazione continua a usare i nomi standard (icons/icon-192.png, img/logo-barra.svg …), che qui vengono ripristinati nei riferimenti.
+    PG_NOMI = {'icons/icon-2027-maskable-512.png': 'icons/icon-maskable-512.png', 'icons/icon-2027-192.png': 'icons/icon-192.png',
+               'icons/icon-2027-512.png': 'icons/icon-512.png', 'icons/apple-touch-icon-2027.png': 'icons/apple-touch-icon.png', 'img/logo-2027.svg': 'img/logo-barra.svg'}
+    for q in out.rglob('*'):
+        if q.is_file() and q.suffix in ('.js', '.html', '.json', '.css') and 'vendor' not in q.parts:
+            t = q.read_text(errors='ignore'); t2 = t
+            for a_, b_ in PG_NOMI.items(): t2 = t2.replace(a_, b_)
+            if t2 != t: q.write_text(t2)
+    if (out / 'sw.js').is_file():   # la scritta dell'intestazione è solo di PerGioco: via dalla cache del service worker
+        sw_ = out / 'sw.js'; sw_.write_text(sw_.read_text().replace("'./img/scritta-intestazione.svg',", ''))
+    for a_ in list(PG_NOMI) + ['img/scritta-intestazione.svg']:
+        if (out / a_).is_file(): (out / a_).unlink()
     # controllo finale: niente PerGioco nei file di testo generati (a meno che l'associazione si chiami così)
     cattivi = []
     if 'pergioco' not in (nome + full + x.app_url + x.email).lower():
