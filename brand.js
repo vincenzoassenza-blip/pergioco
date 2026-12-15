@@ -2,14 +2,14 @@
 // Fonte: public.app_settings chiave 'brand' (lettura solo utenti autenticati; scrittura solo admin + CHECK lato server).
 // Prima del login (o se il DB non risponde) si usano l'ultima copia salvata sul telefono o i valori della configurazione (config.js).
 // Tutti i valori sono testo dell'utente: mostrarli SEMPRE con esc()/textContent; i loghi solo in <img src> validati.
-const APP_VERSION='41.29.3';
+const APP_VERSION='41.29.4';
 // v41.25 — UNICA configurazione dell'associazione: window.PERGIOCO_CONFIG (config.js). Qui i valori mancanti hanno default NEUTRI:
 // nessun nome, codice fiscale, indirizzo o link di PerGioco sta nel codice (stanno solo nel config.js di PerGioco).
 const CFG=(()=>{const c=(typeof window!=='undefined'&&window.PERGIOCO_CONFIG)||{},s=(k,d)=>typeof c[k]==='string'?c[k]:d;
  const nome=s('nome','La mia associazione'),L=c.lore&&typeof c.lore==='object'?c.lore:{},M=c.moduli&&typeof c.moduli==='object'?c.moduli:{};
  let appUrl=s('appUrl','');if(!appUrl&&typeof location!=='undefined'&&/^https?:/.test(location.href))appUrl=location.origin+location.pathname.replace(/[^/]*$/,'');
  return Object.freeze({nome,nomeCompleto:s('nomeCompleto',nome),motto:s('motto',''),citta:s('citta',''),instagram:s('instagram',''),email:s('email',''),
-  emailPrivacy:s('emailPrivacy',s('email','')),enteCf:s('enteCf',''),enteSede:s('enteSede',''),appUrl:appUrl.replace(/\/+$/,''),title:s('title',nome),themeColor:s('themeColor','#14254a'),intestazioneFont:s('intestazioneFont','')==='audiowide'?'audiowide':'',
+  emailPrivacy:s('emailPrivacy',s('email','')),enteCf:s('enteCf',''),enteSede:s('enteSede',''),appUrl:appUrl.replace(/\/+$/,''),title:s('title',nome),themeColor:s('themeColor','#14254a'),intestazioneWordmark:/^img\/[A-Za-z0-9._-]+\.svg$/.test(s('intestazioneWordmark',''))?s('intestazioneWordmark',''):'',
   slug:nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'app',
   moduli:Object.freeze({coppa:M.coppa||'Coppa',sfida:M.sfida||'Sfida'}),
   lore:Object.freeze({santo:L.santo||'il Patrono',festa:typeof L.festa==='string'?L.festa:'',antero:L.antero||'campione',anteri:L.anteri||'campioni'})})})();
@@ -20,7 +20,7 @@ function bggPwrHtml(){return '<div class="ibggpwr"><a href="https://boardgamegee
 const BRAND_DEF=Object.freeze({nome:CFG.nome,motto:CFG.motto,citta:CFG.citta,instagram:CFG.instagram,email:CFG.email,logo:'',logo_barra:'',
  colori:Object.freeze({primario:'#14254a',secondario:'#2a4785',accento:'#f2b134',sfondo:'#f4f6fb',barra1:'#0f1c3d',barra2:'#1f3d7a',filo:'#ffd76a'})});
 // v41.7 — logo della barra predefinito (dado bianco) se la config non ne ha uno
-const BRAND_LOGO_BARRA='img/logo-barra.svg';
+const BRAND_LOGO_BARRA='img/logo-2027.svg';
 const BRAND={
  KEY:'pergioco-brand',v:null,loaded:false,
  LIM:{nome:[2,40],motto:[0,80],citta:[0,40]},LOGO_MAX:150000,
@@ -50,7 +50,7 @@ const BRAND={
  ig(){return this.v.instagram?{url:'https://www.instagram.com/'+encodeURIComponent(this.v.instagram)+'/',tag:'@'+this.v.instagram}:null},
  tag(s){return '#'+String(s||'').normalize('NFD').replace(/[^A-Za-z0-9]/g,'')},
  vars(c,el){el=el||document.documentElement;el.style.setProperty('--b',c.primario);el.style.setProperty('--b2',c.secondario);el.style.setProperty('--a',c.accento);el.style.setProperty('--bg',c.sfondo);el.style.setProperty('--hd1',c.barra1);el.style.setProperty('--hd2',c.barra2);el.style.setProperty('--hdf',c.filo)},
- apply(){const v=this.v;this.vars(v.colori);const b=document.querySelector('header .brand'),s=document.querySelector('header .sub');if(b)b.textContent=v.nome;if(b)b.classList.toggle('wm-font',CFG.intestazioneFont==='audiowide');if(s){s.textContent=v.motto;s.hidden=!v.motto}
+ apply(){const v=this.v;this.vars(v.colori);const b=document.querySelector('header .brand'),s=document.querySelector('header .sub');if(b)b.textContent=v.nome;if(b){const wm=CFG.intestazioneWordmark,same=v.nome===CFG.nome;b.classList.toggle('wm-img',!!wm&&same);let im=b.querySelector('img.hwm');if(wm&&same){if(!im){im=document.createElement('img');im.className='hwm';im.alt='';im.setAttribute('aria-hidden','true');b.append(im)}if(im.getAttribute('src')!==wm)im.src=wm}else if(im)im.remove()}if(s){s.textContent=v.motto;s.hidden=!v.motto}
   document.title=v.nome+(v.motto?' – '+v.motto:'');const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=v.colori.primario;const a=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(a)a.content=v.nome}
 };
 BRAND.v=BRAND.norm(BRAND.cached());

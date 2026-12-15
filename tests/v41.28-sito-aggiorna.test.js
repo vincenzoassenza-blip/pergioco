@@ -21,7 +21,11 @@ chk(prima.cfg.equals(fs.readFileSync(P('config.js'))),'config.js identico byte p
 chk(prima.cn.equals(fs.readFileSync(P('CNAME'))),'CNAME conservato');
 chk(prima.ic.equals(fs.readFileSync(P('icons/icon-192.png'))),'icone conservate');
 chk(prima.lg.equals(fs.readFileSync(P('img/logo-barra.svg'))),'logo conservato');
-chk(fs.readFileSync(P('app.js'),'utf8')===fs.readFileSync(path.join(ROOT,'app.js'),'utf8'),'il codice dell\'app è aggiornato');
+const PG_NOMI={'icons/icon-2027-maskable-512.png':'icons/icon-maskable-512.png','icons/icon-2027-192.png':'icons/icon-192.png','icons/icon-2027-512.png':'icons/icon-512.png','icons/apple-touch-icon-2027.png':'icons/apple-touch-icon.png','img/logo-2027.svg':'img/logo-barra.svg'};
+let attesoApp=fs.readFileSync(path.join(ROOT,'app.js'),'utf8');for(const [a,b] of Object.entries(PG_NOMI))attesoApp=attesoApp.split(a).join(b);
+chk(fs.readFileSync(P('app.js'),'utf8')===attesoApp,'il codice dell\'app è aggiornato (v41.29.4: con i nomi standard delle icone)');
+chk(fs.readFileSync(P('index.html'),'utf8').includes('icons/icon-192.png')&&fs.readFileSync(P('index.html'),'utf8').includes('img/logo-barra.svg')&&!/2027|scritta-intestazione/.test(fs.readFileSync(P('index.html'),'utf8')+fs.readFileSync(P('sw.js'),'utf8'))&&!fs.existsSync(P('img/logo-2027.svg'))&&!fs.existsSync(P('icons/icon-2027-192.png'))&&!fs.existsSync(P('img/scritta-intestazione.svg')),'sito aggiornato: nomi standard di icone e logo, nessun file del logo di PerGioco');
+chk(!fs.readFileSync(P('config.js'),'utf8').includes('intestazioneWordmark'),'config dell\'associazione senza scritta di PerGioco');
 const html=fs.readFileSync(P('index.html'),'utf8');
 chk(/<title>Dadi Rotanti – Si gioca insieme<\/title>/.test(html)&&html.includes('abcdefghijklmnopqrst.supabase.co')&&!/egmrtcezrjyoynlhknpz|oosqsjbtlixufqscdwou|PerGioco/i.test(html),'index.html con titolo e CSP dell\'associazione, niente PerGioco');
 const man=JSON.parse(fs.readFileSync(P('manifest.json'),'utf8'));chk(man.short_name==='Dadi Rotanti'&&!/PerGioco/i.test(JSON.stringify(man)),'manifest dell\'associazione');

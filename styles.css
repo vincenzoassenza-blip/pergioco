@@ -1358,6 +1358,6 @@ body.sgovopen{overflow:hidden}
 .evstaff .evfull{margin-top:8px}
 .cmseg button[data-cmt] .cmbadge{position:absolute;top:-5px;right:3px;margin:0;pointer-events:none}
 
-/* v41.29.3 - logo 2027: dado azzurro senza scritta (img/logo-barra.svg) e, solo se config.js chiede intestazioneFont:"audiowide", nome in Audiowide (OFL, fonts/) maiuscolo */
-@font-face{font-family:"Audiowide";src:url("fonts/audiowide-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
-header .brand.wm-font{font-family:"Audiowide","Segoe UI",system-ui,sans-serif;font-weight:400;font-size:18px;letter-spacing:.05em;text-transform:uppercase}
+/* v41.29.4 - logo 2027: dado azzurro senza scritta (img/logo-2027.svg) e, solo se config.js indica intestazioneWordmark (SVG locale), la scritta del logo al posto del nome; il nome resta come testo per i lettori di schermo */
+header .brand.wm-img{color:transparent;text-shadow:none}
+header .brand.wm-img img.hwm{display:block;height:17px;width:auto;max-width:100%;object-fit:contain;object-position:left center;margin:3px 0 2px}

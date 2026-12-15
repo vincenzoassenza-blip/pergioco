@@ -6,8 +6,8 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const W
   const st=await q(()=>{const h=getComputedStyle(document.querySelector('header'));return{bg:h.backgroundImage,bb:h.borderBottomColor,bw:h.borderBottomWidth}});
   chk(/linear-gradient\(100deg, rgb\(15, 28, 61\) 0%, rgb\(31, 61, 122\) 100%\)/.test(st.bg),'gradiente #0f1c3d → #1f3d7a '+st.bg);
   chk(st.bb==='rgb(255, 215, 106)'&&st.bw==='3px','filo giallo #ffd76a');
-  chk(await q(()=>{const i=document.querySelector('header img.hlogo');return i&&i.getAttribute('src')==='img/logo-barra.svg'&&i.complete&&i.naturalWidth>0&&!getComputedStyle(i).borderRadius.startsWith('5')}),'dado bianco predefinito, senza cerchio');
-  chk(await q(()=>{const b=document.querySelector('header .brand'),s=document.querySelector('header .sub');const wm=b.classList.contains('wm-font');return b.textContent===BRAND.v.nome&&(wm?(getComputedStyle(b).textTransform==='uppercase'&&/Audiowide/.test(getComputedStyle(b).fontFamily)):+getComputedStyle(b).fontWeight>=700)&&s.textContent===BRAND.v.motto&&parseFloat(getComputedStyle(s).fontSize)<14}),'nome (in grassetto, o v41.29.3 Audiowide maiuscolo se config intestazioneFont) e motto piccolo dalla config');
+  chk(await q(()=>{const i=document.querySelector('header img.hlogo');return i&&i.getAttribute('src')==='img/logo-2027.svg'&&i.complete&&i.naturalWidth>0&&!getComputedStyle(i).borderRadius.startsWith('5')}),'dado bianco predefinito, senza cerchio');
+  chk(await q(()=>{const b=document.querySelector('header .brand'),s=document.querySelector('header .sub');const wm=b.classList.contains('wm-img'),wi=b.querySelector('img.hwm');return b.textContent===BRAND.v.nome&&(wm?(wi&&wi.getAttribute('src')===CFG.intestazioneWordmark&&wi.complete&&wi.naturalWidth>0&&getComputedStyle(b).color==='rgba(0, 0, 0, 0)'):+getComputedStyle(b).fontWeight>=700)&&s.textContent===BRAND.v.motto&&parseFloat(getComputedStyle(s).fontSize)<14}),'nome (in grassetto, o v41.29.4 scritta del logo se config intestazioneWordmark, col nome come testo) e motto piccolo dalla config');
   chk(await q(()=>{const a=document.getElementById('avbtn');return a&&!a.hidden&&a.textContent==='VA'&&a.getAttribute('aria-label')}),'iniziali del socio');
   chk(await q(()=>getComputedStyle(document.getElementById('outbtn')).display==='none'),'Esci non è più nella barra');
   chk(await q(()=>!!document.querySelector('.alacc .alsub')),'Esci in Altro › Il mio account');
@@ -19,7 +19,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const W
   chk(/rgb\(17, 34, 51\).*rgb\(68, 85, 102\)/.test(s2.bg)&&s2.bb==='rgb(171, 205, 239)','colori della barra dalla config');
   chk(s2.src.startsWith('data:image/png')&&s2.b==='&lt;b&gt;Ass&lt;/b&gt; X'&&s2.s==='Motto <i>y</i>','logo e testi dalla config, escaping');
   await q(()=>{BRAND.v=BRAND.norm({logo_barra:'javascript:alert(1)',colori:{barra1:'red;}'}});BRAND.apply()});
-  chk(await q(()=>document.querySelector('header img.hlogo').getAttribute('src')==='img/logo-barra.svg'&&BRAND.v.colori.barra1==='#0f1c3d'),'valori non validi → predefiniti');
+  chk(await q(()=>document.querySelector('header img.hlogo').getAttribute('src')==='img/logo-2027.svg'&&BRAND.v.colori.barra1==='#0f1c3d'),'valori non validi → predefiniti');
   chk(await q(()=>JSON.stringify([BRAND_DEF.colori.barra1,BRAND_DEF.colori.barra2,BRAND_DEF.colori.filo])==='["#0f1c3d","#1f3d7a","#ffd76a"]'),'predefiniti identici al mockup');
   chk(await q(()=>BRAND.errors(BRAND.norm({})).length===0),'config predefinita valida');
   chk(errs.length===0,'socio: nessun errore JS '+errs.join('|'));await p.context().close()}
@@ -34,7 +34,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const W
   await q(()=>go('config'));await W(1500);chk(await q(()=>['barra1','barra2','filo'].every(k=>document.getElementById('cfc-'+k))),'config: i 3 colori della barra');
   chk(errs.length===0,'staff: nessun errore JS '+errs.join('|'));await p.context().close()}
  const h=fs.readFileSync(__dirname+'/../index.html','utf8'),sw=fs.readFileSync(__dirname+'/../sw.js','utf8'),js=fs.readFileSync(__dirname+'/../header.js','utf8'),css=fs.readFileSync(__dirname+'/../styles.css','utf8'),mf=fs.readFileSync(__dirname+'/../manifest.json','utf8');
- chk(sw.includes('img/logo-barra.svg'),'versione 41.7+, header.js presente');
+ chk(sw.includes('img/logo-2027.svg'),'versione 41.7+, header.js presente');
  chk(!/innerHTML|insertAdjacentHTML|outerHTML/.test(js)&&!/club|ludoteca/i.test(js),'header.js: solo textContent, nessun «club»');
  const i7=css.indexOf('/* v41.7 — Barra'),i8=css.indexOf('/* v41.8');const blk=css.slice(i7,i8>i7?i8:undefined);chk(blk.length>100&&!/#[0-9a-f]{3,6}\b/i.test(blk.replace(/#(outbtn|hback|modebtn|avbtn)\b/g,'')),'CSS v41.7 solo variabili');
  chk(/name="theme-color"/.test(h)&&!/barra|hd1/.test(mf),'manifest e theme-color non toccati');

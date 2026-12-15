@@ -36,7 +36,7 @@ const PRIV={
   if(!o){o=document.createElement('div');o.id='priv-lock';o.className='priv-overlay';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','priv-lock-t');document.body.append(o)}
   const d=this.data||{},nome=(typeof BRAND!=='undefined'&&BRAND.v&&BRAND.v.nome)?BRAND.v.nome:'Associazione';
   o.innerHTML=`<div class="priv-box">
-    <div class="login-hero" style="margin-bottom:12px"><img src="icons/icon-192.png" alt=""><h1 id="priv-lock-t">${this._esc(nome)}</h1>
+    <div class="login-hero" style="margin-bottom:12px"><img src="icons/icon-2027-192.png" alt=""><h1 id="priv-lock-t">${this._esc(nome)}</h1>
     <p>Titolare del trattamento: ${this._esc(String((d&&d.titolare)||'').trim()||((typeof TXT!=='undefined'&&TXT.v&&TXT.v.ente_nome)||CFG.nomeCompleto))}.</p>
     <p>Per continuare a usare l'app devi leggere e accettare l'informativa privacy${d.version?` (versione ${this._esc(d.version)})`:''}.</p></div>
     ${this.htmlTesto(d)}
