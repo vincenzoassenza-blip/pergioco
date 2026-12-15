@@ -67,27 +67,27 @@ BKF=$(ls "$BK"/backup-*.json.gz 2>/dev/null | head -1); [ -n "$BKF" ] && [ "$(st
 [ "$(psql -d agg_vecchio -qAt -c "select applicato_da from public.aggiornamenti_applicati where numero=1")" = baseline ]; chk "0001 registrato (baseline)" $?
 O=$(bash $AGG --db-url "$URLV" --backup-dir "$BK" 2>&1); [ $? = 0 ] && echo "$O" | grep -q "già aggiornato"; chk "secondo lancio: già aggiornato, niente da fare" $?
 # aggiornamenti di prova in una cartella temporanea
-cat > "$CART/0004_prova_tabella.sql" <<'EOS'
+cat > "$CART/0005_prova_tabella.sql" <<'EOS'
 create table if not exists public.zz_prova (id integer primary key);
 alter table public.zz_prova enable row level security;
 revoke all on table public.zz_prova from public, anon, authenticated;
 EOS
-cat > "$CART/0005_prova_errore.sql" <<'EOS'
+cat > "$CART/0006_prova_errore.sql" <<'EOS'
 create table public.zz_prova_b (id integer primary key);
 select 1/0;
 EOS
 O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" --applicato-da prova 2>&1); R=$?
-[ $R = 4 ]; chk "0005 con errore: uscita 4" $?
-[ "$(psql -d agg_vecchio -qAt -c "select string_agg(numero::text,',' order by numero) from public.aggiornamenti_applicati")" = "1,2,3,4" ]; chk "0004 applicato e registrato, 0005 non registrato" $?
-[ "$(psql -d agg_vecchio -qAt -c "select to_regclass('public.zz_prova_b') is null")" = t ]; chk "0005 tutto o niente: la tabella creata prima dell'errore non resta" $?
-echo "$O" | grep -q "applicato: 0004"; chk "0004 comunicato come applicato" $?
+[ $R = 4 ]; chk "0006 con errore: uscita 4" $?
+[ "$(psql -d agg_vecchio -qAt -c "select string_agg(numero::text,',' order by numero) from public.aggiornamenti_applicati")" = "1,2,3,4,5" ]; chk "0005 applicato e registrato, 0006 non registrato" $?
+[ "$(psql -d agg_vecchio -qAt -c "select to_regclass('public.zz_prova_b') is null")" = t ]; chk "0006 tutto o niente: la tabella creata prima dell'errore non resta" $?
+echo "$O" | grep -q "applicato: 0005"; chk "0005 comunicato come applicato" $?
 # un file già applicato che cambia: stop
-echo "-- modificato" >> "$CART/0004_prova_tabella.sql"; rm "$CART/0005_prova_errore.sql"
-echo "create table if not exists public.zz_prova_c (id integer);" > "$CART/0005_nuovo.sql"
+echo "-- modificato" >> "$CART/0005_prova_tabella.sql"; rm "$CART/0006_prova_errore.sql"
+echo "create table if not exists public.zz_prova_c (id integer);" > "$CART/0006_nuovo.sql"
 O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" 2>&1); R=$?; [ $R = 3 ] && echo "$O" | grep -q "cambiato"; chk "file già applicato modificato: stop (codice 3)" $?
 [ "$(psql -d agg_vecchio -qAt -c "select to_regclass('public.zz_prova_c') is null")" = t ]; chk "con checksum diverso non si applica nulla" $?
 # registro con file mancante (copia del codice più vecchia)
-rm "$CART/0004_prova_tabella.sql"; rm "$CART/0005_nuovo.sql"
+rm "$CART/0005_prova_tabella.sql"; rm "$CART/0006_nuovo.sql"
 O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" 2>&1); R=$?; [ $R = 3 ]; chk "registro più avanti dei file: stop (codice 3)" $?
 echo "== 7) installazione vecchia (schema di partenza) + aggiornamenti == installazione nuova"
 python3 - <<'PYX' > "$TMPB"
@@ -129,7 +129,7 @@ O=$(psql -d agg_rpc -qAt -v ON_ERROR_STOP=1 -c "begin; set local role anon" -c "
 [ "$(psql -d agg_rpc -qAt -c "select prosecdef and proconfig::text like '%search_path%' from pg_proc where proname='aggiornamenti_stato'")" = t ]; chk "SECURITY DEFINER con search_path fisso" $?
 O=$(python3 scripts/db-test-sicurezza.py --db-url "$URLR"); R=$?; echo "$O" | grep -v '^NOTA'; chk "db-test-sicurezza con 0002" $R
 # vecchia installazione (senza 0002) + script
-psql -d agg_rpc -q -c "delete from public.aggiornamenti_applicati where numero in (2,3)" -c "drop function public.aggiornamenti_stato()" >/dev/null
+psql -d agg_rpc -q -c "delete from public.aggiornamenti_applicati where numero >= 2" -c "drop function public.aggiornamenti_stato()" >/dev/null
 bash scripts/aggiorna-associazione.sh --db-url "$URLR" --backup-dir "$TMPD/bk3" >/dev/null 2>&1; chk "lo script applica 0002 e 0003 a un'installazione che ha solo 0001" $?
 O=$(comeu "$ADM" presidente@esempio.it); echo "$O" | grep -q "\"ultimo\": $NFILE"; chk "dopo lo script la funzione risponde $NFILE" $?
 psql -d postgres -qAt -c "drop database if exists agg_rpc with (force)" >/dev/null
