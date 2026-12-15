@@ -99,7 +99,7 @@ async function evDetail(e,p,i){if(e&&e.id){if(typeof STASERA!=='undefined'&&STAS
  ${!e.annullato&&!conc&&new Date(e.inizio)>new Date()?('<button class="s" id="evics">'+PGICO.i('📆')+' Aggiungi al calendario</button>'):''}</div>
  ${!e.annullato?`<button type="button" class="s evfull" id="evshare">${PGICO.i('📤')} Condividi</button>`:''}
  ${nomi.length||(i&&+i.ospiti_staff>0)?`<details><summary>Chi partecipa (${nomi.length+(i&&+i.ospiti_staff>0?+i.ospiti_staff:0)})</summary><ul class="lbl">${nomi.map(n=>`<li>${n}</li>`).join('')}${i&&+i.ospiti_staff>0?`<li class="muted">${+i.ospiti_staff} ${+i.ospiti_staff===1?'ospite inserito':'ospiti inseriti'} dallo staff</li>`:''}</ul></details>`:''}
- ${staff?('<hr><div class="mbt"><button class="p" id="evpr">'+PGICO.i('👥')+' Prenotati</button><button class="s" id="evedit"'+(conc?' disabled title="Evento concluso: riaprilo per modificarlo"':'')+'>'+PGICO.i('✏️')+' Modifica</button></div>'+(conc?`<p class="muted evconcda">Chiuso${e.concluso_da?' da '+esc(e.concluso_da):''} il ${esc(evData(e.concluso_il))}.</p><button type="button" class="s evfull" id="evriapri">${PGICO.i('↩️')} Riapri evento</button>`:(!e.annullato&&new Date(e.inizio)<=new Date()?`<button type="button" class="s evfull" id="evchiudi">${PGICO.i('🏁')} Chiudi evento</button>`:''))):''}
+ ${staff?('<hr><div class="evstaff"><button type="button" class="p evfull" id="evpr">'+PGICO.i('👥')+' Gestisci prenotazioni</button><button type="button" class="s evfull" id="evedit"'+(conc?' disabled title="Evento concluso: riaprilo per modificarlo"':'')+'>'+PGICO.i('✏️')+' Modifica</button></div>'+(conc?`<p class="muted evconcda">Chiuso${e.concluso_da?' da '+esc(e.concluso_da):''} il ${esc(evData(e.concluso_il))}.</p><button type="button" class="s evfull" id="evriapri">${PGICO.i('↩️')} Riapri evento</button>`:(!e.annullato&&new Date(e.inizio)<=new Date()?`<button type="button" class="s evfull" id="evchiudi">${PGICO.i('🏁')} Chiudi evento</button>`:''))):''}
  <div class="mbt"><button class="s" data-close>Chiudi</button></div>`;
  evRiempi(o,contenuto);
  const q=s=>o.querySelector(s),re=()=>{o.close();eventi()};
@@ -175,7 +175,7 @@ async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=
  ${p.stato==='in_attesa_conferma'?`<button class="p" data-cap="${p.id}">${PGICO.i('💶')} Conferma caparra ricevuta</button>`:''}${p.stato==='confermata'&&p.caparra_at?`<button class="s" data-capfix="${p.id}">${PGICO.i('✏️')} Correggi importo</button><button class="s" data-capundo="${p.id}">${PGICO.i('↩️')} Annulla conferma caparra</button>`:''}
  ${p.stato==='confermata'?`<label class="lchk"><input type="checkbox" data-pres="${p.id}"${p.presente?' checked':''}> Presente</label>`:''}
  ${ATTIVE.includes(p.stato)?`<button class="s" data-rif="${p.id}">Annulla</button>`:''}</div></div>`;
- const o=openPanel(`<div class="hrow"><h3>${PGICO.i('👥')} ${esc(e.titolo)}</h3></div><p class="muted">${esc(evData(e.inizio))} · ${occ}/${e.posti} posti occupati · ${pres} presenti</p>
+ const o=openPanel(`<div class="hrow"><h3>${PGICO.i('👥')} Gestisci prenotazioni</h3></div><p><b>${esc(e.titolo)}</b></p><p class="muted">${esc(evData(e.inizio))} · ${occ}/${e.posti} posti occupati · ${pres} presenti</p>
  ${ps.map(row).join('')||'<p class="muted">Nessuna prenotazione.</p>'}
  ${osStaffHtml(e,os,concS)}
  <div class="mbt"><button class="s" id="evcsv">${PGICO.i('⬇️')} CSV</button><button class="s" data-close>Chiudi</button></div>`,true);

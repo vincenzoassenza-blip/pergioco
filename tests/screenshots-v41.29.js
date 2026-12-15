@@ -20,7 +20,7 @@ async function page(b,staff,h){const p=await (await b.newContext({serviceWorkers
  // staff (moderatore) e superadmin
  p=await page(b,'mod',1300);await p.evaluate(()=>{SG41.SG.aperto=true;return SG41.draw()});await p.waitForTimeout(500);await (await p.$('#suggerimenti')).screenshot({path:OUT+'3-suggerimenti-staff-moderatore.png'});
  p=await page(b,'super',1500);await p.evaluate(()=>{SG41.SG.aperto=true;SG41.SG.riv['s4']='Giulia Rossi · «Giu» · giulia@esempio.it';return SG41.draw()});await p.waitForTimeout(500);await (await p.$('#suggerimenti')).screenshot({path:OUT+'4-suggerimenti-superadmin.png'});
- // ospiti inseriti dallo staff (pannello Prenotati)
+ // ospiti inseriti dallo staff (pannello Gestisci prenotazioni)
  p=await page(b,'mod',1500);await p.evaluate(()=>{const e={id:'e1',titolo:'Serata Torneo di Natale',inizio:new Date(Date.now()+3*864e5).toISOString(),chiusura:new Date(Date.now()+2*864e5).toISOString(),posti:12,max_ospiti:2,quota:5,quota_ospiti:8,caparra:null};
   EV.prenotati=async()=>[{id:'p1',evento_id:'e1',member_id:'m2',stato:'confermata',presente:false,created_at:new Date().toISOString(),ospiti_nomi:['Luca Bianchi']}];
   EV.ospitiStaff=async()=>[{id:'o1',nome:'Paolo Verdi',inserito_member:'m3',inserito_nome:'Marta Moderatrice',stato:'confermata',presente:false,creato_il:new Date().toISOString()},{id:'o2',nome:'Anna Neri',inserito_member:'m1',inserito_nome:'Vincenzo Assenza',stato:'confermata',presente:true,creato_il:new Date().toISOString()}];

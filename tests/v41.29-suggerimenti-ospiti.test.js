@@ -28,39 +28,9 @@ chk(read('suggerimenti.js').includes("Nessuna idea è troppo piccola! Il tuo sug
 chk(read('privacy.js').includes(PRIV),'informativa (privacy.js): riga esatta');
 chk(read('supabase/install/privacy-modello.txt').includes(PRIV),'modello di installazione: riga esatta');
 chk(!/pergioco/i.test(PRIV),'la riga privacy non nomina PerGioco');
-// ---- interfaccia Suggerimenti (ambiente finto)
+// ---- (l'interfaccia del tab «Idee» è provata da tests/v41.29.1-tab-idee.test.js)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function mondo(modo,mio,staff){const out={html:''};const calls=[];
- const client={rpc:async(f,a)=>{calls.push(f);if(f==='suggerimenti_miei')return{data:mio,error:null};if(f==='suggerimenti_staff')return staff?{data:staff,error:null}:{data:null,error:{message:'Solo admin o moderatori'}};return{data:null,error:null}}};
- const views={giocatori:async()=>'r'};const V={insertAdjacentHTML:(w,h)=>{out.html=h}};
- const win={CP_CLIENT:client};
- const ctx={window:win,views,V,$:()=>null,esc,PGICO:{i:x=>x,m:x=>x},DB:{status:'online'},adminMode:()=>modo!=='socio',toast(){},ask:async()=>true,document:{}};
- vm.createContext(ctx);vm.runInContext(read('suggerimenti.js'),ctx);
- return {run:()=>views.giocatori(),out,win,calls}}
 (async()=>{
- let m=mondo('socio',{puo_inviare:true,ultimo:null},null);await m.run();
- chk(m.win.SG41.NOTA===NOTA,'NOTA esportata uguale al testo approvato');
- chk(m.out.html.includes(esc(NOTA)),'il riquadro mostra il testo esatto');
- chk(/<textarea id="sgtxt" maxlength="1000"/.test(m.out.html),'textarea con maxlength 1000');
- chk(!m.calls.includes('suggerimenti_staff'),'il socio non chiama la lista staff');
- chk(!/sgstaff/.test(m.out.html),'il socio non vede la sezione staff');
- m=mondo('socio',{puo_inviare:false,ultimo:{id:'1',testo:'<img src=x onerror=alert(1)>',stato:'nuovo',creato_il:'2026-12-15T05:00:00Z'}},null);await m.run();
- chk(!/<textarea/.test(m.out.html)&&/sgblocco/.test(m.out.html),'suggerimento «nuovo»: niente modulo, messaggio di attesa');
- chk(!/<img/.test(m.out.html)&&m.out.html.includes('&lt;img'),'XSS: il testo è escapato');
- chk(/Nuovo/.test(m.out.html),'lo stato del proprio suggerimento è visibile');
- for(const st of ['valutazione','fatto','scartato']){m=mondo('socio',{puo_inviare:true,ultimo:{id:'1',testo:'t',stato:st,creato_il:'2026-12-15T05:00:00Z'}},null);await m.run();chk(/<textarea/.test(m.out.html),'stato «'+st+'»: si può inviare un altro suggerimento')}
- const lista=[{id:'a1',testo:'<script>x()</script>',stato:'nuovo',creato_il:'2026-12-15T05:00:00Z',nascosto:false},{id:'b2',testo:'offesa',stato:'nuovo',creato_il:'2026-12-14T05:00:00Z',nascosto:true}];
- m=mondo('staff',{puo_inviare:true,ultimo:null},{superadmin:false,lista:lista.slice(0,1).map(({nascosto,...r})=>r)});await m.run();
- chk(/sgstaff/.test(m.out.html)&&/data-sgst="a1"/.test(m.out.html),'moderatore: lista e cambio stato');
- chk(!/<script/.test(m.out.html),'XSS: il testo nella lista staff è escapato');
- chk(!/data-sgh=|data-sgr=|sglog/.test(m.out.html),'moderatore: niente Nascondi, Mostra autore, registro');
- chk(!/autore/i.test(m.out.html.replace(/Registro consultazioni autori/g,'').replace(/Mostra autore/g,'')),'la lista non mostra alcun autore');
- chk(['nuovo','valutazione','fatto','scartato'].every(k=>m.out.html.includes('value="'+k+'"')),'i 4 stati sono selezionabili');
- m=mondo('staff',{puo_inviare:true,ultimo:null},{superadmin:true,lista});await m.run();
- chk(/data-sgh="a1" data-on="1"/.test(m.out.html),'superadmin: Nascondi sui messaggi visibili');
- chk(/data-sgh="b2" data-on="0"/.test(m.out.html)&&/data-sgr="b2"/.test(m.out.html),'superadmin: Ripristina e Mostra autore solo sul messaggio nascosto');
- chk(!/data-sgr="a1"/.test(m.out.html),'superadmin: niente Mostra autore su un messaggio non nascosto');
- chk(/id="sglog"/.test(m.out.html),'superadmin: registro consultazioni');
  // ---- BP-42: sezione ospiti dello staff (estratta da eventi.js)
  const ev=read('eventi.js');const a=ev.indexOf('function osStaffHtml'),b=ev.indexOf('function osStaffBind');
  chk(a>0&&b>a,'osStaffHtml presente in eventi.js');
@@ -71,6 +41,8 @@ function mondo(modo,mio,staff){const out={html:''};const calls=[];
  chk(!/<b>Ospite|<i>Mod/.test(h)&&h.includes('&lt;b&gt;Ospite'),'XSS: nome ospite e inseritore escapati');
  chk(!c2.f({max_ospiti:0,posti:4},[],false).includes('id="osadd"'),'evento senza ospiti: niente modulo');
  chk(!c2.f(e1,os,true).includes('id="osadd"')&&!c2.f(e1,os,true).includes('data-ostogli'),'evento concluso: niente modifiche');
+ chk(ev.includes(' Gestisci prenotazioni</button>')&&!/ Prenotati<\/button>/.test(ev),'il pulsante dello staff si chiama «Gestisci prenotazioni»');
+ chk(/<h3>\$\{PGICO\.i\('👥'\)\} Gestisci prenotazioni<\/h3>/.test(ev),'il pannello si intitola «Gestisci prenotazioni»');
  for(const r of ['evento_ospiti_staff_lista','evento_ospiti_staff_aggiungi','evento_ospiti_staff_togli','evento_ospiti_staff_presente'])chk(ev.includes("rpc('"+r+"'"),'eventi.js chiama '+r);
- chk(/staff.*ospiti_staff|ospiti_staff/.test(ev)&&/occ=ps\.filter[^;]*\+os\.length/.test(ev),'il conteggio posti dello staff include gli ospiti dello staff');
+ chk(/occ=ps\.filter[^;]*\+os\.length/.test(ev),'il conteggio posti dello staff include gli ospiti dello staff');
  console.log('v41.29-suggerimenti-ospiti: '+ok+'/'+n);process.exit(ok===n?0:1)})();
