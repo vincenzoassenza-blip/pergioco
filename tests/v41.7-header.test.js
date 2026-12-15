@@ -7,7 +7,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};const W
   chk(/linear-gradient\(100deg, rgb\(15, 28, 61\) 0%, rgb\(31, 61, 122\) 100%\)/.test(st.bg),'gradiente #0f1c3d → #1f3d7a '+st.bg);
   chk(st.bb==='rgb(255, 215, 106)'&&st.bw==='3px','filo giallo #ffd76a');
   chk(await q(()=>{const i=document.querySelector('header img.hlogo');return i&&i.getAttribute('src')==='img/logo-barra.svg'&&i.complete&&i.naturalWidth>0&&!getComputedStyle(i).borderRadius.startsWith('5')}),'dado bianco predefinito, senza cerchio');
-  chk(await q(()=>{const b=document.querySelector('header .brand'),s=document.querySelector('header .sub');return b.textContent===BRAND.v.nome&&+getComputedStyle(b).fontWeight>=700&&s.textContent===BRAND.v.motto&&parseFloat(getComputedStyle(s).fontSize)<14}),'nome in grassetto e motto piccolo dalla config');
+  chk(await q(()=>{const b=document.querySelector('header .brand'),s=document.querySelector('header .sub');const wm=b.classList.contains('wm-font');return b.textContent===BRAND.v.nome&&(wm?(getComputedStyle(b).textTransform==='uppercase'&&/Audiowide/.test(getComputedStyle(b).fontFamily)):+getComputedStyle(b).fontWeight>=700)&&s.textContent===BRAND.v.motto&&parseFloat(getComputedStyle(s).fontSize)<14}),'nome (in grassetto, o v41.29.3 Audiowide maiuscolo se config intestazioneFont) e motto piccolo dalla config');
   chk(await q(()=>{const a=document.getElementById('avbtn');return a&&!a.hidden&&a.textContent==='VA'&&a.getAttribute('aria-label')}),'iniziali del socio');
   chk(await q(()=>getComputedStyle(document.getElementById('outbtn')).display==='none'),'Esci non è più nella barra');
   chk(await q(()=>!!document.querySelector('.alacc .alsub')),'Esci in Altro › Il mio account');

@@ -9,6 +9,7 @@ window.PERGIOCO_CONFIG={
  nome:"PerGioco",                       // nome breve (intestazione, messaggi)
  nomeCompleto:"PerGioco APS",           // ente / titolare del trattamento
  motto:"Gioca, prenota, condividi",
+ intestazioneFont:"audiowide",          // v41.29.3: scritta nell'intestazione in Audiowide maiuscolo (font simile a quello del logo 2027); assente = carattere normale
  citta:"Ragusa",
  instagram:"pergiocoets",
  email:"info@pergioco.org",

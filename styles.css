@@ -1357,3 +1357,7 @@ body.sgovopen{overflow:hidden}
 /* v41.29.1 - barra staff nel dettaglio evento: Gestisci prenotazioni e Modifica ognuno a tutta larghezza (il nome lungo non entra accanto a Modifica a 360 px) */
 .evstaff .evfull{margin-top:8px}
 .cmseg button[data-cmt] .cmbadge{position:absolute;top:-5px;right:3px;margin:0;pointer-events:none}
+
+/* v41.29.3 - logo 2027: dado azzurro senza scritta (img/logo-barra.svg) e, solo se config.js chiede intestazioneFont:"audiowide", nome in Audiowide (OFL, fonts/) maiuscolo */
+@font-face{font-family:"Audiowide";src:url("fonts/audiowide-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+header .brand.wm-font{font-family:"Audiowide","Segoe UI",system-ui,sans-serif;font-weight:400;font-size:18px;letter-spacing:.05em;text-transform:uppercase}
