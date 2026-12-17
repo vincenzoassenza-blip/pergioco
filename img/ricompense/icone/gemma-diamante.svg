@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="Diamante">
+  <title>Diamante</title>
+  <path fill="#dff1fb" stroke="#14254a" stroke-width="1.35" stroke-linejoin="round" d="M6.4 3.4 H17.6 L21.6 8.8 L12 21 L2.4 8.8Z"/>
+  <path fill="#ffffff" d="M6.4 3.4 H17.6 L15 8.8 H9Z"/>
+  <path fill="#a9d4ee" d="M2.4 8.8 H9 L12 21Z"/>
+  <path fill="#c4e3f5" d="M15 8.8 H21.6 L12 21Z"/>
+  <path d="M2.4 8.8 H21.6 M6.4 3.4 9 8.8 12 21 15 8.8 17.6 3.4" fill="none" stroke="#14254a" stroke-width=".85" stroke-linejoin="round"/>
+  <path fill="#f2b134" stroke="#14254a" stroke-width=".6" stroke-linejoin="round" d="M19.6 1.2 20.2 2.6 21.6 3.2 20.2 3.8 19.6 5.2 19 3.8 17.6 3.2 19 2.6Z"/>
+</svg>

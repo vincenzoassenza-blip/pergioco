@@ -78,7 +78,7 @@ echo "== 5) nessun dato personale / di PerGioco"
 sql -c "delete from privacy_consents; delete from members; delete from member_codes; delete from auth.users" >/dev/null 2>&1
 T=$(sql -c "select string_agg(relname||'='||n, ' ') from (select c.relname, (xpath('/row/c/text()', query_to_xml('select count(*) as c from public.'||quote_ident(c.relname), false, true, '')))[1]::text::int n from pg_class c where relnamespace='public'::regnamespace and relkind='r') x where n>0")
 echo "   tabelle con righe: $T"
-[ "$T" = "admins=1 aggiornamenti_applicati=4 app_settings=7 table_types=3" ]; chk "dopo l'installazione solo admins, aggiornamenti_applicati (registro), app_settings, table_types hanno righe" $?
+[ "$T" = "admins=1 aggiornamenti_applicati=5 app_settings=7 table_types=3" ]; chk "dopo l'installazione solo admins, aggiornamenti_applicati (registro), app_settings, table_types hanno righe" $?
 ! grep -qiE "egmrtcezrjyoynlhknpz|oosqsjbtlixufqscdwou|assenza|vincenzo|pergiocoaps|@pergioco|SSNVCN" supabase/install/schema.sql supabase/install/seed.sql supabase/install/privacy-modello.txt; chk "nessun riferimento a PerGioco/Vincenzo/progetti nei file di installazione" $?
 O=$(sql -c "select value::text from app_settings"); ! echo "$O" | grep -qi "pergioco\|vincenzo\|ragusa"; chk "nessun riferimento a PerGioco nelle impostazioni installate" $?
 O=$(sql -c "select value->>'text' from app_settings where key='privacy'"); ! echo "$O" | grep -q '{{'; chk "informativa senza segnaposto {{…}} irrisolti" $?
@@ -89,5 +89,9 @@ scripts/installa-associazione.sh --db-url "$URL2" --ref $REF --nome "Dadi Rotant
 O=$(psql -d $DB2 -q -f scripts/db-test-v41.29.sql 2>&1); echo "$O" | grep -E "^ FAIL"; echo "$O" | grep -qE "^ FAIL"; [ $? -ne 0 ]; chk "prove DB v41.29: nessun FAIL" $?
 T2=$(echo "$O" | grep -oE "TOTALE [0-9]+/[0-9]+" | head -1); [ -n "$T2" ] && [ "${T2#TOTALE }" = "$(echo ${T2#TOTALE } | cut -d/ -f2)/$(echo ${T2#TOTALE } | cut -d/ -f2)" ]; chk "prove DB v41.29: tutte superate ($T2)" $?
 O=$(python3 scripts/db-test-sicurezza.py --db-url "$URL2"); R=$?; chk "db-test-sicurezza anche con le nuove tabelle e funzioni" $R
+echo "== 7) v41.30: badge donatori (scripts/db-test-v41.30.sql, stesso database usa-e-getta)"
+O=$(psql -d $DB2 -q -f scripts/db-test-v41.30.sql 2>&1); echo "$O" | grep -E "^ FAIL"; echo "$O" | grep -qE "^ FAIL"; [ $? -ne 0 ]; chk "prove DB v41.30: nessun FAIL" $?
+T3=$(echo "$O" | grep -oE "TOTALE [0-9]+/[0-9]+" | head -1); [ -n "$T3" ] && [ "${T3#TOTALE }" = "$(echo ${T3#TOTALE } | cut -d/ -f2)/$(echo ${T3#TOTALE } | cut -d/ -f2)" ]; chk "prove DB v41.30: tutte superate ($T3)" $?
+O=$(python3 scripts/db-test-sicurezza.py --db-url "$URL2"); R=$?; chk "db-test-sicurezza dopo le prove dei badge donatori" $R
 echo "== risultato: $OK/$N"
 [ "$OK" = "$N" ]

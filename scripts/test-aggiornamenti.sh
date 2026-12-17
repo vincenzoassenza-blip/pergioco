@@ -67,27 +67,27 @@ BKF=$(ls "$BK"/backup-*.json.gz 2>/dev/null | head -1); [ -n "$BKF" ] && [ "$(st
 [ "$(psql -d agg_vecchio -qAt -c "select applicato_da from public.aggiornamenti_applicati where numero=1")" = baseline ]; chk "0001 registrato (baseline)" $?
 O=$(bash $AGG --db-url "$URLV" --backup-dir "$BK" 2>&1); [ $? = 0 ] && echo "$O" | grep -q "già aggiornato"; chk "secondo lancio: già aggiornato, niente da fare" $?
 # aggiornamenti di prova in una cartella temporanea
-cat > "$CART/0005_prova_tabella.sql" <<'EOS'
+cat > "$CART/0006_prova_tabella.sql" <<'EOS'
 create table if not exists public.zz_prova (id integer primary key);
 alter table public.zz_prova enable row level security;
 revoke all on table public.zz_prova from public, anon, authenticated;
 EOS
-cat > "$CART/0006_prova_errore.sql" <<'EOS'
+cat > "$CART/0007_prova_errore.sql" <<'EOS'
 create table public.zz_prova_b (id integer primary key);
 select 1/0;
 EOS
 O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" --applicato-da prova 2>&1); R=$?
-[ $R = 4 ]; chk "0006 con errore: uscita 4" $?
-[ "$(psql -d agg_vecchio -qAt -c "select string_agg(numero::text,',' order by numero) from public.aggiornamenti_applicati")" = "1,2,3,4,5" ]; chk "0005 applicato e registrato, 0006 non registrato" $?
-[ "$(psql -d agg_vecchio -qAt -c "select to_regclass('public.zz_prova_b') is null")" = t ]; chk "0006 tutto o niente: la tabella creata prima dell'errore non resta" $?
-echo "$O" | grep -q "applicato: 0005"; chk "0005 comunicato come applicato" $?
+[ $R = 4 ]; chk "0007 con errore: uscita 4" $?
+[ "$(psql -d agg_vecchio -qAt -c "select string_agg(numero::text,',' order by numero) from public.aggiornamenti_applicati")" = "1,2,3,4,5,6" ]; chk "0006 applicato e registrato, 0007 non registrato" $?
+[ "$(psql -d agg_vecchio -qAt -c "select to_regclass('public.zz_prova_b') is null")" = t ]; chk "0007 tutto o niente: la tabella creata prima dell'errore non resta" $?
+echo "$O" | grep -q "applicato: 0006"; chk "0006 comunicato come applicato" $?
 # un file già applicato che cambia: stop
-echo "-- modificato" >> "$CART/0005_prova_tabella.sql"; rm "$CART/0006_prova_errore.sql"
-echo "create table if not exists public.zz_prova_c (id integer);" > "$CART/0006_nuovo.sql"
+echo "-- modificato" >> "$CART/0006_prova_tabella.sql"; rm "$CART/0007_prova_errore.sql"
+echo "create table if not exists public.zz_prova_c (id integer);" > "$CART/0007_nuovo.sql"
 O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" 2>&1); R=$?; [ $R = 3 ] && echo "$O" | grep -q "cambiato"; chk "file già applicato modificato: stop (codice 3)" $?
 [ "$(psql -d agg_vecchio -qAt -c "select to_regclass('public.zz_prova_c') is null")" = t ]; chk "con checksum diverso non si applica nulla" $?
 # registro con file mancante (copia del codice più vecchia)
-rm "$CART/0005_prova_tabella.sql"; rm "$CART/0006_nuovo.sql"
+rm "$CART/0006_prova_tabella.sql"; rm "$CART/0007_nuovo.sql"
 O=$(bash $AGG --db-url "$URLV" --cartella "$CART" --backup-dir "$BK" 2>&1); R=$?; [ $R = 3 ]; chk "registro più avanti dei file: stop (codice 3)" $?
 echo "== 7) installazione vecchia (schema di partenza) + aggiornamenti == installazione nuova"
 python3 - <<'PYX' > "$TMPB"
