@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),crypto=require('crypto');
 const {APP_VERSION,swCache,hasAsset,read}=require('./appver');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
-chk(APP_VERSION==='41.30.0','APP_VERSION 41.30.0 ('+APP_VERSION+')');chk(swCache(),'cache del service worker allineata');
+chk(/^41\.(3\d|[4-9]\d)/.test(APP_VERSION),'APP_VERSION 41.30+ ('+APP_VERSION+')');chk(swCache(),'cache del service worker allineata');
 chk(hasAsset('ricompense.js')&&hasAsset('styles.css')&&hasAsset('brand.js')&&hasAsset('avviso-db.js'),'ricompense.js, styles.css, brand.js e avviso-db.js in index.html e sw.js con ?v=');
 // ---- aggiornamento 0005
 const f=path.join(__dirname,'..','supabase','aggiornamenti','0005_badge_donatori.sql'),SQL=fs.readFileSync(f,'utf8');
