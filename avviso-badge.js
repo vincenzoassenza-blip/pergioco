@@ -14,7 +14,7 @@ async function raccogli(m){let ok=true;const out=[];const add=(k,f,icon,name,des
  try{if(typeof MOD!=='undefined'&&!MOD.loaded&&MOD.load)await MOD.load()}catch(e){}
  try{if(typeof GDRB!=='undefined'&&GDRB.ensure)await GDRB.ensure()}catch(e){ok=false}
  try{if(typeof PS!=='undefined'&&PS.load){if(!PS.d)await PS.load();if(!PS.d)ok=false}}catch(e){ok=false}
- try{const c=await badgeCtx();Badges.list('m:'+m.id,c).filter(b=>b.on).forEach(b=>add('b:'+b.id,'',b.icon,b.name,b.desc,0))}catch(e){ok=false;console.warn('avviso badge',e)}
+ try{const c=await badgeCtx();Badges.list('m:'+m.id,c).filter(b=>b.on&&!/^(ev|sq):/.test(String(b.id))).forEach(b=>add('b:'+b.id,'',b.icon,b.name,b.desc,0))}catch(e){ok=false;console.warn('avviso badge',e)}
  try{const pz=await rpc('evento_presenze',{p_member:m.id})||{};if(+pz.eventi>=5)add('ev:5','',()=>PGICO.i('🎟'),'Presente a 5 eventi','Hai partecipato a 5 eventi dell\'associazione.');if(+pz.tornei>=1)add('ev:torneo','',()=>PGICO.i('🏆'),'Torneista','Hai partecipato a un torneo.')}catch(e){ok=false}
  if(typeof SQ!=='undefined')try{const d=await SQ.contributi(m.id)||{},f=d.fam||{};
   if(+d.svolti>0)add('sq:pv','',()=>PGICO.i('🚀'),'Prima volta','Prima volta nella squadra di un evento.');

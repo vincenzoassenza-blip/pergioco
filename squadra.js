@@ -81,3 +81,31 @@ const SQ={
 if(typeof XP_SRC!=='undefined'&&!XP_SRC.some(x=>x[0]==='squadra'))XP_SRC.splice(XP_SRC.length-1,0,['squadra',PGICO.m('🤝 Squadra degli eventi'),'15–30']);
 {const _p=views.profilo;views.profilo=async(...a)=>{await _p(...a);try{await SQ.profilo()}catch(e){console.warn('squadra profilo',e)}}}
 {const _r=views.record;views.record=async(...a)=>{const r=await _r(...a);try{await SQ.record()}catch(e){console.warn('squadra albo',e)}return r}}
+
+// v41.31.1 — badge degli eventi e della Squadra eventi nella lista Badge del profilo (proprio e altrui).
+// Stessi ID e icone dell'avviso nuovi badge: ev:5, ev:torneo, sq:pv, sq:<famiglia> (bronzo/argento/oro), sq:grazie.
+// I dati arrivano da evento_presenze e socio_contributi, precaricati prima di disegnare il profilo (cache per socio).
+const EVB={
+ c:{},TTL:120000,
+ key(mid){return String(mid||'')},
+ dati(mid){const x=EVB.c[EVB.key(mid)];return x&&x.d||null},
+ async carica(mid,forza){mid=EVB.key(mid);if(!/^[A-Za-z0-9-]{1,80}$/.test(mid)||!SQ.ok())return null;const x=EVB.c[mid];if(!forza&&x&&Date.now()-x.t<EVB.TTL)return x.d;
+  const [pz,sq]=await Promise.all([SQ.rpc('evento_presenze',{p_member:mid}).catch(()=>null),SQ.contributi(mid).catch(()=>null)]);
+  if(!pz&&!sq)return x?x.d:null;const d={pz:pz||{},sq:sq||{}};EVB.c[mid]={t:Date.now(),d};return d},
+ n(v){v=+v;return isFinite(v)&&v>0?Math.floor(v):0},
+ // voci nello stesso formato di Badges.list: {id,icon,name,desc,on,cur,goal}
+ lista(d){if(!d)return[];const pz=d.pz||{},sq=d.sq||{},f=sq.fam||{},LV=['','bronzo','argento','oro'],out=[];
+  const ev=EVB.n(pz.eventi),to=EVB.n(pz.tornei);
+  out.push({id:'ev:5',icon:PGICO.i('🎟'),name:'Presente a 5 eventi',desc:'Hai partecipato a 5 eventi dell\'associazione.',on:ev>=5,cur:Math.min(ev,5),goal:5});
+  out.push({id:'ev:torneo',icon:PGICO.i('🏆'),name:'Torneista',desc:'Hai partecipato a un torneo.',on:to>=1,cur:Math.min(to,1),goal:1});
+  const sv=EVB.n(sq.svolti);out.push({id:'sq:pv',icon:PGICO.i('🚀'),name:'Prima volta',desc:'Prima volta nella squadra di un evento.',on:sv>0,cur:Math.min(sv,1),goal:1});
+  const fam=(id,lab,ico,v,s,desc)=>{const l=SQ.liv(v,s),nx=l<3?s[l]:s[2];
+   out.push({id,icon:typeof ico==='function'?ico():PGICO.i(ico),name:lab+(l?' ('+LV[l]+')':''),desc:desc+(l<3?' Prossimo livello: '+LV[l+1]+' a '+nx+'.':' Livello massimo.'),on:l>0,cur:Math.min(v,nx),goal:nx})};
+  Object.entries(SQ.FAM).forEach(([k,[lab,ico]])=>fam('sq:'+k,lab,ico,EVB.n(f[k]),SQ.SOGLIE,'Squadra degli eventi.'));
+  fam('sq:grazie','Il più ringraziato',()=>PGICO.i('❤'),EVB.n(sq.grazie),SQ.SOGLIE_GRAZIE,'«Grazie» ricevuti dai partecipanti agli eventi.');
+  return out}
+};
+if(typeof Badges!=='undefined'){const _l=Badges.list.bind(Badges);Badges.list=function(key,ctx){const base=_l(key,ctx);const k=String(key||'');if(!k.startsWith('m:'))return base;
+ const d=EVB.dati(k.slice(2));if(!d)return base;const ids=new Set(base.map(b=>b.id));EVB.lista(d).forEach(b=>{if(!ids.has(b.id))base.push(b)});return base}}
+{const _p=views.profilo;views.profilo=async(...a)=>{try{if(SQ.ok()&&await DB.remote.user()){let mid=window._pv;if(!mid){const u=await DB.remote.user(),me=(await DB.members()).find(m=>u&&m.userId===u.id);mid=me&&me.id}
+  if(mid)await Promise.race([EVB.carica(mid),new Promise(r=>setTimeout(r,3000))])}}catch(e){console.warn('badge eventi',e)}return _p(...a)}}
