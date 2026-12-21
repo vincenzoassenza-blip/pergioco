@@ -16,6 +16,8 @@ const EV={
  async ospitiStaffAdd(id,nomi){const {data,error}=await EV.c().rpc('evento_ospiti_staff_aggiungi',{p_evento:id,p_nomi:nomi});if(error)throw error;return data},
  async ospitiStaffTogli(id){const {error}=await EV.c().rpc('evento_ospiti_staff_togli',{p_id:id});if(error)throw error},
  async ospitiStaffPres(id,v){const {error}=await EV.c().rpc('evento_ospiti_staff_presente',{p_id:id,p_presente:v});if(error)throw error},
+ async staffPrenota(id,mid,ospiti){const {data,error}=await EV.c().rpc('evento_staff_prenota',{p_evento:id,p_member:mid,p_ospiti:Array.isArray(ospiti)?ospiti:[]});if(error)throw error;return data},
+ async sostituisciOspite(id,tipo,rif,mid,indice){const {data,error}=await EV.c().rpc('evento_ospite_sostituisci',{p_evento:id,p_tipo:tipo,p_rif:rif,p_member:mid,p_indice:indice??null});if(error)throw error;return data},
  async presenze(mid){const {data}=await EV.c().rpc('evento_presenze',{p_member:mid});return data||{eventi:0,tornei:0}}};
 const TZ='Europe/Rome';
 const evData=iso=>isNaN(new Date(iso))?'—':new Date(iso).toLocaleString('it-IT',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -39,6 +41,7 @@ const stBadge=s=>ST[s]?`<span class="evb ${ST[s][0]}">${ST[s][1]}</span>`:'';
 const ATTIVE=['confermata','in_attesa_conferma','attesa'];
 const concluso=e=>!!(e&&e.concluso_il); // v41.27.2: chiuso dallo staff → tra i passati, niente prenotazioni né modifiche
 const evMsg=e=>{const a=errCtx().area;const r=errSpiega(e,a==='PREN'||a==='EVENTO'?a:'EVENTO');return `${PGICO.m('⚠️')} ${r.msg} [${r.code}]`};
+const evErr=e=>{if(typeof toastErr==='function')return toastErr(e,'EVENTO');toast(evMsg(e))};
 const ico=(id,cls)=>typeof PGICO!=='undefined'?PGICO.html(id,cls):'';
 const segHtml=a=>`<div class="seg evseg"><button data-sv="serata" class="${a==='serata'?'on':''}">${ico('i-sedia','ico-sedia')} Tavoli</button><button data-sv="eventi" class="${a==='eventi'?'on':''}">${ico('i-festa','ico-festa')} Eventi</button></div>`;
 const bindSeg=()=>V.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('on'))go(b.dataset.sv)});
@@ -155,7 +158,7 @@ function evForm(e){const nuovo=!e.id;
  if(o.querySelector('#evdel'))o.querySelector('#evdel').onclick=async()=>{if(!await ask('Annullare l\'evento? Resterà visibile come «annullato» e non si potrà più prenotare.'))return;try{await EV.save({id:e.id,annullato:true});toast('Evento annullato');o.close();eventi()}catch(x){toast(evMsg(x))}}}
 // v41.29.0 — BP-42: ospiti inseriti da moderatori/admin senza iscriversi. Ogni ospite occupa un posto; si vede chi l'ha inserito; lo staff può toglierlo.
 function osStaffHtml(e,os,conc){const puo=maxOsp(e)>0&&!conc;
- const r=x=>`<div class="evrow osrow" data-os="${esc(x.id)}"><div><b>${PGICO.i('🧑')} ${esc(x.nome)}</b> <span class="muted">· ospite inserito da ${x.inserito_member?mLink(x.inserito_member,esc(x.inserito_nome||'staff')):esc(x.inserito_nome||'staff')}</span><br><small class="muted">${esc(evData(x.creato_il))}${hasQO(e)?` · quota ospite ${+e.quota_ospiti>0?euro(e.quota_ospiti):'gratis'}`:''}</small></div><div class="evbtn">${conc?'':`<label class="lchk"><input type="checkbox" data-ospres="${esc(x.id)}"${x.presente?' checked':''}> Presente</label><button class="s" data-ostogli="${esc(x.id)}">Togli</button>`}</div></div>`;
+ const r=x=>`<div class="evrow osrow" data-os="${esc(x.id)}"><div><b>${PGICO.i('🧑')} ${esc(x.nome)}</b> <span class="muted">· ospite inserito da ${x.inserito_member?mLink(x.inserito_member,esc(x.inserito_nome||'staff')):esc(x.inserito_nome||'staff')}</span><br><small class="muted">${esc(evData(x.creato_il))}${hasQO(e)?` · quota ospite ${+e.quota_ospiti>0?euro(e.quota_ospiti):'gratis'}`:''}</small></div><div class="evbtn">${conc?'':`<label class="lchk"><input type="checkbox" data-ospres="${esc(x.id)}"${x.presente?' checked':''}> Presente</label><button type="button" class="s" data-osost="${esc(x.id)}">${PGICO.i('🎟')} È diventato socio</button><button class="s" data-ostogli="${esc(x.id)}">Togli</button>`}</div></div>`;
  return `<div class="osstaff" id="osstaff"><hr><h4>${PGICO.i('🧑')} Ospiti inseriti dallo staff (${os.length})</h4>${os.map(r).join('')||'<p class="muted">Nessun ospite inserito dallo staff.</p>'}${puo?`<div class="osevadd"><label for="osnomi">Aggiungi ospiti (un nome per riga, senza iscriverti)</label><textarea id="osnomi" rows="2" maxlength="810" placeholder="Nome e cognome dell'ospite"></textarea><button type="button" class="p" id="osadd">${PGICO.i('➕')} Aggiungi ospiti</button></div>`:(!conc&&maxOsp(e)===0?'<p class="muted sm">Questo evento non ammette ospiti.</p>':'')}</div>`}
 function osStaffBind(o,e,os,again){const add=o.querySelector('#osadd');
  if(add)add.onclick=async()=>{const nomi=String((o.querySelector('#osnomi')||{}).value||'').split(/\n|,/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean);
@@ -163,6 +166,49 @@ function osStaffBind(o,e,os,again){const add=o.querySelector('#osadd');
   add.disabled=true;try{const n=await EV.ospitiStaffAdd(e.id,nomi);toast(n===1?'Ospite aggiunto':n+' ospiti aggiunti');again()}catch(x){add.disabled=false;toast(evMsg(x))}};
  o.querySelectorAll('[data-ostogli]').forEach(b=>b.onclick=async()=>{const x=os.find(y=>y.id===b.dataset.ostogli);if(!await ask('Togliere l\'ospite «'+(x?x.nome:'')+'»? Il posto si libera.'))return;try{await EV.ospitiStaffTogli(b.dataset.ostogli);toast('Ospite tolto');again()}catch(e2){toast(evMsg(e2))}});
  o.querySelectorAll('[data-ospres]').forEach(c=>c.onchange=async()=>{try{await EV.ospitiStaffPres(c.dataset.ospres,c.checked);toast(c.checked?'Segnato presente':'Presenza tolta')}catch(x){c.checked=!c.checked;toast(evMsg(x))}})}
+// v41.31.0 — scelta socio attivo con account (per «Prenota un socio» e «Sostituisci ospite con socio»)
+function evPickSocioUI(box,ms,ps,opt){opt=opt||{};
+ const attMap=new Map();for(const p of ps||[])if(ATTIVE.includes(p.stato)&&p.member_id)attMap.set(p.member_id,p.stato);
+ const eli=(ms||[]).filter(m=>m&&m.active!==false&&!m.sospeso&&!!m.userId).slice().sort((a,b)=>memberName(a).localeCompare(memberName(b),'it'));
+ box.innerHTML='<input type="search" class="evpick-search" placeholder="Cerca un socio per nome" autocomplete="off"><div class="evpick-list" role="radiogroup" aria-label="Scegli un socio"></div><p class="muted sm">Compaiono solo i soci attivi con account nell\'app.</p>';
+ const inp=box.querySelector('.evpick-search'),lst=box.querySelector('.evpick-list');let sel='';
+ const paint=()=>{const q=inp.value.trim().toLowerCase();const f=eli.filter(m=>!q||memberName(m).toLowerCase().includes(q));
+  if(!f.length){lst.innerHTML='<p class="muted" style="padding:10px;margin:0">Nessun socio trovato.</p>';return}
+  lst.innerHTML=f.map(m=>{const st=attMap.get(m.id),dis=!!(opt.disattivaPrenotati&&st),chk=sel===m.id&&!dis;
+   const tag=st?('<span class="evb '+(st==='attesa'?'wait':'pend')+'">'+(st==='attesa'?'in attesa':'già prenotato')+'</span>'):'';
+   return `<label class="evpick-row${chk?' sel':''}${dis?' dis':''}"><input type="radio" name="evpickm" value="${esc(m.id)}"${chk?' checked':''}${dis?' disabled':''}><span>${esc(memberName(m))}</span>${tag}</label>`}).join('');
+  lst.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>{sel=r.value;lst.querySelectorAll('.evpick-row').forEach(l=>l.classList.toggle('sel',l.querySelector('input').value===sel))})};
+ inp.oninput=paint;paint();return{val:()=>sel}}
+function evStaffPrenotaModal(e,ms,ps,occ,after){const pieno=occ>=e.posti||ps.some(p=>p.stato==='attesa');
+ const o=openPanel(`<h3>${PGICO.i('➕')} Prenota un socio</h3><p class="muted">${esc(e.titolo)} · ${esc(evData(e.inizio))}</p>
+ ${pieno?`<div class="evpick-warn">${PGICO.i('🕒')} <b>Evento al completo (${occ}/${e.posti}).</b> Il socio va in lista d'attesa, come tutti: se si libera un posto viene promosso da solo.</div>`:''}
+ <label>Socio</label><div id="evstpick"></div>
+ ${maxOsp(e)?`<label>Ospiti del socio (facoltativi, fino a ${maxOsp(e)})</label><div id="evstgw" class="evgw"></div>`:''}
+ <div class="mbt"><button type="button" class="s" data-close>Annulla</button><button type="button" class="p" id="evstgo">${PGICO.i('🎟')} Prenota</button></div>`);
+ const pick=evPickSocioUI(o.querySelector('#evstpick'),ms,ps,{disattivaPrenotati:true});
+ const gw=o.querySelector('#evstgw');if(gw)ospitiUI(gw,e);
+ const btn=o.querySelector('#evstgo');btn.onclick=async()=>{const mid=pick.val();if(!mid)return toast('Scegli un socio');
+  const g=gw?[...gw.querySelectorAll('input.evgn')].map(x=>x.value.trim().replace(/\s+/g,' ')):[];if(g.some(x=>!x))return toast('Scrivi il nome di ogni ospite');
+  btn.disabled=true;try{const st=await EV.staffPrenota(e.id,mid,g);o.close();
+   toast(st==='confermata'?'Socio prenotato (confermata)':st==='in_attesa_conferma'?'Socio prenotato (in attesa di conferma caparra)':'Evento pieno: socio inserito in lista d\'attesa');
+   after()}catch(x){btn.disabled=false;evErr(x)}}}
+function evSostituisciModal(e,info,ms,ps,after){
+ const orig=info.tipo==='socio'?`portato da ${esc(info.da)} · prenotazione ${stBadge(info.stato)}`:`ospite inserito dallo staff${info.da?' ('+esc(info.da)+')':''}`;
+ const o=openPanel(`<h3>${PGICO.i('🎟')} Sostituisci ospite con socio</h3><p class="muted">${esc(e.titolo)} · ${esc(evData(e.inizio))}</p>
+ <p>Ospite: <b>${PGICO.i('🧑')} ${esc(info.nome)}</b><br><small class="muted">${orig}</small></p>
+ <label>Socio che prende il posto</label><div id="evsospick"></div>
+ <div class="evpick-info"><b>Cosa succede</b><ul>
+  <li>«${esc(info.nome)}» viene tolto dagli ospiti${info.tipo==='socio'?' di '+esc(info.da):' dello staff'}.</li>
+  <li>Il socio prende il suo posto con lo stesso stato (${stBadge(info.stato)}), <b>senza passare dalla lista d'attesa</b>.</li>
+  <li>Se il socio era in lista d'attesa, viene promosso su questo posto.</li>
+  <li>Se era già prenotato, si toglie solo l'ospite e il posto va al primo in lista d'attesa.</li>
+ </ul></div>
+ <div class="mbt"><button type="button" class="s" data-close>Annulla</button><button type="button" class="p" id="evsosgo">${PGICO.i('✔')} Sostituisci</button></div>`);
+ const pick=evPickSocioUI(o.querySelector('#evsospick'),ms,ps,{disattivaPrenotati:false});
+ const btn=o.querySelector('#evsosgo');btn.onclick=async()=>{const mid=pick.val();if(!mid)return toast('Scegli un socio');
+  btn.disabled=true;try{const es=await EV.sostituisciOspite(e.id,info.tipo,info.rif,mid,info.indice);o.close();
+   toast(es==='promossa'?'Ospite sostituito: socio promosso dalla lista d\'attesa':es==='gia_prenotato'?'Socio già prenotato: ospite tolto e posto liberato':'Ospite sostituito con il socio');
+   after()}catch(x){btn.disabled=false;evErr(x)}}}
 async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=>m.id===id);return m?memberName(m):'(socio non collegato)'};
  let ps;try{ps=await EV.prenotati(e.id)}catch(x){return toast(evMsg(x))}
  // v41.29.0 BP-42: ospiti inseriti dallo staff (senza che lo staff sia iscritto)
@@ -171,16 +217,21 @@ async function evStaff(e){const ms=await DB.members(),mn=id=>{const m=ms.find(m=
  const ord={confermata:0,in_attesa_conferma:1,attesa:2,annullata:3,rifiutata:4};ps.sort((a,b)=>ord[a.stato]-ord[b.stato]||a.created_at.localeCompare(b.created_at));
  const occ=ps.filter(p=>p.stato==='confermata'||p.stato==='in_attesa_conferma').reduce((s,p)=>s+1+nOsp(p),0)+os.length,pres=ps.filter(p=>p.presente).reduce((s,p)=>s+1+nOsp(p),0)+os.filter(x=>x.presente).length;
  const att=p=>hasQO(e)?` <small class="muted">· importo atteso ${euro(dovuto(e,nOsp(p)))}${nOsp(p)?` (quota + ${nOsp(p)} × ${euro(e.quota_ospiti)})`:''}</small>`:'';
- const row=p=>`<div class="evrow"><div><b>${p.member_id?mLink(p.member_id,esc(mn(p.member_id))+lv(p.member_id)):esc(mn(p.member_id))}</b>${nOsp(p)?` <span class="muted">+ ${nOsp(p)} ${nOsp(p)===1?'ospite':'ospiti'}: ${nomiOsp(p).map(esc).join(', ')}</span>`:''}<br>${stBadge(p.stato)}${att(p)}${p.caparra_at?`<br><small class="muted">Caparra ${euro(p.caparra_importo)} ricevuta da ${esc(p.caparra_da)} il ${esc(evData(p.caparra_at))}</small>`:''}${p.caparra_mod_at?`<br><small class="muted">${PGICO.i('✏️')} Ultima modifica caparra: ${esc(p.caparra_mod_da)} il ${esc(evData(p.caparra_mod_at))}</small>`:''}</div><div class="evbtn">
+ const ospHtml=p=>nOsp(p)&&ATTIVE.includes(p.stato)&&!concS?`<div class="evosp-list">${nomiOsp(p).map((gn,idx)=>`<div class="evosp-item"><span>${PGICO.i('🧑')} ${esc(gn)} <span class="muted">· ospite</span></span><button type="button" class="s" data-psost="${esc(p.id)}" data-oidx="${idx+1}">${PGICO.i('🎟')} È diventato socio</button></div>`).join('')}</div>`:'';
+ const row=p=>`<div class="evrow"><div><b>${p.member_id?mLink(p.member_id,esc(mn(p.member_id))+lv(p.member_id)):esc(mn(p.member_id))}</b>${nOsp(p)?` <span class="muted">+ ${nOsp(p)} ${nOsp(p)===1?'ospite':'ospiti'}: ${nomiOsp(p).map(esc).join(', ')}</span>`:''}<br>${stBadge(p.stato)}${att(p)}${p.da_ospite?`<br><small class="muted">${PGICO.i('🎟')} Subentrato a ${esc(p.da_ospite)}</small>`:(p.creata_da_staff?`<br><small class="muted">${PGICO.i('👤')} Prenotato dallo staff</small>`:'')}${p.caparra_at?`<br><small class="muted">Caparra ${euro(p.caparra_importo)} ricevuta da ${esc(p.caparra_da)} il ${esc(evData(p.caparra_at))}</small>`:''}${p.caparra_mod_at?`<br><small class="muted">${PGICO.i('✏️')} Ultima modifica caparra: ${esc(p.caparra_mod_da)} il ${esc(evData(p.caparra_mod_at))}</small>`:''}${ospHtml(p)}</div><div class="evbtn">
  ${p.stato==='in_attesa_conferma'?`<button class="p" data-cap="${p.id}">${PGICO.i('💶')} Conferma caparra ricevuta</button>`:''}${p.stato==='confermata'&&p.caparra_at?`<button class="s" data-capfix="${p.id}">${PGICO.i('✏️')} Correggi importo</button><button class="s" data-capundo="${p.id}">${PGICO.i('↩️')} Annulla conferma caparra</button>`:''}
  ${p.stato==='confermata'?`<label class="lchk"><input type="checkbox" data-pres="${p.id}"${p.presente?' checked':''}> Presente</label>`:''}
  ${ATTIVE.includes(p.stato)?`<button class="s" data-rif="${p.id}">Annulla</button>`:''}</div></div>`;
  const o=openPanel(`<div class="hrow"><h3>${PGICO.i('👥')} Gestisci prenotazioni</h3></div><p><b>${esc(e.titolo)}</b></p><p class="muted">${esc(evData(e.inizio))} · ${occ}/${e.posti} posti occupati · ${pres} presenti</p>
+ ${concS?'':`<button type="button" class="p evfull" id="evstbook">${PGICO.i('➕')} Prenota un socio</button><p class="muted sm evstnote">Solo soci con account nell'app. Se i posti sono finiti va in lista d'attesa.</p>`}
  ${ps.map(row).join('')||'<p class="muted">Nessuna prenotazione.</p>'}
  ${osStaffHtml(e,os,concS)}
  <div class="mbt"><button class="s" id="evcsv">${PGICO.i('⬇️')} CSV</button><button class="s" data-close>Chiudi</button></div>`,true);
  const again=()=>{o.close();evStaff(e)};
  osStaffBind(o,e,os,again);
+ if(o.querySelector('#evstbook'))o.querySelector('#evstbook').onclick=()=>{o.close();evStaffPrenotaModal(e,ms,ps,occ,()=>evStaff(e))};
+ o.querySelectorAll('[data-psost]').forEach(b=>b.onclick=()=>{const p=ps.find(x=>x.id===b.dataset.psost),idx=+b.dataset.oidx,gn=p?nomiOsp(p)[idx-1]:'';if(!p||!gn)return;o.close();evSostituisciModal(e,{tipo:'socio',rif:p.id,indice:idx,nome:gn,stato:p.stato,da:mn(p.member_id)},ms,ps,()=>evStaff(e))});
+ o.querySelectorAll('[data-osost]').forEach(b=>b.onclick=()=>{const x=os.find(y=>y.id===b.dataset.osost);if(!x)return;o.close();evSostituisciModal(e,{tipo:'staff',rif:x.id,indice:null,nome:x.nome,stato:'confermata',da:x.inserito_nome||'staff'},ms,ps,()=>evStaff(e))});
  o.querySelectorAll('[data-cap]').forEach(b=>b.onclick=async()=>{const v=await askText('Importo della caparra ricevuta di persona (€):',String(e.caparra??e.quota??'').replace('.',','),'dec');if(v==null)return;const n=+String(v).replace(',','.');if(!/^\d+([.,]\d{1,2})?$/.test(String(v).trim())||n>10000)return modal(PGICO.m('⚠️ «Importo caparra» deve essere un importo in euro (es. 12,50) tra 0 e 10000. Hai scritto: «')+String(v).slice(0,40)+'».',{cancel:false});
   try{await EV.staff(b.dataset.cap,'conferma_caparra',n);toast('Prenotazione confermata');again()}catch(x){toast(evMsg(x))}});
  const impOk=v=>{const t=String(v??'').trim();const n=+t.replace(',','.');return /^\d{1,5}([.,]\d{1,2})?$/.test(t)&&n<=10000?n:null};

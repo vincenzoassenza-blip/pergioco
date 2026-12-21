@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="Rubino">
+  <title>Rubino</title>
+  <path fill="#b3203f" stroke="#14254a" stroke-width="1.35" stroke-linejoin="round" d="M7 3.6 H17 L21.2 9 L12 20.8 L2.8 9Z"/>
+  <path fill="#e0556f" d="M7 3.6 H17 L14.6 9 H9.4Z"/>
+  <path d="M2.8 9 H21.2 M7 3.6 9.4 9 12 20.8 14.6 9 17 3.6" fill="none" stroke="#14254a" stroke-width=".9" stroke-linejoin="round"/>
+</svg>

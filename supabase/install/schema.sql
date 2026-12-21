@@ -8158,4 +8158,507 @@ alter default privileges revoke execute on functions from public;
 alter default privileges in schema public revoke execute on functions from anon;
 insert into public.aggiornamenti_applicati (numero, nome, checksum, applicato_da) values (4, '0004_chiudi_funzioni_servizio.sql', '8958e72dd392ddb5c672c961960ba8c554e8c4a3b851203cd15802217c372835', 'installazione') on conflict (numero) do nothing;
 
+-- ---- aggiornamento 0005 (stesso testo di supabase/aggiornamenti/0005_badge_donatori.sql) ----
+-- 0005_badge_donatori.sql — v41.30.0
+-- Badge per chi sostiene l'associazione con donazioni (in denaro o in oggetti): 4 livelli assegnati A MANO dallo staff,
+-- senza soglie. Un solo livello per socio; lo staff può alzarlo, abbassarlo o toglierlo (livello 0).
+-- Nell'app NON si salvano importi né dettagli delle donazioni: solo il livello, come ricompensa del sistema esistente.
+-- Riusa il sistema delle ricompense (ricompense, socio_ricompense, socio_ricompensa_scelte, ricompense_stato).
+--   - nuove icone ammesse: gemma-ametista, gemma-rubino, gemma-diamante, lavatrice (riservate ai livelli donatore)
+--   - nuovo avatar ammesso: lavatrice-av (riservato al livello 4, sbloccato solo da quel livello)
+--   - ricompense donatore-1 … donatore-4: si gestiscono SOLO con staff_donatore_livello (le funzioni generiche le rifiutano)
+--   - vincolo DB: al massimo un livello donatore per socio (indice unico parziale)
+-- Righe di catalogo: questo file NON inserisce dati. Le 4 righe donatore-1…4 le crea (o riallinea) la funzione
+-- staff_donatore_livello al primo uso, dentro la stessa transazione dell'assegnazione (vedi README, «Eccezioni»).
+-- Generico, nessun dato dell'associazione. Idempotente. Tutto dentro la transazione dello script di aggiornamento.
+
+-- ---- elenchi chiusi di icone e avatar ----
+create or replace function public.rc_icona_ok(p text)
+ returns boolean language sql immutable set search_path = public as $function$
+  select p is null or p in (
+    'socio-fondatore-b','pioniere','tester','dado-5','dado-5-past',
+    'coppa','d20','pergamena','clessidra','lanterna',
+    'gemma-ametista','gemma-rubino','gemma-diamante','lavatrice'
+  );
+$function$;
+create or replace function public.rc_avatar_ok(p text)
+ returns boolean language sql immutable set search_path = public as $function$
+  select p is null or p in (
+    'custode-arco','esploratore-e','re-dei-meeple','inventore','golem-dadi',
+    'cartografa','cavaliere','maga','ladra','drago','pirata','alchimista',
+    'base-meeple-navy','base-meeple-oro','base-meeple-teal',
+    'lavatrice-av'
+  );
+$function$;
+-- restano eseguibili da authenticated (usate nei vincoli CHECK e in update_my_profile), mai da anon/PUBLIC
+revoke all on function public.rc_icona_ok(text) from public, anon;
+grant execute on function public.rc_icona_ok(text) to authenticated, service_role;
+revoke all on function public.rc_avatar_ok(text) from public, anon;
+grant execute on function public.rc_avatar_ok(text) to authenticated, service_role;
+
+alter table public.ricompense drop constraint if exists ricompense_avatar_chk;
+alter table public.ricompense add constraint ricompense_avatar_chk CHECK (((cardinality(avatar_sbloccati) <= 8) AND ((cardinality(avatar_sbloccati) = 0) OR (avatar_sbloccati <@ ARRAY['custode-arco'::text, 'esploratore-e'::text, 're-dei-meeple'::text, 'inventore'::text, 'golem-dadi'::text, 'cartografa'::text, 'cavaliere'::text, 'maga'::text, 'ladra'::text, 'drago'::text, 'pirata'::text, 'alchimista'::text, 'base-meeple-navy'::text, 'base-meeple-oro'::text, 'base-meeple-teal'::text, 'lavatrice-av'::text]))));
+
+-- ---- livelli donatore: identificativi, icone e avatar riservati ----
+create or replace function public.rc_donatore_id(p text)
+ returns boolean language sql immutable set search_path = public as $function$
+  select coalesce(p ~ '^donatore-[1-4]$', false);
+$function$;
+create or replace function public.rc_donatore_riservato(p text)
+ returns boolean language sql immutable set search_path = public as $function$
+  select coalesce(p in ('gemma-ametista','gemma-rubino','gemma-diamante','lavatrice','lavatrice-av'), false);
+$function$;
+revoke all on function public.rc_donatore_id(text) from public, anon, authenticated;
+revoke all on function public.rc_donatore_riservato(text) from public, anon, authenticated;
+
+-- al massimo UN livello donatore per socio (vale anche per scritture concorrenti)
+create unique index if not exists socio_ricompense_un_donatore on public.socio_ricompense (member_id)
+  where ricompensa_id ~ '^donatore-[1-4]$';
+
+-- catalogo dei 4 livelli: crea o riallinea le righe (chiamata solo da staff_donatore_livello)
+create or replace function public.rc_donatori_catalogo()
+ returns void language plpgsql set search_path = public as $function$
+begin
+  insert into public.ricompense(id,nome,titolo,icona,colore_nome,cornice,sfondo,avatar_sbloccati,visibile,modo,modo_param,priorita)
+  values
+    ('donatore-1','Sostenitore','Sostenitore','gemma-ametista',null,null,null,'{}'::text[],true,'manuale','{}'::jsonb,40),
+    ('donatore-2','Mecenate','Mecenate','gemma-rubino',null,null,null,'{}'::text[],true,'manuale','{}'::jsonb,45),
+    ('donatore-3','Benefattore','Benefattore','gemma-diamante',null,null,null,'{}'::text[],true,'manuale','{}'::jsonb,50),
+    ('donatore-4','Chi più spende meno spende','Chi più spende meno spende','lavatrice',null,'oro',null,array['lavatrice-av'],true,'manuale','{}'::jsonb,55)
+  on conflict (id) do update set
+    nome=excluded.nome, titolo=excluded.titolo, icona=excluded.icona, colore_nome=excluded.colore_nome,
+    cornice=excluded.cornice, sfondo=excluded.sfondo, avatar_sbloccati=excluded.avatar_sbloccati,
+    visibile=excluded.visibile, modo=excluded.modo, modo_param=excluded.modo_param, priorita=excluded.priorita;
+end
+$function$;
+revoke all on function public.rc_donatori_catalogo() from public, anon, authenticated;
+
+-- ---- RPC dello staff: imposta il livello donatore (0 = nessun badge) ----
+create or replace function public.staff_donatore_livello(p_member text, p_livello integer)
+ returns jsonb language plpgsql security definer set search_path = public as $function$
+declare
+  v_id text;
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null or not public.is_staff() then
+    raise exception 'Solo admin o moderatori' using errcode='42501';
+  end if;
+  if p_member is null or p_member !~ '^[A-Za-z0-9_-]{1,64}$' then raise exception 'Socio non valido'; end if;
+  if p_livello is null or p_livello not between 0 and 4 then raise exception 'Livello non valido: scegli da 0 a 4'; end if;
+  -- blocca la riga del socio: due modifiche contemporanee sullo stesso socio vanno in fila
+  perform 1 from public.members where id=p_member for update;
+  if not found then raise exception 'Socio non trovato'; end if;
+  perform public.rc_donatori_catalogo();
+  v_id := case when p_livello > 0 then 'donatore-' || p_livello end;
+  delete from public.socio_ricompensa_scelte
+   where member_id=p_member and public.rc_donatore_id(ricompensa_id) and ricompensa_id is distinct from v_id;
+  delete from public.socio_ricompense
+   where member_id=p_member and public.rc_donatore_id(ricompensa_id) and ricompensa_id is distinct from v_id;
+  if v_id is not null then
+    insert into public.socio_ricompense(member_id, ricompensa_id, assegnata_da, auto)
+    values (p_member, v_id, auth.uid(), false)
+    on conflict (member_id, ricompensa_id) do nothing;
+  end if;
+  -- avatar riservato a un livello che il socio non ha più: torna alle iniziali o alla foto
+  update public.members m set avatar=null
+   where m.id=p_member and m.avatar is not null and public.rc_donatore_riservato(m.avatar)
+     and not exists (select 1 from public.socio_ricompense a join public.ricompense r on r.id=a.ricompensa_id
+                     where a.member_id=p_member and r.visibile and m.avatar = any(r.avatar_sbloccati));
+  return jsonb_build_object('member_id', p_member, 'livello', p_livello);
+end
+$function$;
+revoke all on function public.staff_donatore_livello(text, integer) from public, anon;
+grant execute on function public.staff_donatore_livello(text, integer) to authenticated, service_role;
+
+-- ---- le funzioni generiche delle ricompense non toccano i livelli donatore ----
+CREATE OR REPLACE FUNCTION public.ricompensa_assegna(p_member text, p_ricompensa text, p_on boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null or not public.is_staff() then
+    raise exception 'Solo admin o moderatori' using errcode='42501';
+  end if;
+  if p_member is null or p_member !~ '^[A-Za-z0-9_-]{1,64}$' then raise exception 'Socio non valido'; end if;
+  if p_ricompensa is null or p_ricompensa !~ '^[a-z0-9-]{2,40}$' then raise exception 'Ricompensa non valida'; end if;
+  if public.rc_donatore_id(p_ricompensa) then
+    raise exception 'Il badge donatore si cambia dal profilo del socio (Badge donatore)';
+  end if;
+  if public.rc_solo_admin(p_ricompensa) and not public.is_admin() then
+    raise exception 'Solo gli admin possono assegnare o revocare questa ricompensa' using errcode='42501';
+  end if;
+  if not exists (select 1 from public.members where id=p_member) then raise exception 'Socio non trovato'; end if;
+  if not exists (select 1 from public.ricompense where id=p_ricompensa) then raise exception 'Ricompensa non trovata'; end if;
+  if coalesce(p_on, true) then
+    insert into public.socio_ricompense(member_id, ricompensa_id, assegnata_da, auto)
+    values (p_member, p_ricompensa, auth.uid(), false)
+    on conflict (member_id, ricompensa_id) do nothing;
+  else
+    delete from public.socio_ricompense where member_id=p_member and ricompensa_id=p_ricompensa;
+    delete from public.socio_ricompensa_scelte where member_id=p_member and ricompensa_id=p_ricompensa;
+  end if;
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.ricompensa_elimina(p_id text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null or not public.is_staff() then
+    raise exception 'Solo admin o moderatori' using errcode='42501';
+  end if;
+  if p_id is null or p_id !~ '^[a-z0-9-]{2,40}$' then raise exception 'Identificativo non valido'; end if;
+  if public.rc_donatore_id(p_id) then
+    raise exception 'I livelli donatore non si eliminano: si tolgono ai soci dal loro profilo';
+  end if;
+  if public.rc_solo_admin(p_id) and not public.is_admin() then
+    raise exception 'Solo gli admin possono modificare questa ricompensa' using errcode='42501';
+  end if;
+  delete from public.ricompense where id=p_id;
+  if not found then raise exception 'Ricompensa non trovata'; end if;
+end
+$function$;
+CREATE OR REPLACE FUNCTION public.ricompensa_salva(p jsonb)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_id text;
+  v_nome text;
+  v_titolo text;
+  v_icona text;
+  v_colore text;
+  v_cornice text;
+  v_sfondo text;
+  v_avatar text[];
+  v_vis boolean;
+  v_modo text;
+  v_param jsonb;
+  v_pri integer;
+  v_av text;
+begin
+  perform public.require_privacy_ok();
+  if auth.uid() is null or not public.is_staff() then
+    raise exception 'Solo admin o moderatori' using errcode='42501';
+  end if;
+  if public.rc_solo_admin(lower(btrim(coalesce(p->>'id','')))) and not public.is_admin() then
+    raise exception 'Solo gli admin possono modificare questa ricompensa' using errcode='42501';
+  end if;
+  if p is null or jsonb_typeof(p)<>'object' then
+    raise exception 'Dati non validi';
+  end if;
+  v_id := lower(btrim(coalesce(p->>'id','')));
+  if v_id is null or v_id !~ '^[a-z0-9-]{2,40}$' then
+    raise exception 'Identificativo non valido';
+  end if;
+  if public.rc_donatore_id(v_id) then
+    raise exception 'I livelli donatore sono fissi e non si modificano da qui';
+  end if;
+  v_nome := left(btrim(coalesce(p->>'nome','')), 60);
+  if char_length(v_nome) not between 2 and 60 then
+    raise exception 'Nome non valido';
+  end if;
+  v_titolo := nullif(left(btrim(coalesce(p->>'titolo','')), 60), '');
+  v_icona := nullif(btrim(coalesce(p->>'icona','')), '');
+  if not public.rc_icona_ok(v_icona) then raise exception 'Icona non valida'; end if;
+  if public.rc_donatore_riservato(v_icona) then raise exception 'Icona riservata ai livelli donatore'; end if;
+  v_colore := nullif(lower(btrim(coalesce(p->>'colore',''))), '');
+  if not public.rc_colore_ok(v_colore) then raise exception 'Colore non valido'; end if;
+  v_cornice := nullif(btrim(coalesce(p->>'cornice','')), '');
+  if v_cornice is not null and v_cornice not in ('oro','navy','doppio','alloro') then
+    raise exception 'Cornice non valida';
+  end if;
+  v_sfondo := nullif(btrim(coalesce(p->>'sfondo','')), '');
+  if v_sfondo is not null and v_sfondo not in ('navy-gold','navy','gold','teal','verde','bordeaux','viola') then
+    raise exception 'Sfondo non valido';
+  end if;
+  v_avatar := array[]::text[];
+  if p ? 'avatar' and jsonb_typeof(p->'avatar')='array' then
+    if jsonb_array_length(p->'avatar')>8 then raise exception 'Troppi avatar'; end if;
+    for v_av in select jsonb_array_elements_text(p->'avatar') loop
+      v_av := btrim(v_av);
+      if not public.rc_avatar_ok(v_av) then raise exception 'Avatar non valido'; end if;
+      if public.rc_donatore_riservato(v_av) then raise exception 'Avatar riservato ai livelli donatore'; end if;
+      if not (v_av = any(v_avatar)) then v_avatar := v_avatar || v_av; end if;
+    end loop;
+  end if;
+  v_vis := coalesce((p->>'visibile')::boolean, true);
+  v_modo := coalesce(nullif(btrim(p->>'modo'),''), 'manuale');
+  if v_modo not in ('manuale','tessera_entro','ruolo') then raise exception 'Modo non valido'; end if;
+  v_param := coalesce(p->'modo_param', '{}'::jsonb);
+  if jsonb_typeof(v_param)<>'object' then raise exception 'Parametri non validi'; end if;
+  if v_modo='tessera_entro' then
+    if coalesce(v_param->>'entro','') !~ '^\d{4}-\d{2}-\d{2}$' then
+      raise exception 'Data di scadenza non valida';
+    end if;
+  end if;
+  v_pri := coalesce(nullif(p->>'priorita','')::int, 0);
+  if v_pri not between 0 and 1000 then raise exception 'Priorità non valida'; end if;
+
+  insert into public.ricompense(id,nome,titolo,icona,colore_nome,cornice,sfondo,avatar_sbloccati,visibile,modo,modo_param,priorita)
+  values (v_id,v_nome,v_titolo,v_icona,v_colore,v_cornice,v_sfondo,v_avatar,v_vis,v_modo,v_param,v_pri)
+  on conflict (id) do update set
+    nome=excluded.nome, titolo=excluded.titolo, icona=excluded.icona,
+    colore_nome=excluded.colore_nome, cornice=excluded.cornice, sfondo=excluded.sfondo,
+    avatar_sbloccati=excluded.avatar_sbloccati, visibile=excluded.visibile,
+    modo=excluded.modo, modo_param=excluded.modo_param, priorita=excluded.priorita;
+  return v_id;
+end
+$function$;
+insert into public.aggiornamenti_applicati (numero, nome, checksum, applicato_da) values (5, '0005_badge_donatori.sql', 'e146dd13cbbcfd6acf8412072ae15fbedb4f09f7226aea41f94a71b261def16d', 'installazione') on conflict (numero) do nothing;
+
+-- ---- aggiornamento 0006 (stesso testo di supabase/aggiornamenti/0006_eventi_prenota_socio_sostituisci_ospite.sql) ----
+-- 0006_eventi_prenota_socio_sostituisci_ospite.sql — v41.31.0
+-- Prenotazione di un socio da parte dello staff (solo soci attivi con account; se evento pieno va in lista d'attesa)
+-- e sostituzione di un ospite (portato da un socio o inserito dallo staff) con un socio registrato.
+-- Generico, nessun dato dell'associazione. Idempotente. Tutto dentro la transazione dello script di aggiornamento.
+
+-- ---- colonne facoltative di tracciabilità su evento_pren (user_id resta NOT NULL) ----
+alter table public.evento_pren add column if not exists creata_da_staff text;
+alter table public.evento_pren add column if not exists da_ospite text;
+
+do $i$ begin
+  if not exists (select 1 from pg_constraint where conname = 'evento_pren_creata_staff_chk' and conrelid = 'public.evento_pren'::regclass) then
+    alter table public.evento_pren add constraint evento_pren_creata_staff_chk
+      check (creata_da_staff is null or public.txt_ok(creata_da_staff, 200));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'evento_pren_da_ospite_chk' and conrelid = 'public.evento_pren'::regclass) then
+    alter table public.evento_pren add constraint evento_pren_da_ospite_chk
+      check (da_ospite is null or public.txt_ok(da_ospite, 80));
+  end if;
+end $i$;
+
+-- ---- 1) Lo staff prenota un socio attivo con account (anche a prenotazioni chiuse, finché non concluso/annullato) ----
+create or replace function public.evento_staff_prenota(
+  p_evento uuid,
+  p_member text,
+  p_ospiti text[] default '{}'::text[]
+) returns text
+ language plpgsql security definer set search_path = public as $function$
+declare
+  ev public.eventi;
+  mem record;
+  g text[];
+  n int;
+  st text;
+  pid uuid;
+  chi text := left(coalesce(auth.jwt() ->> 'email', 'staff'), 200);
+begin
+  perform public.require_privacy_ok();
+  if not public.is_staff() then
+    raise exception 'Solo admin e moderatori' using errcode = '42501';
+  end if;
+
+  if p_ospiti is not null and cardinality(p_ospiti) > 10 then
+    raise exception 'Troppi ospiti' using errcode = '22023';
+  end if;
+  g := coalesce(
+    array(select btrim(regexp_replace(t, '\s+', ' ', 'g'))
+            from unnest(coalesce(p_ospiti, '{}'::text[])) with ordinality u(t, i) order by i),
+    '{}'::text[]
+  );
+  if exists (select 1 from unnest(g) t where t is null or t = '') then
+    raise exception 'Scrivi il nome di ogni ospite' using errcode = '22023';
+  end if;
+  if not public.ev_nomi_ok(g) then
+    raise exception 'Nome ospite non valido (massimo 80 caratteri)' using errcode = '22023';
+  end if;
+  n := cardinality(g);
+
+  select * into ev from public.eventi where id = p_evento for update;
+  if not found or ev.annullato then
+    raise exception 'Evento non disponibile' using errcode = '22023';
+  end if;
+  perform public.ev_non_concluso(p_evento);
+
+  select id, user_id, active, sospeso into mem from public.members where id = p_member;
+  if not found then
+    raise exception 'Socio non trovato' using errcode = '22023';
+  end if;
+  if not mem.active or coalesce(mem.sospeso, false) then
+    raise exception 'Socio non attivo' using errcode = '22023';
+  end if;
+  if mem.user_id is null then
+    raise exception 'Il socio non ha ancora un account nell''app' using errcode = '22023';
+  end if;
+
+  if n > 0 and ev.max_ospiti = 0 then
+    raise exception 'Ospiti non ammessi' using errcode = '22023';
+  end if;
+  if n > ev.max_ospiti then
+    raise exception 'Puoi portare al massimo % ospiti', ev.max_ospiti using errcode = '22023';
+  end if;
+  if 1 + n > ev.posti then
+    raise exception 'Posti insufficienti: l''evento ha % posti', ev.posti using errcode = '22023';
+  end if;
+
+  if exists (
+    select 1 from public.evento_pren
+     where evento_id = p_evento
+       and (user_id = mem.user_id or member_id = mem.id)
+       and stato in ('confermata', 'in_attesa_conferma', 'attesa')
+  ) then
+    raise exception 'Questo socio è già prenotato' using errcode = '23505';
+  end if;
+
+  if exists (select 1 from public.evento_pren where evento_id = p_evento and stato = 'attesa')
+     or public.ev_occupati(p_evento) + 1 + n > ev.posti then
+    st := 'attesa';
+  elsif coalesce(ev.quota, 0) > 0 or coalesce(ev.caparra, 0) > 0
+        or (n > 0 and coalesce(ev.quota_ospiti, 0) > 0) then
+    st := 'in_attesa_conferma';
+  else
+    st := 'confermata';
+  end if;
+
+  insert into public.evento_pren(evento_id, user_id, member_id, ospite, ospiti_nomi, stato, creata_da_staff)
+  values (p_evento, mem.user_id, mem.id, g[1], g, st, chi)
+  returning id into pid;
+
+  perform public.ev_log('prenotazione_da_staff', p_evento, pid,
+    jsonb_build_object('member_id', mem.id, 'stato', st, 'n_ospiti', n));
+  return st;
+end $function$;
+
+-- ---- 2) Lo staff sostituisce un ospite (di un socio o dello staff) con un socio attivo con account ----
+create or replace function public.evento_ospite_sostituisci(
+  p_evento uuid,
+  p_tipo text,
+  p_rif uuid,
+  p_member text,
+  p_indice integer default null
+) returns text
+ language plpgsql security definer set search_path = public as $function$
+declare
+  ev public.eventi;
+  mem record;
+  src public.evento_pren;
+  os public.evento_ospiti_staff;
+  esis public.evento_pren;
+  nuovi_osp text[];
+  nome_osp text;
+  st_posto text;
+  pres_osp boolean := false;
+  pid uuid;
+  esito text;
+  chi text := left(coalesce(auth.jwt() ->> 'email', 'staff'), 200);
+begin
+  perform public.require_privacy_ok();
+  if not public.is_staff() then
+    raise exception 'Solo admin e moderatori' using errcode = '42501';
+  end if;
+  if p_tipo is null or p_tipo not in ('socio', 'staff') then
+    raise exception 'Tipo ospite non valido' using errcode = '22023';
+  end if;
+
+  select * into ev from public.eventi where id = p_evento for update;
+  if not found or ev.annullato then
+    raise exception 'Evento non disponibile' using errcode = '22023';
+  end if;
+  perform public.ev_non_concluso(p_evento);
+
+  select id, user_id, active, sospeso into mem from public.members where id = p_member;
+  if not found then
+    raise exception 'Socio non trovato' using errcode = '22023';
+  end if;
+  if not mem.active or coalesce(mem.sospeso, false) then
+    raise exception 'Socio non attivo' using errcode = '22023';
+  end if;
+  if mem.user_id is null then
+    raise exception 'Il socio non ha ancora un account nell''app' using errcode = '22023';
+  end if;
+
+  if p_tipo = 'socio' then
+    select * into src from public.evento_pren where id = p_rif and evento_id = p_evento for update;
+    if not found or src.stato not in ('confermata', 'in_attesa_conferma', 'attesa') then
+      raise exception 'Prenotazione ospitante non trovata o non attiva' using errcode = '22023';
+    end if;
+    if p_indice is null or p_indice < 1 or p_indice > cardinality(src.ospiti_nomi) then
+      raise exception 'Ospite non trovato nella prenotazione' using errcode = '22023';
+    end if;
+    nome_osp := src.ospiti_nomi[p_indice];
+    nuovi_osp := coalesce(
+      array(select t from unnest(src.ospiti_nomi) with ordinality u(t, i) where i <> p_indice order by i),
+      '{}'::text[]
+    );
+    update public.evento_pren
+       set ospiti_nomi = nuovi_osp,
+           ospite = nuovi_osp[1],
+           updated_at = now()
+     where id = src.id;
+    st_posto := src.stato;
+  else
+    select * into os from public.evento_ospiti_staff where id = p_rif and evento_id = p_evento for update;
+    if not found or os.stato <> 'confermata' then
+      raise exception 'Ospite non trovato' using errcode = '22023';
+    end if;
+    nome_osp := os.nome;
+    pres_osp := os.presente;
+    update public.evento_ospiti_staff
+       set stato = 'tolto',
+           presente = false,
+           tolto_il = now(),
+           tolto_da = chi
+     where id = os.id;
+    st_posto := 'confermata';
+  end if;
+
+  select * into esis
+    from public.evento_pren
+   where evento_id = p_evento
+     and (user_id = mem.user_id or member_id = mem.id)
+     and stato in ('confermata', 'in_attesa_conferma', 'attesa')
+     for update;
+
+  if not found then
+    insert into public.evento_pren(
+      evento_id, user_id, member_id, ospite, ospiti_nomi, stato, presente, creata_da_staff, da_ospite
+    ) values (
+      p_evento, mem.user_id, mem.id, null, '{}'::text[], st_posto,
+      (p_tipo = 'staff' and pres_osp and st_posto = 'confermata'),
+      chi, left(nome_osp, 80)
+    ) returning id into pid;
+    esito := st_posto;
+  elsif esis.stato = 'attesa' then
+    pid := esis.id;
+    if st_posto in ('confermata', 'in_attesa_conferma')
+       and (cardinality(esis.ospiti_nomi) = 0
+            or public.ev_occupati(p_evento) + 1 + cardinality(esis.ospiti_nomi) <= ev.posti) then
+      update public.evento_pren
+         set stato = st_posto,
+             da_ospite = left(nome_osp, 80),
+             updated_at = now()
+       where id = esis.id;
+      esito := 'promossa';
+    else
+      perform public.ev_promuovi(p_evento);
+      esito := 'attesa';
+    end if;
+  else
+    pid := esis.id;
+    if st_posto in ('confermata', 'in_attesa_conferma') then
+      perform public.ev_promuovi(p_evento);
+    end if;
+    esito := 'gia_prenotato';
+  end if;
+
+  perform public.ev_log('ospite_sostituito_da_socio', p_evento, pid,
+    jsonb_build_object('tipo', p_tipo, 'rif', p_rif, 'ospite', left(nome_osp, 80), 'member_id', mem.id, 'esito', esito));
+  return esito;
+end $function$;
+
+revoke all on function public.evento_staff_prenota(uuid, text, text[]) from public, anon, authenticated, service_role;
+revoke all on function public.evento_ospite_sostituisci(uuid, text, uuid, text, integer) from public, anon, authenticated, service_role;
+grant execute on function public.evento_staff_prenota(uuid, text, text[]) to authenticated, service_role;
+grant execute on function public.evento_ospite_sostituisci(uuid, text, uuid, text, integer) to authenticated, service_role;
+insert into public.aggiornamenti_applicati (numero, nome, checksum, applicato_da) values (6, '0006_eventi_prenota_socio_sostituisci_ospite.sql', '9d530e252654a8eebc63beece74ae9770703b0924f43ec190dabacfadfc6256a', 'installazione') on conflict (numero) do nothing;
+
 -- fine schema

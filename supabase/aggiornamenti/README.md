@@ -13,6 +13,10 @@ Oggi contiene solo il primo passo (registro e punto di partenza). Lo script che 
    I valori propri dell'associazione stanno solo in `config.js` e nelle impostazioni del database.
 2. **Mai dati**: solo struttura (tabelle, funzioni, vincoli, policy, privilegi). Nessun `insert`/`update`/`delete` di dati
    dell'associazione, tranne la riga del registro stesso.
+   Eccezione ammessa (dalla `0005`): righe di catalogo **generiche e fisse** che servono a una funzione dell'app
+   (es. i 4 livelli donatore `donatore-1…4`) NON si inseriscono nel file. Le crea o riallinea la funzione che le usa,
+   al primo uso e nella stessa transazione (`insert … on conflict (id) do update`): un'installazione nuova resta senza
+   righe finché lo staff non usa la funzione e un aggiornamento non scrive mai nelle tabelle dei dati.
 3. **Idempotente dove possibile**: `if not exists`, `create or replace`, `drop … if exists`, `on conflict do nothing`.
 4. **Transazionale**: ogni file gira dentro UNA transazione (`begin … commit`), insieme alla riga che lo registra.
    Se qualcosa fallisce non resta niente a metà. Niente comandi che non possono stare in una transazione

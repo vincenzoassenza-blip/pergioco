@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="Chi più spende meno spende, mini lavatrice">
+  <title>Chi più spende meno spende — mini lavatrice</title>
+  <!-- corpo bianco premium -->
+  <rect x="3.3" y="1.9" width="17.4" height="20.2" rx="2.2" fill="#fbfbf8" stroke="#14254a" stroke-width="1.35"/>
+  <!-- pannello comandi -->
+  <path d="M3.3 6.3 H20.7" stroke="#14254a" stroke-width="1"/>
+  <circle cx="6.2" cy="4.1" r="1.05" fill="#d9dde3" stroke="#14254a" stroke-width=".7"/>
+  <rect x="13.6" y="3.35" width="5" height="1.5" rx=".6" fill="#14254a"/>
+  <!-- oblò -->
+  <circle cx="12" cy="14" r="5.9" fill="#c9ced6" stroke="#14254a" stroke-width="1.1"/>
+  <circle cx="12" cy="14" r="4.35" fill="#d6ecf7" stroke="#8d97a6" stroke-width=".7"/>
+  <!-- biancheria nell'oblò -->
+  <path d="M8.3 15.2c1.2-1.6 2.4.9 3.7-.4s2.3.6 3.7-.5v2.1a4.35 4.35 0 0 1-7.4-1.2Z" fill="#f2b134" fill-opacity=".85"/>
+  <path d="M9.4 11.6a4.3 4.3 0 0 1 2.2-1.5" fill="none" stroke="#ffffff" stroke-width=".9" stroke-linecap="round"/>
+  <!-- piedini -->
+  <rect x="5" y="22" width="2.4" height="1" rx=".4" fill="#14254a"/>
+  <rect x="16.6" y="22" width="2.4" height="1" rx=".4" fill="#14254a"/>
+</svg>

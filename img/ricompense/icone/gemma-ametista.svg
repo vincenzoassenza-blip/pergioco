@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="Ametista">
+  <title>Ametista</title>
+  <path fill="#a87ad8" stroke="#14254a" stroke-width="1.35" stroke-linejoin="round" d="M7.4 4 H16.6 L20.8 8.8 L12 20.6 L3.2 8.8Z"/>
+  <path fill="#c9a8ec" d="M7.4 4 H16.6 L14.4 8.8 H9.6Z"/>
+  <path fill="#8358bb" d="M3.2 8.8 H12 V20.6Z"/>
+  <path fill="#b892e4" d="M12 8.8 H20.8 L12 20.6Z"/>
+  <path d="M3.2 8.8 H20.8 M7.4 4 9.6 8.8 M16.6 4 14.4 8.8 M12 8.8 V20.6" fill="none" stroke="#14254a" stroke-width=".85" stroke-linejoin="round"/>
+  <path fill="#f3eafe" d="M7.9 4.7 H10.6 L10.2 8 6.8 8Z" opacity=".9"/>
+</svg>

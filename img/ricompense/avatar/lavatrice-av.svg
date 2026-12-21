@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Mini lavatrice">
+  <title>Mini lavatrice</title>
+  <defs><clipPath id="lav-c"><circle cx="64" cy="64" r="64"/></clipPath>
+  <clipPath id="lav-o"><circle cx="64" cy="73" r="22"/></clipPath></defs>
+  <g clip-path="url(#lav-c)">
+    <circle cx="64" cy="64" r="64" fill="#0f1c3d"/>
+    <circle cx="64" cy="64" r="52" fill="none" stroke="#1f3d7a" stroke-width="12"/>
+    <circle cx="64" cy="64" r="45" fill="none" stroke="#f2b134" stroke-width="2.5"/>
+    <!-- corpo -->
+    <rect x="36" y="24" width="56" height="80" rx="7" fill="#fbfbf8" stroke="#14254a" stroke-width="3"/>
+    <path d="M36 42 H92" stroke="#14254a" stroke-width="2.4"/>
+    <circle cx="45" cy="33" r="3.6" fill="#d9dde3" stroke="#14254a" stroke-width="1.8"/>
+    <circle cx="54" cy="33" r="2.2" fill="#f2b134" stroke="#14254a" stroke-width="1.4"/>
+    <rect x="70" y="30.5" width="16" height="5" rx="2" fill="#14254a"/>
+    <!-- oblò -->
+    <circle cx="64" cy="73" r="26" fill="#c9ced6" stroke="#14254a" stroke-width="3"/>
+    <circle cx="64" cy="73" r="22" fill="#d6ecf7" stroke="#8d97a6" stroke-width="1.8"/>
+    <g clip-path="url(#lav-o)">
+      <path d="M42 78c6-8 12 4 19-2s11 3 17-2 8 3 10 1v22H42Z" fill="#f2b134" fill-opacity=".9"/>
+      <path d="M42 86c7-5 12 3 19-1s12 2 27-2v14H42Z" fill="#fff6d4"/>
+    </g>
+    <path d="M50 62a22 22 0 0 1 11-8" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+    <rect x="41" y="104" width="8" height="3.5" rx="1.5" fill="#14254a"/>
+    <rect x="79" y="104" width="8" height="3.5" rx="1.5" fill="#14254a"/>
+  </g>
+</svg>
