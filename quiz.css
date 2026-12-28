@@ -113,3 +113,22 @@
 .qzbox button{flex:1 1 140px}
 @media (max-width:700px){.qz-mid{grid-template-columns:auto 1fr auto;gap:8px}.qz-proj .qz-opt{min-height:64px}}
 @media (prefers-reduced-motion:reduce){.qz *,.qz *::before,.qz *::after{animation:none!important;transition:none!important}.qz-conf{display:none}}
+
+/* v41.32.1 — correzioni grafiche Tappa 1 */
+/* Telefono: la riga del timer non si schiaccia mai e resta sopra la domanda; il riquadro immagine segue l'immagine */
+.qz-phone .qz-body>*{flex-shrink:0}
+.qz-phone .qz-mid{flex:0 0 auto;min-height:64px}
+.qz-phone .qz-imgbox{height:auto;min-height:0;flex:1 0 auto}
+.qz-phone .qz-imgbox img{max-height:min(30vh,260px)}
+.qz-phone .qz-opts{flex:1 0 auto}
+@media (max-height:700px){.qz-phone .qz-imgbox img{max-height:min(24vh,160px)}.qz-phone .qz-opt{min-height:84px}}
+/* Proiettore 16:9: domanda con tessere tutta dentro lo schermo, immagine vincolata allo spazio rimasto, tessere A/B/C/D sempre visibili.
+   Risultati, classifica e lobby restano scorrevoli. */
+.qz-proj:has(.qz-opts){height:100vh;height:100dvh;overflow:hidden}
+.qz-proj:has(.qz-opts) .qz-top{flex:none}
+.qz-proj:has(.qz-opts) .qz-body{flex:1 1 auto;min-height:0;overflow:hidden;padding-bottom:20px}
+.qz-proj:has(.qz-opts) .qz-body>*{flex-shrink:0}
+.qz-proj:has(.qz-opts) .qz-mid{flex:1 1 auto;min-height:0;overflow:hidden}
+.qz-proj:has(.qz-opts) .qz-imgbox{min-height:0;height:100%;max-height:100%;overflow:hidden}
+.qz-proj:has(.qz-opts) .qz-imgbox img{max-height:100%;max-width:100%;min-height:0;object-fit:contain}
+.qz-proj .qz-opts{flex:none}
