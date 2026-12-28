@@ -48,12 +48,42 @@ const QUIZ=(()=>{
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+t+' '+t+'" shape-rendering="crispEdges" role="img" aria-label="QR per entrare nel quiz"><rect width="100%" height="100%" fill="#fff"/><path d="'+p+'" fill="#000"/></svg>'}catch(e){return ''}}
   return{svg}})();
 
+ // ---------- v41.35.0: Avatar app/meeple (mai foto profilo private) & Audio opzionale solo Proiettore ----------
+ const AV_BASE=['base-meeple-navy','base-meeple-oro','base-meeple-teal'];
+ const AV_OK=new Set(['custode-arco','esploratore-e','re-dei-meeple','inventore','golem-dadi','cartografa','cavaliere','maga','ladra','drago','pirata','alchimista','lavatrice-av',...AV_BASE]);
+ function avCodice(p){const a=p&&typeof p.avatar==='string'?p.avatar:'';if(AV_OK.has(a))return a;
+  const s=String((p&&(p.member_id||p.nome))||'');let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return AV_BASE[h%AV_BASE.length]}
+ function avHtml(p,cls){return '<img class="qz-av'+(cls?' '+cls:'')+'" src="img/ricompense/avatar/'+avCodice(p)+'.svg" alt="" aria-hidden="true">'}
+ function lobbyChip(p){const k=String((p&&(p.member_id||p.nome))||'');const nuovo=V&&V.vistiPart&&!V.vistiPart.has(k);
+  if(V&&V.vistiPart)V.vistiPart.add(k);return '<span class="qz-chip'+(nuovo?' qz-pop':'')+'">'+avHtml(p)+'<span>'+esc(p.nome)+'</span></span>'}
+ function badgeModHtml(st){if(!st)return '';return (st.modalita_precisione?' <span class="qz-tag qz-tag-prec">Precisione</span>':'')+
+  (st.modalita_squadre?' <span class="qz-tag">Squadre · '+(st.squadre_calcolo==='somma'?'Somma':'Media')+'</span>':'')}
+ const SFX=(()=>{let ctx=null;
+  function ac(){if(typeof AudioContext==='undefined'&&typeof webkitAudioContext==='undefined')return null;
+   if(!ctx){const C=window.AudioContext||window.webkitAudioContext;ctx=new C()}
+   if(ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx}
+  function stop(){if(V&&V.sfxTimers){V.sfxTimers.forEach(t=>clearTimeout(t));V.sfxTimers=[]}}
+  function nota(freq,dur,tipo,vol,rit){const a=ac();if(!a)return;const t=a.currentTime+(rit||0);
+   const o=a.createOscillator(),g=a.createGain();o.type=tipo||'triangle';o.frequency.setValueAtTime(freq,t);
+   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.11,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+(dur||0.18));
+   o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+(dur||0.18)+0.03)}
+  function sched(ms,fn){if(!V)return;const id=setTimeout(()=>{if(V&&V.ruolo==='proj'&&V.audioOn)fn()},ms);V.sfxTimers.push(id)}
+  return{
+   stop,
+   conferma(){try{nota(587.33,0.12,'sine',0.08,0);nota(880,0.16,'sine',0.08,0.09)}catch(e){}},
+   apri(){stop();try{nota(523.25,0.14,'triangle',0.1,0);nota(659.25,0.18,'triangle',0.1,0.11)}catch(e){}},
+   reveal(){stop();try{nota(659.25,0.14,'triangle',0.1,0);nota(783.99,0.14,'triangle',0.1,0.1);nota(1046.5,0.24,'triangle',0.11,0.2)}catch(e){}},
+   podio(){stop();sched(180,()=>{try{nota(392,0.22,'triangle',0.1,0)}catch(e){}});
+    sched(980,()=>{try{nota(493.88,0.24,'triangle',0.11,0)}catch(e){}});
+    sched(2120,()=>{try{nota(523.25,0.18,'triangle',0.11,0);nota(659.25,0.18,'triangle',0.11,0.1);nota(783.99,0.2,'triangle',0.11,0.2);nota(1046.5,0.42,'triangle',0.13,0.3)}catch(e){}})}
+  }})();
+
  // ---------- vista a schermo intero ----------
- let V=null; // {el, ruolo:'proj'|'play'|'staff', sid, st, timer, poll, ch, ultimo, scadOff, sel:Set, imgUrl}
- function chiudiVista(){if(!V)return;clearInterval(V.timer);clearInterval(V.poll);try{V.ch&&c().removeChannel(V.ch)}catch(e){}
+ let V=null; // {el, ruolo:'proj'|'play'|'staff', sid, st, timer, poll, ch, ultimo, scadOff, sel:Set, imgUrl, audioOn, animKey, vistiPart, sfxTimers}
+ function chiudiVista(){if(!V)return;SFX.stop();clearInterval(V.timer);clearInterval(V.poll);try{V.ch&&c().removeChannel(V.ch)}catch(e){}
   document.removeEventListener('visibilitychange',V.vis);V.el.remove();document.body.classList.remove('qz-open');V=null}
  async function apriVista(ruolo,sid){chiudiVista();const el=document.createElement('div');el.className='qz '+(ruolo==='play'?'qz-phone':ruolo==='proj'?'qz-proj':'qz-staff');el.setAttribute('role','dialog');el.setAttribute('aria-label','Quiz');document.body.append(el);document.body.classList.add('qz-open');
-  V={el,ruolo,sid,st:null,sel:new Set(),selD:null,spieg:{visti:new Set(),apertaPer:null},vis:()=>{if(document.visibilityState==='visible')aggiorna()}};
+  V={el,ruolo,sid,st:null,sel:new Set(),selD:null,audioOn:false,animKey:null,nuovoStato:false,vistiPart:new Set(),sfxTimers:[],spieg:{visti:new Set(),apertaPer:null},vis:()=>{if(document.visibilityState==='visible')aggiorna()}};
   document.addEventListener('visibilitychange',V.vis);
   el.innerHTML='<div class="qz-body"><p class="qz-muted">Caricamento…</p></div>';
   if(ruolo==='play'){try{V.st=await rpc('quiz_entra',{p_sessione:sid})}catch(e){el.innerHTML=testa('')+'<div class="qz-body"><div class="qz-msg ko">'+esc(msg(e))+'</div><button class="qz-btn sec" data-qz-x>Chiudi</button></div>';lega();return}}
@@ -62,12 +92,14 @@ const QUIZ=(()=>{
   try{V.ch=c().channel('quiz-'+sid).on('postgres_changes',{event:'*',schema:'public',table:'quiz_segnali',filter:'sessione_id=eq.'+sid},()=>aggiorna()).subscribe()}catch(e){}}
  async function aggiorna(){if(!V)return;const v=V;try{const st=await rpc(v.ruolo==='play'?'quiz_stato':'quiz_staff_stato',{p_sessione:v.sid});if(V!==v)return;
    const k=JSON.stringify(st,['stato','idx','n_risposte','n_partecipanti','mio_punteggio','mia_risposta','partecipanti','classifica']);
-   const k2=JSON.stringify([st.stato,st.idx,st.domanda&&st.domanda.n_risposte,st.n_partecipanti,st.mio_punteggio,st.domanda&&st.domanda.mia_risposta,st.partecipanti,st.classifica,st.modalita_squadre,st.mia_squadra,st.squadre,st.classifica_squadre]);
+   const k2=JSON.stringify([st.stato,st.idx,st.domanda&&st.domanda.n_risposte,st.n_partecipanti,st.mio_punteggio,st.domanda&&st.domanda.mia_risposta,st.partecipanti,st.classifica,st.modalita_squadre,st.squadre_calcolo,st.modalita_precisione,st.mia_squadra,st.squadre,st.classifica_squadre,st.mia_posizione,st.distanza_sopra]);
    // lo staff sta scrivendo i nomi delle squadre: non ridisegnare sotto le dita
    if(v.ruolo==='staff'&&v.disegnato&&v.el.contains(document.activeElement)&&document.activeElement.closest('[data-sqbox]')&&document.activeElement.matches('input[type=text],input:not([type]),[data-sqn]')){v.st=st;return}
    v.st=st;if(v.ultimo!==k2||!v.disegnato){v.ultimo=k2;await disegna()}void k}catch(e){if(V===v&&!v.disegnato){v.el.innerHTML=testa('')+'<div class="qz-body"><div class="qz-msg ko">'+esc(msg(e))+'</div><button class="qz-btn sec" data-qz-x>Chiudi</button></div>';lega()}}}
  function logo(){const b=(typeof BRAND!=='undefined'&&BRAND.v)||{};const src=b.logo_barra||b.logo||'';return src?'<img class="qz-logo" src="'+esc(src)+'" alt="">':'<span class="qz-nome">'+esc(b.nome||'')+'</span>'}
- function testaProj(){if(!V||V.ruolo!=='proj'||!staff())return '';return '<button type="button" class="qz-pbtn" data-qz-telecomando title="Apre il Telecomando Regia in una nuova finestra">Telecomando</button><button type="button" class="qz-pbtn" data-qz-cmd aria-expanded="'+(V.projCmd?'true':'false')+'">'+(V.projCmd?'Nascondi comandi':'Comandi')+'</button>'}
+ function testaProj(){if(!V||V.ruolo!=='proj'||!staff())return '';
+  const aud='<button type="button" class="qz-pbtn qz-aud'+(V.audioOn?' on':'')+'" data-qz-audio aria-pressed="'+(V.audioOn?'true':'false')+'" title="Attiva o disattiva gli effetti sonori sul Proiettore">'+(V.audioOn?'Audio ON':'Audio OFF')+'</button>';
+  return aud+'<button type="button" class="qz-pbtn" data-qz-telecomando title="Apre il Telecomando Regia in una nuova finestra">Telecomando</button><button type="button" class="qz-pbtn" data-qz-cmd aria-expanded="'+(V.projCmd?'true':'false')+'">'+(V.projCmd?'Nascondi comandi':'Comandi')+'</button>'}
  function testa(extra){const st=V&&V.st;return '<div class="qz-top">'+logo()+'<span class="qz-sp"></span>'+(extra||'')+testaProj()+(st&&st.codice_stanza&&V.ruolo!=='play'?'<div class="qz-code"><small>Codice stanza</small><b>'+esc(st.codice_stanza)+'</b></div>':'')+'<button class="qz-x" data-qz-x aria-label="Chiudi">'+PGICO.i('✕')+'</button></div>'}
  function lega(){if(!V)return;V.el.querySelectorAll('[data-qz-x]').forEach(b=>b.onclick=chiudiVista)}
  const ordine=d=>(d&&Array.isArray(d.ordine)&&d.ordine.length===d.opzioni.length)?d.ordine:d.opzioni.map((_,i)=>i);
@@ -77,15 +109,18 @@ const QUIZ=(()=>{
    if(corr&&opt.mostra){if(corr.includes(oi))cls.push('giusta');else cls.push('spenta')}
    if(opt.mia&&opt.mia.includes(oi)&&!opt.mostra)cls.push('sel');
    return '<button type="button" class="'+cls.join(' ')+'" data-oi="'+oi+'"'+(opt.dis?' disabled':'')+'><span class="qz-l">'+L[oi]+'</span><span class="qz-t">'+esc(d.opzioni[oi])+'</span></button>'}).join('')+'</div>'}
- function barre(d){const dist=d.distribuzione||[];const tot=dist.reduce((a,b)=>a+(+b||0),0)||0;const corr=Array.isArray(d.corrette)?d.corrette.map(Number):[];
-  return '<div class="qz-bars">'+d.opzioni.map((o,i)=>{const n=+dist[i]||0,pc=tot?Math.round(n*100/tot):0;const g=d.tipo!=='sondaggio'&&corr.includes(i);
-   return '<div class="qz-bar qz-c'+i+(g?' giusta':'')+'"><div class="qz-l">'+L[i]+'</div><div class="qz-tr"><i data-w="'+pc+'"></i><span>'+esc(o)+'</span></div><div class="qz-n">'+n+'</div></div>'}).join('')+'</div>'}
- function animaBarre(){if(!V)return;requestAnimationFrame(()=>V&&V.el.querySelectorAll('.qz-tr i').forEach(i=>{i.style.width=i.dataset.w+'%'}))}
- function podio(cl){const top=(cl||[]).filter(x=>x.pos<=3);const by=p=>top.filter(x=>x.pos===p);const col=p=>{const xs=by(p);return '<div class="qz-pd p'+p+'"><div class="qz-pn">'+(xs.map(x=>esc(x.nome)).join('<br>')||'—')+'</div><div class="qz-pp">'+(xs[0]?xs[0].punteggio+' punti':'')+'</div><div class="qz-pb">'+p+'</div></div>'};
-  return '<div class="qz-podio">'+col(2)+col(1)+col(3)+'</div>'}
- function coriandoli(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return '';const cs=['#E5484D','#2563EB','#E59500','#10B981','#f2b134','#fff'];let s='<div class="qz-conf" aria-hidden="true">';
-  for(let i=0;i<70;i++)s+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+cs[i%cs.length]+';animation-delay:'+(Math.random()*1.5).toFixed(2)+'s"></i>';return s+'</div>'}
- function classificaHtml(cl,max){return '<div class="qz-list">'+(cl||[]).slice(0,max||10).map(x=>'<div class="'+(x.io?'io':'')+'"><span>'+x.pos+'. '+esc(x.nome)+'</span><span>'+x.punteggio+'</span></div>').join('')+'</div>'}
+ function barre(d,anim){const dist=d.distribuzione||[];const tot=dist.reduce((a,b)=>a+(+b||0),0)||0;const corr=Array.isArray(d.corrette)?d.corrette.map(Number):[];
+  const conSol=d.tipo!=='sondaggio'&&corr.length>0;
+  return '<div class="qz-bars'+(conSol?' con-sol':'')+(anim?' qz-anim':'')+'">'+d.opzioni.map((o,i)=>{const n=+dist[i]||0,pc=tot?Math.round(n*100/tot):0;const g=conSol&&corr.includes(i);
+   return '<div class="qz-bar qz-c'+i+(g?' giusta':'')+'"><div class="qz-l">'+L[i]+'</div><div class="qz-tr"><i style="--w:'+pc+'%" data-w="'+pc+'"></i><span>'+esc(o)+(g?'<b class="qz-bar-ok">Giusta</b>':'')+'</span></div><div class="qz-n">'+n+'</div></div>'}).join('')+'</div>'}
+ function podio(cl,anim){const top=(cl||[]).filter(x=>x.pos<=3);const by=p=>top.filter(x=>x.pos===p);
+  const col=p=>{const xs=by(p);const avs=xs.length?'<div class="qz-pd-avs">'+xs.map(x=>avHtml(x,'qz-av-pd')).join('')+'</div>':'';
+   const coppa=p===1&&xs.length?'<img class="qz-coppa" src="img/ricompense/icone/coppa.svg" alt="" aria-hidden="true">':'';
+   return '<div class="qz-pd p'+p+'"><div class="qz-pinfo">'+coppa+avs+'<div class="qz-pn">'+(xs.map(x=>esc(x.nome)).join('<br>')||'—')+'</div><div class="qz-pp">'+(xs[0]?xs[0].punteggio+' punti':'')+'</div></div><div class="qz-pb">'+p+'</div></div>'};
+  return '<div class="qz-podio'+(anim?' qz-anim':'')+'">'+col(2)+col(1)+col(3)+'</div>'}
+ function coriandoli(anim){if(!anim||matchMedia('(prefers-reduced-motion: reduce)').matches)return '';const cs=['#E5484D','#2563EB','#E59500','#10B981','#f2b134','#fff'];let s='<div class="qz-conf" aria-hidden="true">';
+  for(let i=0;i<60;i++)s+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+cs[i%cs.length]+';animation-delay:'+(2.3+Math.random()*1.4).toFixed(2)+'s"></i>';return s+'</div>'}
+ function classificaHtml(cl,max){return '<div class="qz-list">'+(cl||[]).slice(0,max||10).map(x=>'<div class="'+(x.io?'io':'')+'"><span class="qz-lr">'+avHtml(x,'qz-av-sm')+'<span>'+x.pos+'. '+esc(x.nome)+'</span></span><span>'+x.punteggio+'</span></div>').join('')+'</div>'}
  async function imgHtml(d){if(!d||!d.immagine)return '';const u=await IMG.url(d.immagine);if(!u)return '';return '<div class="qz-imgbox"><img src="'+esc(u)+'" alt="" class="'+(d.tipo==='immagine_svelamento'?'qz-svela':'')+'"></div>'}
  function secondiRimasti(st){const d=st.domanda;if(!d||!st.aperta_il)return null;const off=V.scadOff||0;const pass=(Date.now()+off-new Date(st.aperta_il).getTime())/1000;return Math.max(0,Math.ceil(d.secondi_guida-pass))}
  function tick(){if(!V||!V.st)return;const st=V.st;if(st.ora&&V.scadOff===undefined){}
@@ -95,7 +130,15 @@ const QUIZ=(()=>{
  const timerHtml=()=>'<div class="qz-timer"><div><b>–</b><small>tempo guida</small></div></div>';
 
  async function disegna(){if(!V||!V.st)return;const st=V.st;V.scadOff=st.ora?new Date(st.ora).getTime()-Date.now():0;V.disegnato=true;
-  if(V.ruolo==='play')await disegnaPlay(st);else if(V.ruolo==='proj')await disegnaProj(st);else await disegnaStaff(st);lega();animaBarre();tick()}
+  const ak=st.stato+':'+st.idx+':'+(st.domanda?st.domanda.id:'');const nuovo=V.animKey!==ak;V.animKey=ak;V.nuovoStato=nuovo;
+  if(st.stato!=='lobby'&&st.stato!=='bozza'&&V.vistiPart)V.vistiPart.clear();
+  if(nuovo&&V.ruolo==='proj'&&V.audioOn){
+   if(st.stato==='domanda_aperta')SFX.apri();
+   else if(st.stato==='risposta_chiusa')SFX.reveal();
+   else if(st.stato==='conclusa')SFX.podio();
+   else SFX.stop();
+  }
+  if(V.ruolo==='play')await disegnaPlay(st);else if(V.ruolo==='proj')await disegnaProj(st);else await disegnaStaff(st);lega();tick()}
 
  // ---------- v41.34.0: Pin, Stima, Ordinamento, Scommessa, Squadre ----------
  const speciale=d=>!!d&&(d.tipo==='pin'||d.tipo==='stima'||d.tipo==='ordine');
@@ -186,40 +229,59 @@ const QUIZ=(()=>{
  async function specialeRisultati(d,mio){if(d.tipo==='pin')return (await pinHtml(d,{soluzione:true,giocatori:true,mio:mio&&!Array.isArray(mio)?mio:null}))+'<p class="qz-center qz-muted"><i class="qzpin-lg b"></i> bersaglio e raggio · <i class="qzpin-lg g"></i> pin dei giocatori'+(mio&&!Array.isArray(mio)?' · <i class="qzpin-lg m"></i> il tuo pin':'')+'</p>';
   if(d.tipo==='stima')return stimaRisHtml(d);
   return ordineGiustoHtml(d)}
- function esitoHtml(d){const mia=haRisposto(d);const pts=+d.miei_punti||0;
-  if(d.tipo==='sondaggio')return '<div class="qz-msg">Grazie per il voto!</div>';
-  if(!mia)return '<div class="qz-msg ko">Non hai risposto in tempo.</div>';
-  if(d.mia_corretta)return '<div class="qz-msg ok">Risposta giusta! +'+pts+' punti</div>';
-  if(pts>0)return '<div class="qz-msg ok">Risposta parziale: +'+pts+' punti</div>';
-  return '<div class="qz-msg ko">Risposta sbagliata'+(pts<0?': '+pts+' punti':'')+'.</div>'}
- // squadre
+ function posPillHtml(st){if(!st||!st.mia_posizione)return '';
+  if(st.mia_posizione===1)return '<div class="qz-pos-pill">Sei <b>1°</b> in testa!</div>';
+  if(st.posto_sopra!=null&&st.distanza_sopra>0)return '<div class="qz-pos-pill">Sei <b>'+st.mia_posizione+'°</b> · −'+st.distanza_sopra+' pt dal '+st.posto_sopra+'°</div>';
+  if(st.posto_sopra!=null)return '<div class="qz-pos-pill">Sei <b>'+st.mia_posizione+'°</b> · stessi punti del '+st.posto_sopra+'°</div>';
+  return '<div class="qz-pos-pill">Sei <b>'+st.mia_posizione+'°</b></div>'}
+ function esitoHtml(d,st,anim){const mia=haRisposto(d);const pts=+d.miei_punti||0;const pos=posPillHtml(st);
+  if(d.tipo==='sondaggio')return '<div class="qz-fb"><div class="qz-msg">Grazie per il voto!</div>'+pos+'</div>';
+  const popCls='qz-pts-pop '+(pts>0?'ok':'ko')+(anim?' qz-anim':'');
+  const popTxt=(pts>0?'+'+pts:pts<0?'−'+Math.abs(pts):'0')+' pt';
+  if(!mia)return '<div class="qz-fb"><div class="'+popCls+'">0 pt</div><div class="qz-msg ko">Non hai risposto in tempo.</div>'+pos+'</div>';
+  if(d.mia_corretta)return '<div class="qz-fb"><div class="'+popCls+'">'+popTxt+'</div><div class="qz-msg ok">Risposta giusta!</div>'+pos+'</div>';
+  if(pts>0)return '<div class="qz-fb"><div class="'+popCls+'">'+popTxt+'</div><div class="qz-msg ok">Risposta parziale: +'+pts+' punti</div>'+pos+'</div>';
+  return '<div class="qz-fb"><div class="'+popCls+'">'+popTxt+'</div><div class="qz-msg ko">Risposta sbagliata'+(pts<0?' ('+popTxt+')':'')+'.</div>'+pos+'</div>'}
+ // squadre e precisione
  const nomeSq=(st,id)=>{const s=(st.squadre||[]).find(x=>x.id===id);return s?s.nome:''};
  const coloreSq=c=>/^#[0-9A-Fa-f]{6}$/.test(c||'')?c:'#888';
  function squadreLobbyHtml(st,conNomi){if(!st.modalita_squadre)return '';const ps=st.partecipanti||[];
   return '<div class="qz-sqs">'+(st.squadre||[]).map(s=>{const m=ps.filter(p=>p.squadra_id===s.id);return '<div class="qz-sq" style="--sq:'+coloreSq(s.colore)+'"><b>'+esc(s.nome)+'</b><span>'+m.length+'</span>'+
-   (conNomi?'<div class="qz-lobby">'+m.map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>':'')+'</div>'}).join('')+'</div>'+
+   (conNomi?'<div class="qz-lobby">'+m.map(p=>lobbyChip(p)).join('')+'</div>':'')+'</div>'}).join('')+'</div>'+
    (ps.some(p=>!p.squadra_id)?'<p class="qz-center qz-muted">'+ps.filter(p=>!p.squadra_id).length+' senza squadra</p>':'')}
  function sceltaSquadraHtml(st){if(!st.modalita_squadre)return '';return '<div class="qz-center"><b>Scegli la tua squadra</b></div><div class="qz-sqs scelta">'+(st.squadre||[]).map(s=>'<button type="button" class="qz-sqb'+(st.mia_squadra===s.id?' on':'')+'" style="--sq:'+coloreSq(s.colore)+'" data-sq="'+esc(s.id)+'" aria-pressed="'+(st.mia_squadra===s.id)+'">'+esc(s.nome)+'</button>').join('')+'</div>'+
   (st.mia_squadra?'':'<p class="qz-center qz-muted">Non hai ancora scelto una squadra.</p>')}
  function legaSceltaSquadra(){if(!V)return;V.el.querySelectorAll('[data-sq]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{V.st=await rpc('quiz_squadra_scegli',{p_sessione:V.sid,p_squadra:b.dataset.sq});V.ultimo=null;await disegna()}catch(e){err(e);b.disabled=false}})}
- function classificaSquadreHtml(cl){cl=cl||[];return '<div class="qz-sqcl"><div class="qz-sqcl-h"><span>Squadra</span><span>Media</span><span>Totale</span><span>Giocatori</span></div>'+
-  (cl.map(s=>'<div class="'+(s.mia?'io':'')+'" style="--sq:'+coloreSq(s.colore)+'"><span><i></i>'+s.pos+'. '+esc(s.nome)+(s.mia?' (la tua)':'')+'</span><span>'+s.media+'</span><span>'+s.totale+'</span><span>'+s.n_giocatori+'</span></div>').join('')||'<div><span>Nessuna squadra.</span></div>')+'</div>'}
- function podioSquadre(cl){const top=(cl||[]).filter(x=>x.pos<=3);const by=p=>top.filter(x=>x.pos===p);const col=p=>{const xs=by(p);return '<div class="qz-pd p'+p+'" style="--sq:'+coloreSq(xs[0]&&xs[0].colore)+'"><div class="qz-pn">'+(xs.map(x=>esc(x.nome)).join('<br>')||'—')+'</div><div class="qz-pp">'+(xs[0]?'media '+xs[0].media:'')+'</div><div class="qz-pb">'+p+'</div></div>'};
-  return '<div class="qz-podio qz-podio-sq">'+col(2)+col(1)+col(3)+'</div>'}
- function squadreStaffHtml(st){if(st.stato!=='bozza'&&st.stato!=='lobby')return '';const att=!!st.modalita_squadre;
+ function classificaSquadreHtml(cl,calcolo){cl=cl||[];const somma=(calcolo||(cl[0]&&cl[0].calcolo))==='somma';
+  return '<div class="qz-sqcl"><div class="qz-sqcl-h"><span>Squadra</span><span>'+(somma?'Somma':'Media')+'</span><span>'+(somma?'Media':'Totale')+'</span><span>Giocatori</span></div>'+
+  (cl.map(s=>'<div class="'+(s.mia?'io':'')+'" style="--sq:'+coloreSq(s.colore)+'"><span><i></i>'+s.pos+'. '+esc(s.nome)+(s.mia?' (la tua)':'')+'</span><span class="qz-pri">'+(somma?s.totale:s.media)+'</span><span>'+(somma?s.media:s.totale)+'</span><span>'+s.n_giocatori+'</span></div>').join('')||'<div><span>Nessuna squadra.</span></div>')+'</div>'}
+ function podioSquadre(cl,anim,calcolo){const top=(cl||[]).filter(x=>x.pos<=3);const by=p=>top.filter(x=>x.pos===p);const somma=(calcolo||(top[0]&&top[0].calcolo))==='somma';
+  const col=p=>{const xs=by(p);const coppa=p===1&&xs.length?'<img class="qz-coppa" src="img/ricompense/icone/coppa.svg" alt="" aria-hidden="true">':'';
+   return '<div class="qz-pd p'+p+'" style="--sq:'+coloreSq(xs[0]&&xs[0].colore)+'"><div class="qz-pinfo">'+coppa+'<div class="qz-pn">'+(xs.map(x=>esc(x.nome)).join('<br>')||'—')+'</div><div class="qz-pp">'+(xs[0]?(somma?xs[0].totale+' punti':'media '+xs[0].media):'')+'</div></div><div class="qz-pb">'+p+'</div></div>'};
+  return '<div class="qz-podio qz-podio-sq'+(anim?' qz-anim':'')+'">'+col(2)+col(1)+col(3)+'</div>'}
+ function squadreStaffHtml(st){if(st.stato!=='bozza'&&st.stato!=='lobby')return '';const att=!!st.modalita_squadre;const prec=!!st.modalita_precisione;const calc=st.squadre_calcolo==='somma'?'somma':'media';
   const sq=(V.sqEdit&&V.sqEdit.length?V.sqEdit:(st.squadre&&st.squadre.length?st.squadre:[{id:'rosso',nome:'Rosso',colore:'#E5484D'},{id:'blu',nome:'Blu',colore:'#2563EB'},{id:'oro',nome:'Oro',colore:'#f2b134'},{id:'verde',nome:'Verde',colore:'#10B981'}]));
-  return '<div class="qz-sqcfg" data-sqbox><label class="qz-ckt"><input type="checkbox" data-sqatt'+(att?' checked':'')+'> Modalità Squadre</label>'+
-   (att?'<div class="qz-sqrighe">'+sq.map((s,i)=>'<div class="qz-sqr"><input type="color" data-sqc="'+i+'" value="'+coloreSq(s.colore)+'" aria-label="Colore squadra"><input data-sqn="'+i+'" maxlength="24" value="'+esc(s.nome)+'" aria-label="Nome squadra">'+(sq.length>2?'<button type="button" class="qz-btn sec" data-sqdel="'+i+'">Togli</button>':'')+'</div>').join('')+'</div>'+
+  return '<div class="qz-sqcfg" data-sqbox><label class="qz-ckt"><input type="checkbox" data-precatt'+(prec?' checked':'')+'> Modalità Precisione <small style="opacity:.8;font-weight:500">(senza bonus velocità)</small></label>'+
+   '<label class="qz-ckt"><input type="checkbox" data-sqatt'+(att?' checked':'')+'> Modalità Squadre</label>'+
+   (att?'<div class="qz-sqcalc" role="radiogroup" aria-label="Calcolo punteggio squadre">'+
+    '<label class="'+(calc==='media'?'on':'')+'"><input type="radio" name="qzsqcalc" value="media"'+(calc==='media'?' checked':'')+'> Squadre · Media</label>'+
+    '<label class="'+(calc==='somma'?'on':'')+'"><input type="radio" name="qzsqcalc" value="somma"'+(calc==='somma'?' checked':'')+'> Squadre · Somma</label></div>'+
+    '<div class="qz-sqrighe">'+sq.map((s,i)=>'<div class="qz-sqr"><input type="color" data-sqc="'+i+'" value="'+coloreSq(s.colore)+'" aria-label="Colore squadra"><input data-sqn="'+i+'" maxlength="24" value="'+esc(s.nome)+'" aria-label="Nome squadra">'+(sq.length>2?'<button type="button" class="qz-btn sec" data-sqdel="'+i+'">Togli</button>':'')+'</div>').join('')+'</div>'+
     '<div class="qz-actions">'+(sq.length<6?'<button type="button" class="qz-btn sec" data-sqadd>Aggiungi squadra</button>':'')+'<button type="button" class="qz-btn" data-sqsave>Salva squadre</button></div>':'')+'</div>'}
  function leggiSqEdit(){if(!V)return;const righe=[...V.el.querySelectorAll('[data-sqn]')];if(!righe.length)return;const base=V.sqEdit||V.st.squadre||[];
   V.sqEdit=righe.map((inp,i)=>({id:(base[i]&&base[i].id)||('sq'+(i+1)+'_'+Math.random().toString(36).slice(2,6)),nome:inp.value,colore:(V.el.querySelector('[data-sqc="'+i+'"]')||{}).value||'#888888'}))}
- function legaSquadreStaff(st){if(!V)return;const t=V.el.querySelector('[data-sqatt]');if(!t)return;
-  const salva=async(att,sq)=>{try{V.st=await rpc('quiz_squadre_imposta',{p_sessione:V.sid,p_attiva:att,p_squadre:sq||null});V.sqEdit=null;V.ultimo=null;await disegna()}catch(e){err(e)}};
-  t.onchange=()=>salva(t.checked,null);
+ function legaSquadreStaff(st){if(!V)return;
+  const pr=V.el.querySelector('[data-precatt]');
+  if(pr)pr.onchange=async()=>{try{V.st=await rpc('quiz_precisione_imposta',{p_sessione:V.sid,p_attiva:pr.checked});V.ultimo=null;await disegna()}catch(e){err(e)}};
+  const t=V.el.querySelector('[data-sqatt]');if(!t)return;
+  const calcSel=()=>{const r=V.el.querySelector('input[name="qzsqcalc"]:checked');return r?r.value:(st.squadre_calcolo||'media')};
+  const salva=async(att,sq,calc)=>{try{V.st=await rpc('quiz_squadre_imposta',{p_sessione:V.sid,p_attiva:att,p_squadre:sq||null,p_calcolo:calc||calcSel()});V.sqEdit=null;V.ultimo=null;await disegna()}catch(e){err(e)}};
+  t.onchange=()=>salva(t.checked,null,calcSel());
+  V.el.querySelectorAll('input[name="qzsqcalc"]').forEach(r=>r.onchange=()=>salva(true,null,r.value));
   const add=V.el.querySelector('[data-sqadd]');if(add)add.onclick=()=>{leggiSqEdit();const pal=[['viola','Viola','#8B5CF6'],['rosa','Rosa','#EC4899'],['ciano','Ciano','#06B6D4'],['arancio','Arancio','#F97316'],['lime','Lime','#84CC16'],['grigio','Grigio','#6B7280']];
    const ids=new Set((V.sqEdit||[]).map(s=>s.id));const p=pal.find(x=>!ids.has(x[0]))||['sq'+Date.now().toString(36),'Squadra','#6B7280'];V.sqEdit=(V.sqEdit||[]).concat([{id:p[0],nome:p[1],colore:p[2]}]);disegna()};
   V.el.querySelectorAll('[data-sqdel]').forEach(b=>b.onclick=()=>{leggiSqEdit();V.sqEdit.splice(+b.dataset.sqdel,1);disegna()});
-  const sv=V.el.querySelector('[data-sqsave]');if(sv)sv.onclick=()=>{leggiSqEdit();salva(true,(V.sqEdit||[]).map(s=>({id:s.id,nome:String(s.nome||'').trim(),colore:s.colore})))}}
+  const sv=V.el.querySelector('[data-sqsave]');if(sv)sv.onclick=()=>{leggiSqEdit();salva(true,(V.sqEdit||[]).map(s=>({id:s.id,nome:String(s.nome||'').trim(),colore:s.colore})),calcSel())}}
 
 
  // ---------- v41.34.2: spiegazione breve alla prima comparsa di ogni formato + Scommessa spiegata ----------
@@ -245,24 +307,24 @@ const QUIZ=(()=>{
    t.hidden=!apri;b.setAttribute('aria-expanded',apri);b.parentElement.classList.toggle('chiusa',!apri);stato.apertaPer=apri?d.id:null}}
  function scommessaNotaHtml(sc){return '<p class="qz-sc-nota" data-sc-nota>'+esc(SC_TESTO[sc||'normale'])+'</p>'}
  // ---------- Proiettore ----------
- async function disegnaProj(st){const d=st.domanda;let h=testa('<span class="qz-nome" style="font-size:18px">'+esc(st.titolo)+'</span>');let b='';
+ async function disegnaProj(st){const d=st.domanda;const anim=!!V.nuovoStato;let h=testa('<span class="qz-nome" style="font-size:18px">'+esc(st.titolo)+'</span>');let b='';
   const nD=st.idx>=0?'Domanda '+(st.idx+1)+' di '+st.n_domande:'';
   if(st.stato==='bozza'||st.stato==='lobby'){const link=linkStanza(st.codice_stanza);
    b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-center">'+(st.stato==='bozza'?'<p class="qz-muted">Il quiz non è ancora aperto.</p>':'<p>Entra dall\'app: <b>Eventi → '+esc(st.titolo)+'</b> oppure inquadra il QR</p>')+'</div>'+
     '<div class="qz-center" style="display:flex;gap:24px;justify-content:center;align-items:center;flex-wrap:wrap"><div class="qz-code"><small>Codice stanza</small><b style="font-size:56px">'+esc(st.codice_stanza||'')+'</b></div>'+(st.codice_stanza?'<div class="qz-qr">'+QR.svg(link)+'</div>':'')+'</div>'+
-    '<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+(st.modalita_squadre?' · <span class="qz-tag">Quiz a squadre</span>':'')+'</p>'+
-    (st.modalita_squadre&&st.stato==='lobby'?squadreLobbyHtml(st,true):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>')}
-  else if(st.stato==='domanda_aperta'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(d.punti_doppi?' <span class="qz-tag">Punti doppi ×2</span>':'')+(d.scommessa?' <span class="qz-tag">Scommessa</span>':'')+'</div><div class="qz-q">'+esc(d.testo)+'</div>'+
+    '<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+badgeModHtml(st)+'</p>'+
+    (st.modalita_squadre&&st.stato==='lobby'?squadreLobbyHtml(st,true):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>lobbyChip(p)).join('')+'</div>')}
+  else if(st.stato==='domanda_aperta'&&d){b='<div class="qz-center"><div class="qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">Punti doppi ×2</span>':'')+(d.scommessa?'<span class="qz-tag">Scommessa</span>':'')+'</div></div><div class="qz-q">'+esc(d.testo)+'</div>'+
     '<div class="qz-mid">'+timerHtml()+(d.tipo==='pin'?(await pinHtml(d,{})):((await imgHtml(d))||'<div></div>'))+'<div class="qz-count"><b>'+d.n_risposte+' / '+st.n_partecipanti+'</b><small>risposte</small></div></div>'+
     (d.tipo==='multipla_tutti'?'<p class="qz-muted">Si possono scegliere più risposte</p>':'')+
     (speciale(d)?(d.tipo==='pin'?'<p class="qz-center qz-muted">Tocca l\'immagine sul telefono per mettere il pin</p>':d.tipo==='stima'?'<p class="qz-center">Scegli un valore tra <b>'+fmtN((d.config||{}).min)+unita(d)+'</b> e <b>'+fmtN((d.config||{}).max)+unita(d)+'</b> sul telefono</p>'
       :'<ul class="qz-ord ris mescolati">'+mescolaVista(d).map(k=>'<li class="qz-ordi"><span class="qz-t">'+esc(d.opzioni[k])+'</span></li>').join('')+'</ul><p class="qz-center qz-muted">Metti gli elementi nell\'ordine giusto sul telefono</p>'):tessere(d,{}))}
-  else if(st.stato==='risposta_chiusa'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span></div><div class="qz-q">'+esc(d.testo)+'</div>'+
-    (speciale(d)?await specialeRisultati(d,null):(await imgHtml(d))+barre(d)+
+  else if(st.stato==='risposta_chiusa'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span></div><div class="qz-q">'+esc(d.testo)+'</div>'+
+    (speciale(d)?await specialeRisultati(d,null):(await imgHtml(d))+barre(d,anim)+
     (d.tipo==='sondaggio'?'<p class="qz-muted">Sondaggio: nessuna risposta giusta</p>':'<p class="qz-center">Risposta giusta: <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></p>'))}
-  else if(st.stato==='classifica'){b='<div class="qz-big">'+(st.modalita_squadre&&st.classifica_squadre?'Classifica a squadre':'Classifica')+'</div><div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span></div>'+
-    (st.modalita_squadre&&st.classifica_squadre?classificaSquadreHtml(st.classifica_squadre)+'<div class="qz-center"><span class="qz-tag">Classifica individuale</span></div>':'')+classificaHtml(st.classifica,st.modalita_squadre?5:8)}
-  else if(st.stato==='conclusa'){b=coriandoli()+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre)+'<div class="qz-big">Podio individuale</div>':'<div class="qz-big">Podio finale</div>')+podio(st.podio||st.classifica)+'<div style="max-width:600px;margin:auto;width:100%">'+classificaHtml(st.classifica,10)+'</div>'}
+  else if(st.stato==='classifica'){b='<div class="qz-big">'+(st.modalita_squadre&&st.classifica_squadre?'Classifica a squadre':'Classifica')+'</div><div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span>'+badgeModHtml(st)+'</div>'+
+    (st.modalita_squadre&&st.classifica_squadre?classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo)+'<div class="qz-center"><span class="qz-tag">Classifica individuale</span></div>':'')+classificaHtml(st.classifica,st.modalita_squadre?5:8)}
+  else if(st.stato==='conclusa'){b=coriandoli(anim)+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo)+'<div class="qz-big">Podio individuale</div>':'<div class="qz-big">Podio finale</div>')+podio(st.podio||st.classifica,anim)+'<div style="max-width:600px;margin:auto;width:100%">'+classificaHtml(st.classifica,10)+'</div>'}
   V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>'+barraProj(st);legaProj()}
  // v41.34.1 — comandi rapidi a scomparsa sul Proiettore (solo staff): solo avanzamento, mai la risposta giusta
  function azioniProj(st){const ultima=st.idx+1>=st.n_domande;
@@ -275,7 +337,10 @@ const QUIZ=(()=>{
   return []}
  function barraProj(st){if(!V||V.ruolo!=='proj'||!staff()||!V.projCmd)return '';
   return '<div class="qz-pcmd" role="toolbar" aria-label="Comandi rapidi del quiz"><span class="qz-pcmd-l">Solo staff</span>'+azioniProj(st).map(a=>'<button type="button" class="qz-btn'+(a[0]==='concludi'?' red':'')+'" data-qz-pa="'+a[0]+'">'+a[1]+'</button>').join('')+'</div>'}
- function legaProj(){if(!V||V.ruolo!=='proj'||!staff())return;const v=V;
+ function legaProj(){if(!V||V.ruolo!=='proj')return;const v=V;
+  const au=v.el.querySelector('[data-qz-audio]');
+  if(au)au.onclick=()=>{v.audioOn=!v.audioOn;au.textContent=v.audioOn?'Audio ON':'Audio OFF';au.classList.toggle('on',v.audioOn);au.setAttribute('aria-pressed',v.audioOn?'true':'false');if(v.audioOn)SFX.conferma();else SFX.stop()};
+  if(!staff())return;
   const tc=v.el.querySelector('[data-qz-telecomando]');if(tc)tc.onclick=()=>{const u=location.origin+location.pathname+'?quiz_regia='+encodeURIComponent(v.sid);window.open(u,'_blank','noopener')};
   const cm=v.el.querySelector('[data-qz-cmd]');if(cm)cm.onclick=()=>{v.projCmd=!v.projCmd;v.ultimo=null;disegna()};
   v.el.querySelectorAll('[data-qz-pa]').forEach(bt=>bt.onclick=async()=>{const a=bt.dataset.qzPa;
@@ -295,24 +360,24 @@ const QUIZ=(()=>{
  const linkStanza=cod=>location.origin+location.pathname+'#quiz/'+encodeURIComponent(cod||'');
 
  // ---------- Telefono giocatore ----------
- async function disegnaPlay(st){const d=st.domanda;let b='';const mio='<span class="qz-tag">'+st.mio_punteggio+' punti</span>';
+ async function disegnaPlay(st){const d=st.domanda;const anim=!!V.nuovoStato;let b='';const mio='<span class="qz-tag">'+st.mio_punteggio+' punti</span>';
   let h='<div class="qz-top">'+logo()+'<span class="qz-sp"></span>'+mio+'<button class="qz-x" data-qz-x aria-label="Chiudi">'+PGICO.i('✕')+'</button></div>';
   if(!st.partecipo&&st.stato!=='conclusa'){b='<div class="qz-msg">Non partecipi a questo quiz.</div>'}
   if(st.stato==='bozza')b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-msg">Il quiz non è ancora aperto. Resta qui: partirà quando lo staff lo apre.</div>'+(st.partecipo?sceltaSquadraHtml(st):'');
-  else if(st.stato==='lobby')b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-msg">Sei dentro! Aspetta che lo staff inizi.</div>'+(st.partecipo?sceltaSquadraHtml(st):'')+'<p class="qz-center"><b>'+st.n_partecipanti+'</b> partecipanti</p>'+
-    (st.modalita_squadre?squadreLobbyHtml(st,false):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>');
+  else if(st.stato==='lobby')b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-msg">Sei dentro! Aspetta che lo staff inizi.</div>'+(st.partecipo?sceltaSquadraHtml(st):'')+'<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+badgeModHtml(st)+'</p>'+
+    (st.modalita_squadre?squadreLobbyHtml(st,false):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>lobbyChip(p)).join('')+'</div>');
   else if(st.stato==='domanda_aperta'&&d){const mia=haRisposto(d);if(V.selD!==d.id){V.selD=d.id;V.sel=new Set();V.sc='normale'}
-   b='<div class="qz-dhead">'+timerHtml()+'<div class="qz-dhead-t"><span class="qz-tag">Domanda '+(st.idx+1)+'/'+st.n_domande+'</span>'+(d.punti_doppi?' <span class="qz-tag">×2</span>':'')+(d.scommessa&&d.tipo!=='sondaggio'?' <span class="qz-tag">Scommessa</span>':'')+'</div></div>'+
+   b='<div class="qz-dhead">'+timerHtml()+'<div class="qz-dhead-t qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">Domanda '+(st.idx+1)+'/'+st.n_domande+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">×2</span>':'')+(d.scommessa&&d.tipo!=='sondaggio'?'<span class="qz-tag">Scommessa</span>':'')+'</div></div>'+
     '<div class="qz-q">'+esc(d.testo)+'</div>'+(d.tipo==='pin'?'':(await imgHtml(d)));
    if(!mia)b+=spiegazioneHtml(d,V.spieg)+scommessaHtml(d,V.sc);
    if(mia)b+='<div class="qz-msg ok">Risposta inviata! Aspetta che lo staff chiuda la domanda.</div>'+(speciale(d)?await specialePlay(st,d):tessere(d,{dis:true,mia:Array.isArray(d.mia_risposta)?d.mia_risposta.map(Number):[]}));
    else if(speciale(d))b+=await specialePlay(st,d);
    else{b+=tessere(d,{sel:V.sel});if(d.tipo==='multipla_tutti')b+='<button class="qz-btn" data-qz-conf'+(V.sel.size?'':' disabled')+'>Conferma</button>'}}
-  else if(st.stato==='risposta_chiusa'&&d){b=esitoHtml(d)+'<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,d.mia_risposta):barre(d))}
-  else if(st.stato==='classifica')b='<div class="qz-big">Classifica</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti</div>':'')+
-    (st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre):'')+classificaHtml(st.classifica,5);
-  else if(st.stato==='conclusa')b=coriandoli()+'<div class="qz-big">Quiz concluso!</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti · '+st.mie_giuste+' risposte giuste</div>':'')+
-    (st.modalita_squadre&&st.podio_squadre?'<div class="qz-center"><b>Podio delle squadre</b></div>'+podioSquadre(st.podio_squadre)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre):'')+podio(st.podio||st.classifica);
+  else if(st.stato==='risposta_chiusa'&&d){b=esitoHtml(d,st,anim)+'<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,d.mia_risposta):barre(d,anim))}
+  else if(st.stato==='classifica')b='<div class="qz-big">Classifica</div>'+(st.mia_posizione?'<div class="qz-fb">'+posPillHtml(st)+'</div>':'')+
+    (st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo):'')+classificaHtml(st.classifica,5);
+  else if(st.stato==='conclusa')b=coriandoli(anim)+'<div class="qz-big">Quiz concluso!</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti · '+st.mie_giuste+' '+(st.mie_giuste===1?'risposta giusta':'risposte giuste')+'</div>':'')+
+    (st.modalita_squadre&&st.podio_squadre?'<div class="qz-center"><b>Podio delle squadre</b></div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo):'')+podio(st.podio||st.classifica,anim);
   V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>';
   legaSceltaSquadra();
   const dd=st.domanda;
@@ -327,11 +392,11 @@ const QUIZ=(()=>{
   try{await rpc('quiz_rispondi',args)}catch(e){err(e)}await aggiorna()}
 
  // ---------- Telecomando staff ----------
- async function disegnaStaff(st){const d=st.domanda;let b='<div class="qz-center"><b>'+esc(st.titolo)+'</b> · '+esc(STATI[st.stato]||st.stato)+(st.idx>=0&&st.stato!=='conclusa'?' · Domanda '+(st.idx+1)+' di '+st.n_domande:'')+(st.modalita_squadre?' · <span class="qz-tag">A squadre</span>':'')+'</div>';
+ async function disegnaStaff(st){const d=st.domanda;const anim=!!V.nuovoStato;let b='<div class="qz-center"><b>'+esc(st.titolo)+'</b> · '+esc(STATI[st.stato]||st.stato)+(st.idx>=0&&st.stato!=='conclusa'?' · Domanda '+(st.idx+1)+' di '+st.n_domande:'')+badgeModHtml(st)+'</div>';
   const proj='<button class="qz-btn sec" data-qz-proj>Apri Schermo Proiettore</button>';
-  const sq=st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre):'';
+  const sq=st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo):'';
   if(st.stato==='bozza')b+=squadreStaffHtml(st)+'<div class="qz-msg">Apri la lobby: i soci potranno entrare con il codice <b>'+esc(st.codice_stanza||'')+'</b>.</div><div class="qz-actions"><button class="qz-btn" data-qz-a="lobby">Apri la lobby</button>'+proj+'</div>';
-  else if(st.stato==='lobby')b+=squadreStaffHtml(st)+'<p class="qz-center"><b>'+st.n_partecipanti+'</b> partecipanti</p>'+(st.modalita_squadre?squadreLobbyHtml(st,true):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>')+'<div class="qz-actions"><button class="qz-btn" data-qz-a="apri">Inizia: apri la prima domanda</button>'+proj+'</div>';
+  else if(st.stato==='lobby')b+=squadreStaffHtml(st)+'<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+'</p>'+(st.modalita_squadre?squadreLobbyHtml(st,true):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>lobbyChip(p)).join('')+'</div>')+'<div class="qz-actions"><button class="qz-btn" data-qz-a="apri">Inizia: apri la prima domanda</button>'+proj+'</div>';
   else if(st.stato==='domanda_aperta'&&d){const pc=st.n_partecipanti?Math.round(d.n_risposte*100/st.n_partecipanti):0;
    b+='<div class="qz-center">'+timerHtml()+'<p class="qz-avviso qz-muted" hidden>Tempo guida scaduto: chiudi quando vuoi.</p></div><div class="qz-q">'+esc(d.testo)+'</div>'+
     '<div><div class="qz-center"><b>'+d.n_risposte+' / '+st.n_partecipanti+'</b> risposte</div><div class="qz-prog"><i style="width:'+pc+'%"></i></div></div>'+
@@ -342,11 +407,11 @@ const QUIZ=(()=>{
      :'<div class="qz-staff-corr">Risposta giusta (solo staff): <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></div>')+
     '<div class="qz-actions"><button class="qz-btn red" data-qz-a="chiudi">Chiudi domanda e mostra risposta</button>'+proj+'<button class="qz-btn sec" data-qz-a="concludi">Termina il quiz</button></div>'}
   else if(st.stato==='risposta_chiusa'&&d){const ultima=st.idx+1>=st.n_domande;
-   b+='<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,null):barre(d))+sq+'<div class="qz-actions"><button class="qz-btn" data-qz-a="classifica">Mostra classifica / Podio</button>'+
+   b+='<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,null):barre(d,anim))+sq+'<div class="qz-actions"><button class="qz-btn" data-qz-a="classifica">Mostra classifica / Podio</button>'+
     (ultima?'<button class="qz-btn red" data-qz-a="concludi">Termina e mostra il podio finale</button>':'<button class="qz-btn sec" data-qz-a="prossima">Prossima domanda</button>')+proj+'</div>'}
   else if(st.stato==='classifica'){const ultima=st.idx+1>=st.n_domande;b+=sq+'<div class="qz-big">Classifica</div>'+classificaHtml(st.classifica,10)+'<div class="qz-actions">'+
     (ultima?'<button class="qz-btn red" data-qz-a="concludi">Termina e mostra il podio finale</button>':'<button class="qz-btn" data-qz-a="prossima">Prossima domanda</button>')+proj+'</div>'}
-  else if(st.stato==='conclusa')b+=coriandoli()+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre):'')+'<div class="qz-big">Podio finale</div>'+podio(st.podio||st.classifica)+classificaHtml(st.classifica,10)+'<div class="qz-actions">'+proj+'<button class="qz-btn sec" data-qz-a="lobby">Riapri la lobby (rigioca)</button></div>'+(st.exp_assegnata?'<p class="qz-muted">Esperienza assegnata ai partecipanti.</p>':'');
+  else if(st.stato==='conclusa')b+=coriandoli(anim)+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo):'')+'<div class="qz-big">Podio finale</div>'+podio(st.podio||st.classifica,anim)+classificaHtml(st.classifica,10)+'<div class="qz-actions">'+proj+'<button class="qz-btn sec" data-qz-a="lobby">Riapri la lobby (rigioca)</button></div>'+(st.exp_assegnata?'<p class="qz-muted">Esperienza assegnata ai partecipanti.</p>':'');
   V.el.innerHTML=testa('<span class="qz-tag">Regia</span>')+'<div class="qz-body">'+b+'</div>';
   legaSquadreStaff(st);
   V.el.querySelectorAll('[data-qz-a]').forEach(bt=>bt.onclick=async()=>{const a=bt.dataset.qzA;if(a==='concludi'&&!await modal('Terminare il quiz? I partecipanti ricevono l\'esperienza.',{okL:'Termina'}))return;

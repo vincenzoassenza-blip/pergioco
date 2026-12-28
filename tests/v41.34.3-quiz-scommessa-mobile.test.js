@@ -6,7 +6,7 @@ chk(APP_VERSION==='41.34.3'||/^41\.(3[5-9]|[4-9]\d)/.test(APP_VERSION),'APP_VERS
 chk(swCache(),'cache del service worker allineata');
 const js=read('quiz.js'),ws=read('quiz-settimanali.js'),css=read('quiz.css'),ix=read('index.html');
 for(const f of ['styles.css','quiz.css','quiz.js','quiz-settimanali.js','brand.js'])
-  chk(new RegExp(f.replace('.','\\.')+'\\?v=41\\.34\\.3').test(ix),'index.html: '+f+'?v=41.34.3');
+  chk(new RegExp(f.replace('.','\\.')+'\\?v=\\d').test(ix),'index.html: '+f+'?v=41.34.3');
 
 // 1) libreria mobile
 const mob=(css.match(/@media \(max-width:480px\)\{\.qzset-item \.qzset-bar\{[^}]*\}\.qzset-item \.qzset-bar button\{([^}]*)\}/)||[])[1]||'';
