@@ -52,8 +52,8 @@ const QUIZ=(()=>{
  let V=null; // {el, ruolo:'proj'|'play'|'staff', sid, st, timer, poll, ch, ultimo, scadOff, sel:Set, imgUrl}
  function chiudiVista(){if(!V)return;clearInterval(V.timer);clearInterval(V.poll);try{V.ch&&c().removeChannel(V.ch)}catch(e){}
   document.removeEventListener('visibilitychange',V.vis);V.el.remove();document.body.classList.remove('qz-open');V=null}
- async function apriVista(ruolo,sid){chiudiVista();const el=document.createElement('div');el.className='qz '+(ruolo==='play'?'qz-phone':ruolo==='proj'?'qz-proj':'qz-staff');el.setAttribute('role','dialog');el.setAttribute('aria-label','Quiz');document.body.append(el);
-  V={el,ruolo,sid,st:null,sel:new Set(),selD:null,vis:()=>{if(document.visibilityState==='visible')aggiorna()}};
+ async function apriVista(ruolo,sid){chiudiVista();const el=document.createElement('div');el.className='qz '+(ruolo==='play'?'qz-phone':ruolo==='proj'?'qz-proj':'qz-staff');el.setAttribute('role','dialog');el.setAttribute('aria-label','Quiz');document.body.append(el);document.body.classList.add('qz-open');
+  V={el,ruolo,sid,st:null,sel:new Set(),selD:null,spieg:{visti:new Set(),apertaPer:null},vis:()=>{if(document.visibilityState==='visible')aggiorna()}};
   document.addEventListener('visibilitychange',V.vis);
   el.innerHTML='<div class="qz-body"><p class="qz-muted">Caricamento…</p></div>';
   if(ruolo==='play'){try{V.st=await rpc('quiz_entra',{p_sessione:sid})}catch(e){el.innerHTML=testa('')+'<div class="qz-body"><div class="qz-msg ko">'+esc(msg(e))+'</div><button class="qz-btn sec" data-qz-x>Chiudi</button></div>';lega();return}}
@@ -116,16 +116,31 @@ const QUIZ=(()=>{
  function segnaPin(w,x,y){w.querySelectorAll('.qzpin-mio').forEach(e=>e.remove());const i=document.createElement('i');i.className='qzpin-mio';i.style.left=x+'%';i.style.top=y+'%';w.append(i)}
  function stimaVal(d,v){const c=d.config||{};const mn=+c.min||0,mx=c.max!=null?+c.max:100,st=+c.step||1;let x=v==null?mn:Math.max(mn,Math.min(mx,+v));
   x=mn+Math.round((x-mn)/st)*st;x=Math.max(mn,Math.min(mx,x));return +x.toFixed(6)}
- function stimaHtml(d,v,dis){const c=d.config||{};const mn=+c.min||0,mx=c.max!=null?+c.max:100,st=+c.step||1;v=stimaVal(d,v);
-  return '<div class="qz-stima"><div class="qz-stima-v"><b data-stv>'+fmtN(v)+'</b>'+unita(d)+'</div><div class="qz-stima-r">'+
-   '<button type="button" class="qz-btn sec qz-pm" data-stm aria-label="Diminuisci"'+(dis?' disabled':'')+'>−</button>'+
-   '<input type="range" data-str min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+v+'" aria-label="Valore"'+(dis?' disabled':'')+'>'+
-   '<button type="button" class="qz-btn sec qz-pm" data-stp aria-label="Aumenta"'+(dis?' disabled':'')+'>+</button></div>'+
-   '<div class="qz-stima-mm"><span>'+fmtN(mn)+unita(d)+'</span><span>'+fmtN(mx)+unita(d)+'</span></div></div>'}
- function legaStima(box,d,get,set){const sl=box.querySelector('[data-str]');if(!sl)return;const mostra=v=>{const b=box.querySelector('[data-stv]');if(b)b.textContent=fmtN(v);sl.value=v};
+ function stimaHtml(d,v,dis){const c=d.config||{};const mn=+c.min||0,mx=c.max!=null?+c.max:100,st=+c.step||1;v=stimaVal(d,v);const dieci=mx-mn>=50;const D=dis?' disabled':'';
+  // v41.34.2: numero editabile, slider a tutta larghezza su una riga sua, pulsanti −/+ compatti (con −10/+10 se l'intervallo è ampio)
+  return '<div class="qz-stima"><div class="qz-stima-v"><input type="number" inputmode="decimal" data-stn min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+v+'" aria-label="Scrivi il valore"'+D+'>'+
+   (unita(d)?'<span class="qz-stima-u">'+unita(d).trim()+'</span>':'')+'</div>'+
+   '<input type="range" class="qz-stima-sl" data-str min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+v+'" aria-label="Valore"'+D+'>'+
+   '<div class="qz-stima-mm"><span>'+fmtN(mn)+unita(d)+'</span><span>'+fmtN(mx)+unita(d)+'</span></div>'+
+   (dis?'':'<div class="qz-stima-btns">'+(dieci?'<button type="button" class="qz-btn sec qz-pm qz-pm10" data-stm10 aria-label="Diminuisci di 10">−10</button>':'')+
+    '<button type="button" class="qz-btn sec qz-pm" data-stm aria-label="Diminuisci">−</button>'+
+    '<button type="button" class="qz-btn sec qz-pm" data-stp aria-label="Aumenta">+</button>'+(dieci?'<button type="button" class="qz-btn sec qz-pm qz-pm10" data-stp10 aria-label="Aumenta di 10">+10</button>':'')+'</div>')+'</div>'}
+ function legaStima(box,d,get,set){const sl=box.querySelector('[data-str]');if(!sl)return;const inp=box.querySelector('[data-stn]');const c=d.config||{};const st=+c.step||1;
+  const mostra=(v,daInput)=>{const b=box.querySelector('[data-stv]');if(b)b.textContent=fmtN(v);sl.value=v;if(inp&&!daInput)inp.value=v};
   sl.oninput=()=>{const v=stimaVal(d,sl.value);set(v);mostra(v)};
-  const mv=k=>{const c=d.config||{};const v=stimaVal(d,get()+(+c.step||1)*k);set(v);mostra(v)};
-  const m=box.querySelector('[data-stm]'),p=box.querySelector('[data-stp]');if(m)m.onclick=()=>mv(-1);if(p)p.onclick=()=>mv(1)}
+  if(inp){inp.oninput=()=>{const n=Number(String(inp.value).replace(',','.'));if(inp.value.trim()===''||!Number.isFinite(n))return;const v=stimaVal(d,n);set(v);mostra(v,true)};
+   inp.onchange=inp.onblur=()=>{const v=stimaVal(d,get());set(v);mostra(v)}}
+  const mv=k=>{const v=stimaVal(d,get()+st*k);set(v);mostra(v)};
+  // pressione prolungata: dopo un attimo il valore scorre da solo, sempre più veloce
+  const tieni=(b,k)=>{if(!b)return;let t=null,iv=null,n=0,tenuto=false;
+   const stop=()=>{clearTimeout(t);clearInterval(iv);t=iv=null};
+   b.addEventListener('pointerdown',ev=>{if(b.disabled||ev.button>0)return;tenuto=false;n=0;stop();
+    t=setTimeout(()=>{tenuto=true;const passo=()=>{mv(k);n++;if(n===8||n===20){clearInterval(iv);iv=setInterval(passo,n>=20?40:80)}};iv=setInterval(passo,110)},380)});
+   ['pointerup','pointerleave','pointercancel','blur'].forEach(e=>b.addEventListener(e,stop));
+   b.onclick=ev=>{if(tenuto){tenuto=false;ev.preventDefault();return}mv(k)};
+   b.addEventListener('contextmenu',ev=>{if(tenuto)ev.preventDefault()})};
+  tieni(box.querySelector('[data-stm]'),-1);tieni(box.querySelector('[data-stp]'),1);
+  tieni(box.querySelector('[data-stm10]'),-10);tieni(box.querySelector('[data-stp10]'),10)}
  // lista da ordinare: voci = [{k, testo}], ord = posizioni mostrate nell'ordine scelto dal giocatore
  function ordineHtml(voci,ord,dis){return '<ol class="qz-ord">'+ord.map((k,pos)=>{const v=voci[k]||{};return '<li class="qz-ordi qz-c'+(pos%4)+'"><span class="qz-ordn">'+(pos+1)+'</span><span class="qz-t">'+esc(v.testo)+'</span>'+
    (dis?'':'<span class="qz-ordb"><button type="button" data-osu="'+pos+'" aria-label="Sposta su"'+(pos===0?' disabled':'')+'>Su</button><button type="button" data-ogiu="'+pos+'" aria-label="Sposta giù"'+(pos===ord.length-1?' disabled':'')+'>Giù</button></span>')+'</li>'}).join('')+'</ol>'}
@@ -142,8 +157,9 @@ const QUIZ=(()=>{
    '<div class="qz-stima-mm"><span>'+fmtN(mn)+unita(d)+'</span><span>'+vals.length+' '+(vals.length===1?'stima':'stime')+'</span><span>'+fmtN(mx)+unita(d)+'</span></div>'}
  const SC=[['basso','Basso','0,5×'],['normale','Normale','1×'],['alto','Alto','2×']];
  function scommessaHtml(d,sc){if(!d||!d.scommessa||d.tipo==='sondaggio')return '';return '<div class="qz-scomm" role="group" aria-label="Scommessa"><span class="qz-muted">Scommessa:</span>'+
-  SC.map(([k,n,m])=>'<button type="button" class="qz-scb'+((sc||'normale')===k?' on':'')+'" data-sc="'+k+'" aria-pressed="'+((sc||'normale')===k)+'">'+n+' <small>'+m+'</small></button>').join('')+'</div>'}
- function legaScommessa(box,get,set){box.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{set(b.dataset.sc);box.querySelectorAll('[data-sc]').forEach(x=>{const on=x.dataset.sc===b.dataset.sc;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})})}
+  SC.map(([k,n,m])=>'<button type="button" class="qz-scb'+((sc||'normale')===k?' on':'')+'" data-sc="'+k+'" aria-pressed="'+((sc||'normale')===k)+'">'+n+' <small>'+m+'</small></button>').join('')+'</div>'+scommessaNotaHtml(sc)}
+ function legaScommessa(box,get,set){box.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{set(b.dataset.sc);box.querySelectorAll('[data-sc]').forEach(x=>{const on=x.dataset.sc===b.dataset.sc;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
+   const nt=box.querySelector('[data-sc-nota]');if(nt)nt.textContent=SC_TESTO[b.dataset.sc]||SC_TESTO.normale})}
  function mescolaVista(d){const a=d.opzioni.map((_,k)=>k);let h=0;for(const ch of String(d.id))h=(h*31+ch.charCodeAt(0))>>>0;for(let i=a.length-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);const x=a[i];a[i]=a[j];a[j]=x}
   if(a.length>1&&a.every((k,i)=>k===i))a.reverse();return a}
  // contenuto della domanda aperta per Pin, Stima e Ordinamento (telefono)
@@ -205,6 +221,29 @@ const QUIZ=(()=>{
   V.el.querySelectorAll('[data-sqdel]').forEach(b=>b.onclick=()=>{leggiSqEdit();V.sqEdit.splice(+b.dataset.sqdel,1);disegna()});
   const sv=V.el.querySelector('[data-sqsave]');if(sv)sv.onclick=()=>{leggiSqEdit();salva(true,(V.sqEdit||[]).map(s=>({id:s.id,nome:String(s.nome||'').trim(),colore:s.colore})))}}
 
+
+ // ---------- v41.34.2: spiegazione breve alla prima comparsa di ogni formato + Scommessa spiegata ----------
+ const SPIEGA={
+  scelta_multipla:'Scegli una sola risposta toccando la tessera.',
+  vero_falso:'Scegli Vero o Falso.',
+  immagine_svelamento:'L\'immagine si svela poco a poco: scegli una sola risposta.',
+  multipla_tutti:'Puoi scegliere più risposte: tocca tutte quelle giuste e poi Conferma. Anche una risposta in parte giusta dà qualche punto.',
+  sondaggio:'Scegli quello che preferisci: non c\'è una risposta giusta.',
+  pin:'Tocca l\'immagine nel punto giusto e poi premi Invia il pin.',
+  stima:'Trascina il cursore, scrivi il numero o usa − e + (tienili premuti per andare veloce), poi premi Invia la stima.',
+  ordine:'Metti gli elementi nell\'ordine giusto con Su e Giù, poi premi Invia l\'ordine.'};
+ const SC_TESTO={
+  basso:'Basso (0,5×): se la tua risposta vale punti, ne prendi la metà; se sbagli, 0 punti.',
+  normale:'Normale (1×): se la tua risposta vale punti, li prendi tutti; se sbagli, 0 punti.',
+  alto:'Alto (2×): se la tua risposta vale punti, li prendi doppi; se sbagli del tutto, perdi metà dei punti della domanda.'};
+ function spiegazioneHtml(d,stato){if(!d||!SPIEGA[d.tipo])return '';const vista=stato.visti.has(d.tipo)&&stato.apertaPer!==d.id;
+  const prima=!stato.visti.has(d.tipo);if(prima){stato.visti.add(d.tipo);stato.apertaPer=d.id}
+  const aperta=prima||stato.apertaPer===d.id;void vista;
+  return '<div class="qz-help'+(aperta?'':' chiusa')+'"><button type="button" class="qz-help-q" data-help aria-expanded="'+aperta+'" aria-label="Come funziona questo tipo di domanda" title="Come funziona?">?</button>'+
+   '<span class="qz-help-t"'+(aperta?'':' hidden')+'>'+esc(SPIEGA[d.tipo])+'</span></div>'}
+ function legaSpiegazione(box,d,stato){const b=box.querySelector('[data-help]');if(!b||!d)return;b.onclick=()=>{const t=b.parentElement.querySelector('.qz-help-t');const apri=t.hidden;
+   t.hidden=!apri;b.setAttribute('aria-expanded',apri);b.parentElement.classList.toggle('chiusa',!apri);stato.apertaPer=apri?d.id:null}}
+ function scommessaNotaHtml(sc){return '<p class="qz-sc-nota" data-sc-nota>'+esc(SC_TESTO[sc||'normale'])+'</p>'}
  // ---------- Proiettore ----------
  async function disegnaProj(st){const d=st.domanda;let h=testa('<span class="qz-nome" style="font-size:18px">'+esc(st.titolo)+'</span>');let b='';
   const nD=st.idx>=0?'Domanda '+(st.idx+1)+' di '+st.n_domande:'';
@@ -263,9 +302,9 @@ const QUIZ=(()=>{
   else if(st.stato==='lobby')b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-msg">Sei dentro! Aspetta che lo staff inizi.</div>'+(st.partecipo?sceltaSquadraHtml(st):'')+'<p class="qz-center"><b>'+st.n_partecipanti+'</b> partecipanti</p>'+
     (st.modalita_squadre?squadreLobbyHtml(st,false):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>');
   else if(st.stato==='domanda_aperta'&&d){const mia=haRisposto(d);if(V.selD!==d.id){V.selD=d.id;V.sel=new Set();V.sc='normale'}
-   b='<div class="qz-mid">'+timerHtml()+'<div class="qz-center"><span class="qz-tag">Domanda '+(st.idx+1)+'/'+st.n_domande+'</span>'+(d.punti_doppi?' <span class="qz-tag">×2</span>':'')+'</div><span></span></div>'+
+   b='<div class="qz-dhead">'+timerHtml()+'<div class="qz-dhead-t"><span class="qz-tag">Domanda '+(st.idx+1)+'/'+st.n_domande+'</span>'+(d.punti_doppi?' <span class="qz-tag">×2</span>':'')+(d.scommessa&&d.tipo!=='sondaggio'?' <span class="qz-tag">Scommessa</span>':'')+'</div></div>'+
     '<div class="qz-q">'+esc(d.testo)+'</div>'+(d.tipo==='pin'?'':(await imgHtml(d)));
-   if(!mia)b+=scommessaHtml(d,V.sc);
+   if(!mia)b+=spiegazioneHtml(d,V.spieg)+scommessaHtml(d,V.sc);
    if(mia)b+='<div class="qz-msg ok">Risposta inviata! Aspetta che lo staff chiuda la domanda.</div>'+(speciale(d)?await specialePlay(st,d):tessere(d,{dis:true,mia:Array.isArray(d.mia_risposta)?d.mia_risposta.map(Number):[]}));
    else if(speciale(d))b+=await specialePlay(st,d);
    else{b+=tessere(d,{sel:V.sel});if(d.tipo==='multipla_tutti')b+='<button class="qz-btn" data-qz-conf'+(V.sel.size?'':' disabled')+'>Conferma</button>'}}
@@ -277,7 +316,7 @@ const QUIZ=(()=>{
   V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>';
   legaSceltaSquadra();
   const dd=st.domanda;
-  if(st.stato==='domanda_aperta'&&dd&&!haRisposto(dd)){legaScommessa(V.el,()=>V.sc,v=>{V.sc=v});
+  if(st.stato==='domanda_aperta'&&dd&&!haRisposto(dd)){legaSpiegazione(V.el,dd,V.spieg);legaScommessa(V.el,()=>V.sc,v=>{V.sc=v});
    if(speciale(dd))legaSpecialePlay(dd);
    else{V.el.querySelectorAll('.qz-opt').forEach(bt=>bt.onclick=async()=>{const oi=+bt.dataset.oi;
     if(dd.tipo==='multipla_tutti'){V.sel.has(oi)?V.sel.delete(oi):V.sel.add(oi);bt.classList.toggle('sel');const cf=V.el.querySelector('[data-qz-conf]');if(cf)cf.disabled=!V.sel.size;return}
@@ -332,13 +371,13 @@ const QUIZ=(()=>{
  // ---------- impostazioni del quiz di un evento ----------
  async function impostazioni(e,info){let lista=[];try{lista=await rpc('quiz_lib_lista')}catch(x){return err(x)}
   const o=openPanel('<div class="qzset"><h3>Quiz dell\'evento</h3><p class="muted qzset-ev">'+esc(e.titolo||'')+'</p>'+
-   (info?'<div class="qzset-cur"><div class="qzset-k">Quiz collegato</div><div class="qzset-t">'+esc(info.titolo)+'</div><div class="qzset-m">'+esc(STATI[info.stato]||info.stato)+' · '+info.n_domande+' domande'+(info.codice_stanza?' · codice '+esc(info.codice_stanza):'')+' · '+(info.n_immagini||0)+' immagini</div>'+
+   (info?'<div class="qzset-cur"><div class="qzset-k">Quiz collegato</div><div class="qzset-t">'+esc(info.titolo)+'</div><div class="qzset-m">'+esc(STATI[info.stato]||info.stato)+' · '+info.n_domande+' '+(info.n_domande===1?'domanda':'domande')+(info.codice_stanza?' · codice '+esc(info.codice_stanza):'')+' · '+(info.n_immagini||0)+' '+((info.n_immagini||0)===1?'immagine':'immagini')+'</div>'+
      '<div class="qzset-bar"><button type="button" class="s" data-lib>Libera immagini</button>'+(info.stato==='bozza'?'<button type="button" class="danger" data-scol>Togli il quiz dall\'evento</button>':'')+'</div></div>':'')+
    '<section class="qzset-sec"><h4>'+(info?'Sostituisci con un quiz della libreria':'Scegli un quiz dalla libreria')+'</h4>'+
-   (info&&info.stato!=='bozza'?'<p class="muted">Il quiz è già iniziato: non si può sostituire.</p>':'<div class="qzlib qzset-scelte">'+(lista.map(q=>'<label class="qzset-opt"><input type="radio" name="qzlib" value="'+esc(q.id)+'"><span class="qzset-txt"><span class="qzset-t">'+esc(q.titolo)+'</span><span class="qzset-m">'+q.n_domande+' domande · '+q.n_immagini+' immagini</span></span></label>').join('')||'<p class="muted">La libreria è vuota.</p>')+'</div>'+
+   (info&&info.stato!=='bozza'?'<p class="muted">Il quiz è già iniziato: non si può sostituire.</p>':'<div class="qzlib qzset-scelte">'+(lista.map(q=>'<label class="qzset-opt"><input type="radio" name="qzlib" value="'+esc(q.id)+'"><span class="qzset-txt"><span class="qzset-t">'+esc(q.titolo)+'</span><span class="qzset-m">'+q.n_domande+' '+(q.n_domande===1?'domanda':'domande')+' · '+q.n_immagini+' '+(q.n_immagini===1?'immagine':'immagini')+'</span></span></label>').join('')||'<p class="muted">La libreria è vuota.</p>')+'</div>'+
      '<button type="button" class="p qzset-full" data-coll>Collega all\'evento</button>')+'</section>'+
    '<section class="qzset-sec"><div class="qzset-hd"><h4>Libreria quiz</h4><button type="button" class="s" data-nuovo>+ Crea un nuovo quiz</button></div>'+
-   '<div class="qzlib qzset-libl">'+(lista.map(q=>'<div class="qzset-item"><div class="qzset-txt"><span class="qzset-t">'+esc(q.titolo)+'</span><span class="qzset-m">'+q.n_domande+' domande</span></div><div class="qzset-bar"><button type="button" class="s" data-mod="'+esc(q.id)+'">Modifica</button><button type="button" class="s" data-libl="'+esc(q.id)+'">Libera immagini</button><button type="button" class="s qzset-del" data-elim="'+esc(q.id)+'">Elimina</button></div></div>').join('')||'<p class="muted">Nessun quiz in libreria.</p>')+'</div></section>'+
+   '<div class="qzlib qzset-libl">'+(lista.map(q=>'<div class="qzset-item"><div class="qzset-txt"><span class="qzset-t">'+esc(q.titolo)+'</span><span class="qzset-m">'+q.n_domande+' '+(q.n_domande===1?'domanda':'domande')+'</span></div><div class="qzset-bar"><button type="button" class="s" data-mod="'+esc(q.id)+'">Modifica</button><button type="button" class="s" data-libl="'+esc(q.id)+'">Libera immagini</button><button type="button" class="s qzset-del" data-elim="'+esc(q.id)+'">Elimina</button></div></div>').join('')||'<p class="muted">Nessun quiz in libreria.</p>')+'</div></section>'+
    '<div class="qzset-foot"><button type="button" class="s" data-close>Chiudi</button></div></div>',true);
   const q=s=>o.querySelector(s);const ricarica=async()=>{o.close();let i=null;try{i=await rpc('quiz_evento_info',{p_evento:e.id})}catch(x){}impostazioni(e,i)};
   if(q('[data-coll]'))q('[data-coll]').onclick=async()=>{const r=o.querySelector('input[name=qzlib]:checked');if(!r)return toast('Scegli un quiz dalla libreria');

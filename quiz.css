@@ -274,3 +274,35 @@
 .qz-pcmd .qz-btn{margin:0;width:auto}
 .qz-pcmd-l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.6}
 @media (max-width:480px){.qz-pbtn{padding:4px 9px;font-size:12px}.qz-pcmd .qz-btn{flex:1 1 auto}}
+
+/* v41.34.2 — Stima comoda: numero editabile, slider a tutta larghezza, pulsanti −/+ compatti */
+.qz-stima{gap:8px}
+.qz-stima-v{display:flex;align-items:center;justify-content:center;gap:10px}
+.qz-stima-v input[type=number]{width:min(220px,60vw);flex:0 0 auto;text-align:center;font:inherit;font-size:clamp(30px,6vw,52px);font-weight:900;color:#14254a;background:#fff;border:3px solid var(--qzg);border-radius:14px;padding:4px 8px;margin:0;-moz-appearance:textfield;appearance:textfield}
+.qz-stima-v input[type=number]::-webkit-outer-spin-button,.qz-stima-v input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.qz-stima-v input[type=number]:focus{outline:3px solid rgba(242,177,52,.45);outline-offset:2px}
+.qz-stima-u{font-size:clamp(18px,3vw,28px);font-weight:800}
+.qz-stima input[type=range].qz-stima-sl{-webkit-appearance:none;appearance:none;display:block;width:100%;flex:none;height:48px;margin:4px 0 0;padding:0;border:0;background:transparent;cursor:pointer;touch-action:pan-y}
+.qz-stima-sl::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.25)}
+.qz-stima-sl::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:36px;height:36px;margin-top:-12px;border-radius:50%;background:var(--qzg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.qz-stima-sl::-moz-range-track{height:14px;border-radius:7px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.25)}
+.qz-stima-sl::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(--qzg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.qz-stima-sl:disabled{opacity:.6;cursor:default}
+.qz-stima-btns{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:2px}
+.qz-stima-btns .qz-pm{flex:0 0 auto;width:52px;min-width:52px;height:52px;min-height:52px;padding:0;font-size:28px;line-height:1;border-radius:14px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.qz-stima-btns .qz-pm10{width:64px;min-width:64px;font-size:19px}
+/* v41.34.2 — intestazione della domanda sul telefono: cerchio «Tempo guida» e badge «Domanda X/Y» allineati e staccati dalla domanda */
+.qz-phone .qz-dhead{display:flex;align-items:center;justify-content:center;gap:18px;flex:0 0 auto;min-height:68px;padding:4px 8px 2px;margin:0 0 2px}
+.qz-phone .qz-dhead .qz-timer{margin:0;flex:0 0 auto;width:64px}
+.qz-phone .qz-dhead-t{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-width:0}
+@media (max-width:380px){.qz-phone .qz-dhead{gap:12px}}
+/* v41.34.2 — spiegazione breve del formato e nota della Scommessa */
+.qz-help{display:flex;align-items:center;gap:10px;max-width:720px;width:100%;margin:0 auto;padding:8px 12px;border-radius:12px;background:rgba(242,177,52,.14);border:1px solid rgba(242,177,52,.45);font-size:15px;line-height:1.35;text-align:left}
+.qz-help.chiusa{background:none;border-color:transparent;padding:0;justify-content:flex-end;width:100%}
+.qz-help-q{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:2px solid var(--qzg);background:transparent;color:var(--qzg);font-weight:900;font-size:15px;line-height:1;padding:0;margin:0;cursor:pointer}
+.qz-help:not(.chiusa) .qz-help-q{background:var(--qzg);color:#14254a}
+.qz-help-t{flex:1;min-width:0}
+.qz-scomm{flex-wrap:wrap}
+.qz-sc-nota{flex:1 1 100%;margin:2px 0 0;font-size:14px;line-height:1.35;text-align:center;opacity:.92}
+/* v41.34.2 — libreria quiz su mobile: i 3 pulsanti su una sola riga */
+@media (max-width:480px){.qzset-item .qzset-bar{flex-wrap:nowrap;gap:6px}.qzset-item .qzset-bar button{flex:1 1 0;min-width:0;padding:9px 6px;font-size:13px;white-space:nowrap}}

@@ -13,8 +13,8 @@ chk(hasAsset('quiz.js')&&hasAsset('quiz-settimanali.js'),'quiz.js e quiz-settima
 const AG=path.join(ROOT,'supabase','aggiornamenti');
 const files=fs.readdirSync(AG).filter(f=>/^\d{4}_.*\.sql$/.test(f)).sort();
 chk(files.includes('0011_modulo_quiz_t3.sql')&&files.includes('0012_modulo_quiz_t3_fix.sql'),'presenti 0011 e 0012');
-chk(+files[files.length-1].slice(0,4)===12,'ultimo aggiornamento numerato = 0012');
-chk(+(read('avviso-db.js').match(/DB_AGG_ATTESO=(\d+)/)||[])[1]===12,'DB_AGG_ATTESO=12');
+chk(+files[files.length-1].slice(0,4)>=12,'ultimo aggiornamento numerato >= 0012');
+chk(+(read('avviso-db.js').match(/DB_AGG_ATTESO=(\d+)/)||[])[1]>=12,'DB_AGG_ATTESO >= 12');
 const s11=fs.readFileSync(path.join(AG,'0011_modulo_quiz_t3.sql'),'utf8'),s12=fs.readFileSync(path.join(AG,'0012_modulo_quiz_t3_fix.sql'),'utf8');
 const schema=read('supabase/install/schema.sql');
 for(const [f,s] of [['0011',s11],['0012',s12]]){
@@ -31,7 +31,7 @@ for(const tipo of ['pin','stima','ordine']) chk(new RegExp("'"+tipo+"'").test(s1
 for(const f of ['quiz_squadre_imposta','quiz_squadra_scegli','quiz_classifica_squadre_json']) chk(s11.includes('function public.'+f+'('),'0011: funzione '+f);
 chk(/function public\.quiz_ordine_da_mostrato\(/.test(s12),'0012: ordine mostrato riportato agli indici originali');
 const ta=read('scripts/test-aggiornamenti.sh');
-chk(/0013_prova_tabella/.test(ta)&&/0014_prova_errore/.test(ta)&&!/0011_prova|0012_prova/.test(ta),'migrazioni finte di test-aggiornamenti a 0013/0014');
+chk(/0014_prova_tabella/.test(ta)&&/0015_prova_errore/.test(ta)&&!/0011_prova|0012_prova/.test(ta),'migrazioni finte di test-aggiornamenti a 0013/0014');
 
 // interfaccia
 const q=read('quiz.js'),qs=read('quiz-settimanali.js'),css=read('quiz.css');

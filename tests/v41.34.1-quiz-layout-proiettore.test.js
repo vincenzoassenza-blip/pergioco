@@ -1,10 +1,10 @@
 // node tests/v41.34.1-quiz-layout-proiettore.test.js — v41.34.1: modale «Quiz dell'evento» ordinata; Proiettore con «Telecomando» in nuova finestra e comandi rapidi a scomparsa (solo staff, senza risposte).
 const {APP_VERSION,swCache,read}=require('./appver');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
-chk(APP_VERSION==='41.34.1'||/^41\.(3[5-9]|[4-9]\d)/.test(APP_VERSION),'APP_VERSION 41.34.1 o successiva ('+APP_VERSION+')');
+chk(APP_VERSION.split('.').map(Number).reduce((a,b)=>a*1000+b,0)>=41034001,'APP_VERSION 41.34.1 o successiva ('+APP_VERSION+')');
 chk(swCache(),'cache del service worker allineata');
 const js=read('quiz.js'),css=read('quiz.css'),ix=read('index.html');
-chk(/quiz\.css\?v=41\.34\.1/.test(ix)&&/quiz\.js\?v=41\.34\.1/.test(ix),'quiz.css e quiz.js con ?v=41.34.1 in index.html');
+chk(/quiz\.css\?v=\d/.test(ix)&&/quiz\.js\?v=\d/.test(ix),'quiz.css e quiz.js con versione in index.html');
 // modale
 chk(js.includes('class="qzset-opt"')&&js.includes('class="qzset-cur"')&&js.includes('class="qzset-hd"')&&js.includes('class="qzset-foot"'),'modale Quiz dell\'evento con card, opzioni, intestazione libreria e footer');
 chk(/\.qzset \.qzset-opt input\[type=radio\]\{width:18px[^}]*flex:0 0 18px/.test(css),'radio della libreria con larghezza fissa (non 100%)');
