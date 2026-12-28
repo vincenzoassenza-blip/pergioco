@@ -39,7 +39,7 @@ ANON_OK={'privacy_testo','reset_password_with_code','plays_sfida_check','sfide_c
 # funzioni che scrivono ma non passano da require_privacy_ok: motivo
 SENZA_PRIVACY={'privacy_accept':'è la funzione che registra il consenso','reset_password_with_code':'si usa prima di entrare',
  'admin_privacy_set':'solo admin, impostazioni dell\'informativa','des_stato':'controllo staff','libro_log':'solo staff, registro',
- 'cp_genera':'interna, non eseguibile dagli utenti','cp_genera_t':'interna','des_chiudi_scaduti':'interna','ev_log':'interna','poll_chiudi_scaduti':'interna','poll_notify':'interna'}
+ 'cp_genera':'interna, non eseguibile dagli utenti','cp_genera_t':'interna','des_chiudi_scaduti':'interna','ev_log':'interna','poll_chiudi_scaduti':'interna','poll_notify':'interna','quiz_async_copia':'interna'}
 rows=lambda sql:q(sql)
 ok=0;n=0
 def chk(c,m):
