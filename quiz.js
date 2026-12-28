@@ -56,7 +56,8 @@ const QUIZ=(()=>{
  function avHtml(p,cls){return '<img class="qz-av'+(cls?' '+cls:'')+'" src="img/ricompense/avatar/'+avCodice(p)+'.svg" alt="" aria-hidden="true">'}
  function lobbyChip(p){const k=String((p&&(p.member_id||p.nome))||'');const nuovo=V&&V.vistiPart&&!V.vistiPart.has(k);
   if(V&&V.vistiPart)V.vistiPart.add(k);return '<span class="qz-chip'+(nuovo?' qz-pop':'')+'">'+avHtml(p)+'<span>'+esc(p.nome)+'</span></span>'}
- function badgeModHtml(st){if(!st)return '';return (st.modalita_precisione?' <span class="qz-tag qz-tag-prec">Precisione</span>':'')+
+ function badgeModHtml(st){if(!st)return '';return (st.modalita_gioco==='forzieri'?' <span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':'')+
+  (st.modalita_precisione?' <span class="qz-tag qz-tag-prec">Precisione</span>':'')+
   (st.modalita_squadre?' <span class="qz-tag">Squadre · '+(st.squadre_calcolo==='somma'?'Somma':'Media')+'</span>':'')}
  const SFX=(()=>{let ctx=null;
   function ac(){if(typeof AudioContext==='undefined'&&typeof webkitAudioContext==='undefined')return null;
@@ -80,10 +81,10 @@ const QUIZ=(()=>{
 
  // ---------- vista a schermo intero ----------
  let V=null; // {el, ruolo:'proj'|'play'|'staff', sid, st, timer, poll, ch, ultimo, scadOff, sel:Set, imgUrl, audioOn, animKey, vistiPart, sfxTimers}
- function chiudiVista(){if(!V)return;SFX.stop();clearInterval(V.timer);clearInterval(V.poll);try{V.ch&&c().removeChannel(V.ch)}catch(e){}
+ function chiudiVista(){if(!V)return;SFX.stop();clearInterval(V.timer);clearInterval(V.poll);clearInterval(V.fzTimer);try{V.ch&&c().removeChannel(V.ch)}catch(e){}
   document.removeEventListener('visibilitychange',V.vis);V.el.remove();document.body.classList.remove('qz-open');V=null}
  async function apriVista(ruolo,sid){chiudiVista();const el=document.createElement('div');el.className='qz '+(ruolo==='play'?'qz-phone':ruolo==='proj'?'qz-proj':'qz-staff');el.setAttribute('role','dialog');el.setAttribute('aria-label','Quiz');document.body.append(el);document.body.classList.add('qz-open');
-  V={el,ruolo,sid,st:null,sel:new Set(),selD:null,audioOn:false,animKey:null,nuovoStato:false,vistiPart:new Set(),sfxTimers:[],spieg:{visti:new Set(),apertaPer:null},vis:()=>{if(document.visibilityState==='visible')aggiorna()}};
+  V={el,ruolo,sid,st:null,sel:new Set(),selD:null,audioOn:false,animKey:null,nuovoStato:false,vistiPart:new Set(),sfxTimers:[],fzTimer:null,fzKey:null,fzScad:0,fzBusy:false,fzJustOpened:null,spieg:{visti:new Set(),apertaPer:null},vis:()=>{if(document.visibilityState==='visible')aggiorna()}};
   document.addEventListener('visibilitychange',V.vis);
   el.innerHTML='<div class="qz-body"><p class="qz-muted">Caricamento…</p></div>';
   if(ruolo==='play'){try{V.st=await rpc('quiz_entra',{p_sessione:sid})}catch(e){el.innerHTML=testa('')+'<div class="qz-body"><div class="qz-msg ko">'+esc(msg(e))+'</div><button class="qz-btn sec" data-qz-x>Chiudi</button></div>';lega();return}}
@@ -92,7 +93,7 @@ const QUIZ=(()=>{
   try{V.ch=c().channel('quiz-'+sid).on('postgres_changes',{event:'*',schema:'public',table:'quiz_segnali',filter:'sessione_id=eq.'+sid},()=>aggiorna()).subscribe()}catch(e){}}
  async function aggiorna(){if(!V)return;const v=V;try{const st=await rpc(v.ruolo==='play'?'quiz_stato':'quiz_staff_stato',{p_sessione:v.sid});if(V!==v)return;
    const k=JSON.stringify(st,['stato','idx','n_risposte','n_partecipanti','mio_punteggio','mia_risposta','partecipanti','classifica']);
-   const k2=JSON.stringify([st.stato,st.idx,st.domanda&&st.domanda.n_risposte,st.n_partecipanti,st.mio_punteggio,st.domanda&&st.domanda.mia_risposta,st.partecipanti,st.classifica,st.modalita_squadre,st.squadre_calcolo,st.modalita_precisione,st.mia_squadra,st.squadre,st.classifica_squadre,st.mia_posizione,st.distanza_sopra]);
+   const k2=JSON.stringify([st.stato,st.idx,st.domanda&&st.domanda.n_risposte,st.n_partecipanti,st.mio_punteggio,st.domanda&&st.domanda.mia_risposta,st.partecipanti,st.classifica,st.modalita_gioco,st.modalita_squadre,st.squadre_calcolo,st.modalita_precisione,st.mia_squadra,st.squadre,st.classifica_squadre,st.mia_posizione,st.distanza_sopra,st.moltiplicatore_prossima,st.scudo_attivo,st.mio_forziere,st.puo_aprire_forziere,st.forzieri_aperti]);
    // lo staff sta scrivendo i nomi delle squadre: non ridisegnare sotto le dita
    if(v.ruolo==='staff'&&v.disegnato&&v.el.contains(document.activeElement)&&document.activeElement.closest('[data-sqbox]')&&document.activeElement.matches('input[type=text],input:not([type]),[data-sqn]')){v.st=st;return}
    v.st=st;if(v.ultimo!==k2||!v.disegnato){v.ultimo=k2;await disegna()}void k}catch(e){if(V===v&&!v.disegnato){v.el.innerHTML=testa('')+'<div class="qz-body"><div class="qz-msg ko">'+esc(msg(e))+'</div><button class="qz-btn sec" data-qz-x>Chiudi</button></div>';lega()}}}
@@ -242,6 +243,64 @@ const QUIZ=(()=>{
   if(d.mia_corretta)return '<div class="qz-fb"><div class="'+popCls+'">'+popTxt+'</div><div class="qz-msg ok">Risposta giusta!</div>'+pos+'</div>';
   if(pts>0)return '<div class="qz-fb"><div class="'+popCls+'">'+popTxt+'</div><div class="qz-msg ok">Risposta parziale: +'+pts+' punti</div>'+pos+'</div>';
   return '<div class="qz-fb"><div class="'+popCls+'">'+popTxt+'</div><div class="qz-msg ko">Risposta sbagliata'+(pts<0?' ('+popTxt+')':'')+'.</div>'+pos+'</div>'}
+
+ // ---------- v41.36.0: Modalità Forzieri & Carte Imprevisto ----------
+ const FZ_NOTA='<p class="qz-fz-nota"><b>Solo per la serata:</b> i bonus dei forzieri valgono solo per la classifica della serata · l\x27EXP resta sulle risposte giuste.</p>';
+ function fzSvgChiuso(){return '<svg class="qz-fz-svg" viewBox="0 0 120 100" aria-hidden="true"><path d="M14 40c0-20 20-30 46-30s46 10 46 30v6H14z" fill="#1b2f5e" stroke="#f2b134" stroke-width="3"/><rect x="12" y="44" width="96" height="48" rx="6" fill="#14254a" stroke="#f2b134" stroke-width="3"/><rect x="22" y="44" width="8" height="48" fill="#f2b134" opacity=".8"/><rect x="90" y="44" width="8" height="48" fill="#f2b134" opacity=".8"/><rect x="52" y="36" width="16" height="22" rx="3" fill="#f2b134"/><circle cx="60" cy="45" r="3.5" fill="#14254a"/><path d="M60 48v5" stroke="#14254a" stroke-width="3"/></svg>'}
+ function fzBadgeEff(f){if(!f)return{cls:'gold',lbl:'',short:''};
+  if(f.effetto==='bonus_250')return{cls:'gold',lbl:'+'+(f.punti_delta||250)+' pt',short:'+'+(f.punti_delta||250)};
+  if(f.effetto==='moltiplicatore')return f.punti_delta>0?{cls:'gold',lbl:'+'+f.punti_delta+' pt',short:'+'+f.punti_delta}:{cls:'blue',lbl:'×1,5 prossima',short:'×1,5'};
+  if(f.effetto==='scudo')return f.punti_delta>0?{cls:'gold',lbl:'+'+f.punti_delta+' pt',short:'+'+f.punti_delta}:{cls:'shield',lbl:'Scudo',short:'Scudo'};
+  if(f.effetto==='regalo')return{cls:'imp',lbl:f.bersaglio_nome?'Imprevisto: regala +100 a '+f.bersaglio_nome:'Imprevisto: +100 pt',short:'+100'};
+  if(f.effetto==='scambio')return f.bloccato_da_scudo?{cls:'imp',lbl:'Scambio bloccato da Scudo',short:'Blocc.'}:{cls:'imp',lbl:f.punti_delta>0?'Scambio: +'+f.punti_delta+' pt':'Scambio del round',short:f.punti_delta>0?'+'+f.punti_delta:'Scamb.'};
+  return{cls:'gold',lbl:esc(f.effetto||''),short:'+'}}
+ function fzSvgAperto(shortTxt){return '<svg class="qz-fz-svg" viewBox="0 0 120 100" aria-hidden="true"><ellipse cx="60" cy="50" rx="52" ry="40" fill="#ffd76a" opacity=".26"/><path d="M14 44c0-22 20-34 46-34s46 12 46 34z" fill="#8a5a22" stroke="#f2b134" stroke-width="3"/><rect x="12" y="46" width="96" height="46" rx="6" fill="#6b4318" stroke="#f2b134" stroke-width="3"/><rect x="12" y="46" width="96" height="10" fill="#f2b134" opacity=".55"/><circle cx="60" cy="66" r="19" fill="#f2b134"/><text x="60" y="72" text-anchor="middle" font-size="14" font-weight="900" fill="#14254a">'+esc(shortTxt)+'</text></svg>'}
+ function statoForzieriBadgeHtml(st){if(!st||st.modalita_gioco!=='forzieri')return '';let s='';
+  if(+st.moltiplicatore_prossima>1)s+='<span class="qz-tag qz-fx-blue">×1,5 attivo</span>';
+  if(st.scudo_attivo)s+='<span class="qz-tag qz-fx-shield">Scudo attivo</span>';
+  return s?'<div class="qz-fz-stato">'+s+'</div>':''}
+ function forzieriPlayHtml(st){if(!st||st.modalita_gioco!=='forzieri'||!st.domanda||st.domanda.tipo==='sondaggio')return '';
+  const mf=st.mio_forziere;const fk=st.id+':'+st.idx;
+  if(mf){const ef=fzBadgeEff(mf);const animOpen=V&&V.fzJustOpened===fk;
+   return '<div class="qz-fz-box"><div class="qz-fz-head"><b>Forziere aperto!</b></div><div class="qz-fz-cards">'+
+    [1,2,3].map(n=>{const scelto=+mf.scelta===n;
+     if(scelto)return '<div class="qz-fz-card open '+ef.cls+(animOpen?' qz-anim':'')+'">'+fzSvgAperto(ef.short)+'<div><div class="qz-fz-big">'+esc(ef.lbl)+'</div><div class="qz-fz-sub">'+esc(mf.dettaglio||'')+'</div></div></div>';
+     return '<div class="qz-fz-card dim">'+fzSvgChiuso()+'<div><div class="qz-fz-lbl">Forziere '+n+'</div><small>Non scelto</small></div></div>'}).join('')+
+    '</div>'+statoForzieriBadgeHtml(st)+FZ_NOTA+'</div>'}
+  if(!st.puo_aprire_forziere)return '<div class="qz-fz-box">'+statoForzieriBadgeHtml(st)+FZ_NOTA+'</div>';
+  const rem=V&&V.fzKey===fk?Math.max(0,Math.ceil((V.fzScad-Date.now())/1000)):7;
+  const pc=V&&V.fzKey===fk?Math.max(0,Math.min(100,((V.fzScad-Date.now())/7000)*100)):100;
+  return '<div class="qz-fz-box" data-fz-box><div class="qz-fz-head"><b>Scegli un forziere</b><span>Uno solo: dentro c\x27è un premio o un imprevisto</span></div>'+
+   '<div class="qz-fz-trow"><span>Tempo</span><div class="qz-fz-bar"><i data-fz-bar style="width:'+pc.toFixed(1)+'%"></i></div><b data-fz-sec>'+rem+' s</b></div>'+
+   '<div class="qz-fz-cards">'+[1,2,3].map(n=>'<button type="button" class="qz-fz-card" data-fz-n="'+n+'">'+fzSvgChiuso()+'<div><div class="qz-fz-lbl">Forziere '+n+'</div><small>Tocca per aprirlo</small></div></button>').join('')+'</div>'+FZ_NOTA+'</div>'}
+ function forzieriProjHtml(st){if(!st||st.modalita_gioco!=='forzieri'||!st.domanda||st.domanda.tipo==='sondaggio')return '';
+  const lista=st.forzieri_aperti||[];const tot=+st.n_aventi_diritto_forziere||0;
+  return '<div class="qz-fz-proj"><div class="qz-fz-phead"><b>Forzieri aperti in sala</b><span class="qz-tag qz-tag-forz">'+lista.length+' / '+tot+' aperti</span></div>'+
+   (lista.length?'<div class="qz-fz-feed">'+lista.slice(0,12).map(f=>{const ef=fzBadgeEff(f);
+     return '<div class="qz-fz-row'+(f.io?' io':'')+'">'+avatarImg(f.avatar,f.nome,'qz-av-sm')+'<span class="qz-fz-nm">'+esc(f.nome)+'</span><span class="qz-fz-fx '+ef.cls+'">'+esc(ef.lbl)+'</span></div>'}).join('')+'</div>'
+    :'<p class="qz-muted qz-center" style="margin:6px 0">In attesa che chi ha risposto bene apra il proprio forziere sul telefono…</p>')+
+   FZ_NOTA+'</div>'}
+ async function apriForziere(n){if(!V||V.fzBusy)return;const v=V;v.fzBusy=true;clearInterval(v.fzTimer);v.fzTimer=null;
+  v.el.querySelectorAll('[data-fz-n]').forEach(b=>b.disabled=true);
+  try{const res=await rpc('quiz_forziere_apri',{p_sessione:v.sid,p_scelta:n});
+   if(V!==v)return;v.fzJustOpened=v.st?(v.st.id+':'+v.st.idx):null;v.ultimo=null;await aggiorna();void res}
+  catch(e){if(V===v){err(e);v.el.querySelectorAll('[data-fz-n]').forEach(b=>b.disabled=false)}}
+  finally{if(V===v)v.fzBusy=false}}
+ function legaForzieriPlay(st){if(!V)return;
+  if(!st||st.modalita_gioco!=='forzieri'||st.stato!=='risposta_chiusa'||!st.puo_aprire_forziere){
+   clearInterval(V.fzTimer);V.fzTimer=null;if(!st||st.stato!=='risposta_chiusa'){V.fzKey=null;V.fzJustOpened=null}return}
+  const fk=st.id+':'+st.idx;
+  if(V.fzKey!==fk){V.fzKey=fk;V.fzScad=Date.now()+7000;V.fzBusy=false}
+  V.el.querySelectorAll('[data-fz-n]').forEach(b=>b.onclick=()=>apriForziere(+b.dataset.fzN));
+  clearInterval(V.fzTimer);
+  const v=V;
+  const aggTimer=()=>{if(V!==v||!v.st||v.st.stato!=='risposta_chiusa'||!v.st.puo_aprire_forziere){clearInterval(v.fzTimer);v.fzTimer=null;return}
+   const ms=Math.max(0,v.fzScad-Date.now());
+   const bar=v.el.querySelector('[data-fz-bar]');if(bar)bar.style.width=(ms/70).toFixed(1)+'%';
+   const sec=v.el.querySelector('[data-fz-sec]');if(sec)sec.textContent=Math.ceil(ms/1000)+' s';
+   if(ms<=0&&!v.fzBusy){clearInterval(v.fzTimer);v.fzTimer=null;apriForziere(1+Math.floor(Math.random()*3))}};
+  aggTimer();v.fzTimer=setInterval(aggTimer,200)}
+
  // squadre e precisione
  const nomeSq=(st,id)=>{const s=(st.squadre||[]).find(x=>x.id===id);return s?s.nome:''};
  const coloreSq=c=>/^#[0-9A-Fa-f]{6}$/.test(c||'')?c:'#888';
@@ -259,9 +318,12 @@ const QUIZ=(()=>{
   const col=p=>{const xs=by(p);const coppa=p===1&&xs.length?'<img class="qz-coppa" src="img/ricompense/icone/coppa.svg" alt="" aria-hidden="true">':'';
    return '<div class="qz-pd p'+p+'" style="--sq:'+coloreSq(xs[0]&&xs[0].colore)+'"><div class="qz-pinfo">'+coppa+'<div class="qz-pn">'+(xs.map(x=>esc(x.nome)).join('<br>')||'—')+'</div><div class="qz-pp">'+(xs[0]?(somma?xs[0].totale+' punti':'media '+xs[0].media):'')+'</div></div><div class="qz-pb">'+p+'</div></div>'};
   return '<div class="qz-podio qz-podio-sq'+(anim?' qz-anim':'')+'">'+col(2)+col(1)+col(3)+'</div>'}
- function squadreStaffHtml(st){if(st.stato!=='bozza'&&st.stato!=='lobby')return '';const att=!!st.modalita_squadre;const prec=!!st.modalita_precisione;const calc=st.squadre_calcolo==='somma'?'somma':'media';
+ function squadreStaffHtml(st){if(st.stato!=='bozza'&&st.stato!=='lobby')return '';const att=!!st.modalita_squadre;const prec=!!st.modalita_precisione;const calc=st.squadre_calcolo==='somma'?'somma':'media';const mod=st.modalita_gioco==='forzieri'?'forzieri':'classica';
   const sq=(V.sqEdit&&V.sqEdit.length?V.sqEdit:(st.squadre&&st.squadre.length?st.squadre:[{id:'rosso',nome:'Rosso',colore:'#E5484D'},{id:'blu',nome:'Blu',colore:'#2563EB'},{id:'oro',nome:'Oro',colore:'#f2b134'},{id:'verde',nome:'Verde',colore:'#10B981'}]));
-  return '<div class="qz-sqcfg" data-sqbox><label class="qz-ckt"><input type="checkbox" data-precatt'+(prec?' checked':'')+'> Modalità Precisione <small style="opacity:.8;font-weight:500">(senza bonus velocità)</small></label>'+
+  return '<div class="qz-sqcfg" data-sqbox><div class="qz-mod-lbl">Modalità di gioco</div><div class="qz-sqcalc" role="radiogroup" aria-label="Modalità di gioco">'+
+   '<label class="'+(mod==='classica'?'on':'')+'"><input type="radio" name="qzmodgioco" value="classica"'+(mod==='classica'?' checked':'')+'> Classica</label>'+
+   '<label class="'+(mod==='forzieri'?'on':'')+'"><input type="radio" name="qzmodgioco" value="forzieri"'+(mod==='forzieri'?' checked':'')+'> Forzieri &amp; Imprevisti</label></div>'+
+   '<label class="qz-ckt"><input type="checkbox" data-precatt'+(prec?' checked':'')+'> Modalità Precisione <small style="opacity:.8;font-weight:500">(senza bonus velocità)</small></label>'+
    '<label class="qz-ckt"><input type="checkbox" data-sqatt'+(att?' checked':'')+'> Modalità Squadre</label>'+
    (att?'<div class="qz-sqcalc" role="radiogroup" aria-label="Calcolo punteggio squadre">'+
     '<label class="'+(calc==='media'?'on':'')+'"><input type="radio" name="qzsqcalc" value="media"'+(calc==='media'?' checked':'')+'> Squadre · Media</label>'+
@@ -271,6 +333,7 @@ const QUIZ=(()=>{
  function leggiSqEdit(){if(!V)return;const righe=[...V.el.querySelectorAll('[data-sqn]')];if(!righe.length)return;const base=V.sqEdit||V.st.squadre||[];
   V.sqEdit=righe.map((inp,i)=>({id:(base[i]&&base[i].id)||('sq'+(i+1)+'_'+Math.random().toString(36).slice(2,6)),nome:inp.value,colore:(V.el.querySelector('[data-sqc="'+i+'"]')||{}).value||'#888888'}))}
  function legaSquadreStaff(st){if(!V)return;
+  V.el.querySelectorAll('input[name="qzmodgioco"]').forEach(r=>r.onchange=async()=>{try{V.st=await rpc('quiz_modalita_imposta',{p_sessione:V.sid,p_modalita:r.value});V.ultimo=null;await disegna()}catch(e){err(e)}});
   const pr=V.el.querySelector('[data-precatt]');
   if(pr)pr.onchange=async()=>{try{V.st=await rpc('quiz_precisione_imposta',{p_sessione:V.sid,p_attiva:pr.checked});V.ultimo=null;await disegna()}catch(e){err(e)}};
   const t=V.el.querySelector('[data-sqatt]');if(!t)return;
@@ -314,14 +377,14 @@ const QUIZ=(()=>{
     '<div class="qz-center" style="display:flex;gap:24px;justify-content:center;align-items:center;flex-wrap:wrap"><div class="qz-code"><small>Codice stanza</small><b style="font-size:56px">'+esc(st.codice_stanza||'')+'</b></div>'+(st.codice_stanza?'<div class="qz-qr">'+QR.svg(link)+'</div>':'')+'</div>'+
     '<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+badgeModHtml(st)+'</p>'+
     (st.modalita_squadre&&st.stato==='lobby'?squadreLobbyHtml(st,true):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>lobbyChip(p)).join('')+'</div>')}
-  else if(st.stato==='domanda_aperta'&&d){b='<div class="qz-center"><div class="qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">Punti doppi ×2</span>':'')+(d.scommessa?'<span class="qz-tag">Scommessa</span>':'')+'</div></div><div class="qz-q">'+esc(d.testo)+'</div>'+
+  else if(st.stato==='domanda_aperta'&&d){b='<div class="qz-center"><div class="qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?'<span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':'')+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">Punti doppi ×2</span>':'')+(d.scommessa?'<span class="qz-tag">Scommessa</span>':'')+'</div></div><div class="qz-q">'+esc(d.testo)+'</div>'+
     '<div class="qz-mid">'+timerHtml()+(d.tipo==='pin'?(await pinHtml(d,{})):((await imgHtml(d))||'<div></div>'))+'<div class="qz-count"><b>'+d.n_risposte+' / '+st.n_partecipanti+'</b><small>risposte</small></div></div>'+
     (d.tipo==='multipla_tutti'?'<p class="qz-muted">Si possono scegliere più risposte</p>':'')+
     (speciale(d)?(d.tipo==='pin'?'<p class="qz-center qz-muted">Tocca l\'immagine sul telefono per mettere il pin</p>':d.tipo==='stima'?'<p class="qz-center">Scegli un valore tra <b>'+fmtN((d.config||{}).min)+unita(d)+'</b> e <b>'+fmtN((d.config||{}).max)+unita(d)+'</b> sul telefono</p>'
       :'<ul class="qz-ord ris mescolati">'+mescolaVista(d).map(k=>'<li class="qz-ordi"><span class="qz-t">'+esc(d.opzioni[k])+'</span></li>').join('')+'</ul><p class="qz-center qz-muted">Metti gli elementi nell\'ordine giusto sul telefono</p>'):tessere(d,{}))}
-  else if(st.stato==='risposta_chiusa'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span></div><div class="qz-q">'+esc(d.testo)+'</div>'+
+  else if(st.stato==='risposta_chiusa'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?' <span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':'')+'</div><div class="qz-q">'+esc(d.testo)+'</div>'+
     (speciale(d)?await specialeRisultati(d,null):(await imgHtml(d))+barre(d,anim)+
-    (d.tipo==='sondaggio'?'<p class="qz-muted">Sondaggio: nessuna risposta giusta</p>':'<p class="qz-center">Risposta giusta: <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></p>'))}
+    (d.tipo==='sondaggio'?'<p class="qz-muted">Sondaggio: nessuna risposta giusta</p>':'<p class="qz-center">Risposta giusta: <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></p>'))+forzieriProjHtml(st)}
   else if(st.stato==='classifica'){b='<div class="qz-big">'+(st.modalita_squadre&&st.classifica_squadre?'Classifica a squadre':'Classifica')+'</div><div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span>'+badgeModHtml(st)+'</div>'+
     (st.modalita_squadre&&st.classifica_squadre?classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo)+'<div class="qz-center"><span class="qz-tag">Classifica individuale</span></div>':'')+classificaHtml(st.classifica,st.modalita_squadre?5:8)}
   else if(st.stato==='conclusa'){b=coriandoli(anim)+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo)+'<div class="qz-big">Podio individuale</div>':'<div class="qz-big">Podio finale</div>')+podio(st.podio||st.classifica,anim)+'<div style="max-width:600px;margin:auto;width:100%">'+classificaHtml(st.classifica,10)+'</div>'}
@@ -367,19 +430,19 @@ const QUIZ=(()=>{
   else if(st.stato==='lobby')b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-msg">Sei dentro! Aspetta che lo staff inizi.</div>'+(st.partecipo?sceltaSquadraHtml(st):'')+'<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+badgeModHtml(st)+'</p>'+
     (st.modalita_squadre?squadreLobbyHtml(st,false):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>lobbyChip(p)).join('')+'</div>');
   else if(st.stato==='domanda_aperta'&&d){const mia=haRisposto(d);if(V.selD!==d.id){V.selD=d.id;V.sel=new Set();V.sc='normale'}
-   b='<div class="qz-dhead">'+timerHtml()+'<div class="qz-dhead-t qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">Domanda '+(st.idx+1)+'/'+st.n_domande+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">×2</span>':'')+(d.scommessa&&d.tipo!=='sondaggio'?'<span class="qz-tag">Scommessa</span>':'')+'</div></div>'+
+   b='<div class="qz-dhead">'+timerHtml()+'<div class="qz-dhead-t qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">Domanda '+(st.idx+1)+'/'+st.n_domande+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?'<span class="qz-tag qz-tag-forz">Forzieri</span>':'')+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">×2</span>':'')+(d.scommessa&&d.tipo!=='sondaggio'?'<span class="qz-tag">Scommessa</span>':'')+'</div></div>'+statoForzieriBadgeHtml(st)+
     '<div class="qz-q">'+esc(d.testo)+'</div>'+(d.tipo==='pin'?'':(await imgHtml(d)));
    if(!mia)b+=spiegazioneHtml(d,V.spieg)+scommessaHtml(d,V.sc);
    if(mia)b+='<div class="qz-msg ok">Risposta inviata! Aspetta che lo staff chiuda la domanda.</div>'+(speciale(d)?await specialePlay(st,d):tessere(d,{dis:true,mia:Array.isArray(d.mia_risposta)?d.mia_risposta.map(Number):[]}));
    else if(speciale(d))b+=await specialePlay(st,d);
    else{b+=tessere(d,{sel:V.sel});if(d.tipo==='multipla_tutti')b+='<button class="qz-btn" data-qz-conf'+(V.sel.size?'':' disabled')+'>Conferma</button>'}}
-  else if(st.stato==='risposta_chiusa'&&d){b=esitoHtml(d,st,anim)+'<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,d.mia_risposta):barre(d,anim))}
+  else if(st.stato==='risposta_chiusa'&&d){b=esitoHtml(d,st,anim)+forzieriPlayHtml(st)+'<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,d.mia_risposta):barre(d,anim))}
   else if(st.stato==='classifica')b='<div class="qz-big">Classifica</div>'+(st.mia_posizione?'<div class="qz-fb">'+posPillHtml(st)+'</div>':'')+
     (st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo):'')+classificaHtml(st.classifica,5);
   else if(st.stato==='conclusa')b=coriandoli(anim)+'<div class="qz-big">Quiz concluso!</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti · '+st.mie_giuste+' '+(st.mie_giuste===1?'risposta giusta':'risposte giuste')+'</div>':'')+
     (st.modalita_squadre&&st.podio_squadre?'<div class="qz-center"><b>Podio delle squadre</b></div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo):'')+podio(st.podio||st.classifica,anim);
   V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>';
-  legaSceltaSquadra();
+  legaSceltaSquadra();legaForzieriPlay(st);
   const dd=st.domanda;
   if(st.stato==='domanda_aperta'&&dd&&!haRisposto(dd)){legaSpiegazione(V.el,dd,V.spieg);legaScommessa(V.el,()=>V.sc,v=>{V.sc=v});
    if(speciale(dd))legaSpecialePlay(dd);
@@ -407,7 +470,7 @@ const QUIZ=(()=>{
      :'<div class="qz-staff-corr">Risposta giusta (solo staff): <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></div>')+
     '<div class="qz-actions"><button class="qz-btn red" data-qz-a="chiudi">Chiudi domanda e mostra risposta</button>'+proj+'<button class="qz-btn sec" data-qz-a="concludi">Termina il quiz</button></div>'}
   else if(st.stato==='risposta_chiusa'&&d){const ultima=st.idx+1>=st.n_domande;
-   b+='<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,null):barre(d,anim))+sq+'<div class="qz-actions"><button class="qz-btn" data-qz-a="classifica">Mostra classifica / Podio</button>'+
+   b+='<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,null):barre(d,anim))+forzieriProjHtml(st)+sq+'<div class="qz-actions"><button class="qz-btn" data-qz-a="classifica">Mostra classifica / Podio</button>'+
     (ultima?'<button class="qz-btn red" data-qz-a="concludi">Termina e mostra il podio finale</button>':'<button class="qz-btn sec" data-qz-a="prossima">Prossima domanda</button>')+proj+'</div>'}
   else if(st.stato==='classifica'){const ultima=st.idx+1>=st.n_domande;b+=sq+'<div class="qz-big">Classifica</div>'+classificaHtml(st.classifica,10)+'<div class="qz-actions">'+
     (ultima?'<button class="qz-btn red" data-qz-a="concludi">Termina e mostra il podio finale</button>':'<button class="qz-btn" data-qz-a="prossima">Prossima domanda</button>')+proj+'</div>'}

@@ -6,7 +6,7 @@ chk(APP_VERSION==='41.35.0'||/^41\.(3[6-9]|[4-9]\d)/.test(APP_VERSION),'APP_VERS
 chk(swCache(),'cache del service worker allineata');
 const js=read('quiz.js'),css=read('quiz.css'),ix=read('index.html'),avd=read('avviso-db.js');
 for(const f of ['quiz.css','quiz.js','brand.js','avviso-db.js'])
-  chk(new RegExp(f.replace('.','\\.')+'\\?v=41\\.35\\.0').test(ix),'index.html: '+f+'?v=41.35.0');
+  chk(new RegExp(f.replace('.','\\.')+'\\?v=41\\.(3[5-9]|[4-9]\\d)').test(ix),'index.html: '+f+'?v>=41.35.0');
 chk(+((avd.match(/DB_AGG_ATTESO=(\d+)/)||[])[1])>=15,'DB_AGG_ATTESO >= 15');
 
 // 1) Podio 3° -> 2° -> 1° con suspense, coppa PGICO e prefers-reduced-motion
