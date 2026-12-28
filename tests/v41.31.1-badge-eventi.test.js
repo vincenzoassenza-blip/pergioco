@@ -5,7 +5,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
 chk(/^41\.(3[1-9]|[4-9]\d)/.test(APP_VERSION)&&APP_VERSION!=='41.31.0','APP_VERSION dopo 41.31.0 ('+APP_VERSION+')');
 chk(swCache(),'cache del service worker allineata');
 chk(hasAsset('squadra.js')&&hasAsset('avviso-badge.js'),'squadra.js e avviso-badge.js con ?v= in index.html e sw.js');
-chk(+(read('avviso-db.js').match(/DB_AGG_ATTESO=(\d+)/)||[])[1]===6,'nessuna migrazione: DB_AGG_ATTESO resta 6');
+chk(+(read('avviso-db.js').match(/DB_AGG_ATTESO=(\d+)/)||[])[1]>=6,'nessuna migrazione propria: DB_AGG_ATTESO almeno 6');
 const av=read('avviso-badge.js');
 chk(/filter\(b=>b\.on&&!\/\^\(ev\|sq\):\/\.test/.test(av),'avviso nuovi badge: ignora ev:/sq: da Badges.list (niente doppioni b:ev:5)');
 chk(av.includes("add('ev:5'")&&av.includes("add('ev:torneo'")&&av.includes("add('sq:pv'"),'avviso conserva le chiavi storiche');

@@ -22,7 +22,7 @@ for(const f of files){const s=fs.readFileSync(path.join(AGG,f),'utf8');
   for(const v of VIETATI) chk(!v.test(s),f+': nessun riferimento vietato '+v);
   // mai dati dell'associazione: gli unici insert ammessi sono nel registro
   const ins=[...s.replace(/\$function\$[\s\S]*?\$function\$/g,'').matchAll(/\binsert\s+into\s+([a-z_."]+)/gi)].map(m=>m[1].toLowerCase());
-  chk(ins.every(t=>t==='public.aggiornamenti_applicati'),f+': nessun insert fuori dal registro ('+ins.join(',')+')');
+  chk(ins.every(t=>(t==='public.aggiornamenti_applicati'||t==='storage.buckets')),f+': nessun insert fuori dal registro ('+ins.join(',')+')');
   chk(!/\b(copy|truncate)\b/i.test(s.replace(/--.*$/gm,'')),f+': niente copy/truncate');
 }
 // checksum di 0001 coerente con quello scritto nel file

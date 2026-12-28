@@ -77,7 +77,7 @@ async function eventi(){navSerata();
  ${show.map(e=>card(e,myP(e.id),info[e.id],nuovoId)).join('')||`<div class="card"><p class="muted">${arch?'Nessun evento passato.':'Nessun evento in programma. Torna a trovarci presto!'}</p></div>`}`;
  bindSeg();segNuovi();V.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{window._evArch=b.dataset.ar==='1';eventi()});
  {const nv=V.querySelector('.evc.evnuovo'),ar=V.querySelector('[data-ar]');if(nv&&ar)ar.closest('.seg').before(nv)} // v41.26.6: evento nuovo anche sopra l'interruttore Prossimi/Archivio (staff)
- if($('#evnew'))$('#evnew').onclick=()=>evForm({});
+ if($('#evnew'))$('#evnew').onclick=()=>typeof QUIZ!=='undefined'&&QUIZ.attivo()?QUIZ.sceltaNuovoEvento():evForm({});
  V.querySelectorAll('[data-ev]').forEach(c=>c.onclick=()=>openEvent(c.dataset.ev));
  // v41.27.3 — il dettaglio si apre da solo al massimo una volta per navigazione (tocco su un evento o link #eventi/<id>):
  // i ridisegni (cambio modalità, aggiornamento dati) non riaprono un pannello chiuso; se il pannello è ancora aperto lo aggiornano sul posto
@@ -108,6 +108,7 @@ async function evDetail(e,p,i){if(e&&e.id){if(typeof STASERA!=='undefined'&&STAS
  const q=s=>o.querySelector(s),re=()=>{o.close();eventi()};
  if(q('#evgw'))ospitiUI(q('#evgw'),e);
  if(typeof SQ!=='undefined')SQ.evento(q('#evsq'),e); // v41.27 squadra dell'evento + «Grazie 🙌»
+ if(typeof QUIZ!=='undefined')QUIZ.evento(q('#evsq'),e); // v41.32.0 modulo Quiz
 if(q('#evbook'))q('#evbook').onclick=async()=>{const g=q('#evgw')?[...q('#evgw').querySelectorAll('input.evgn')].map(x=>x.value.trim().replace(/\s+/g,' ')):[];if(g.some(x=>!x))return toast('Scrivi il nome di ogni ospite');
   try{const s=await EV.prenota(e.id,g);o.close();await modal(s==='confermata'?'Prenotazione confermata! Ti aspettiamo.':s==='in_attesa_conferma'?'Posto riservato. La prenotazione sarà confermata quando verserai la caparra di persona a un admin o moderatore.':'L\'evento è al completo: sei in lista d\'attesa. Se si libera un posto vieni promosso automaticamente.',{cancel:false});eventi()}catch(x){toast(evMsg(x))}};
 if(q('#evcanc'))q('#evcanc').onclick=async()=>{if(!await ask('Annullare la tua prenotazione?'))return;try{await EV.annulla(e.id);toast('Prenotazione annullata');re()}catch(x){toast(evMsg(x))}};
@@ -131,7 +132,7 @@ function ospitiUI(box,e){const N=maxOsp(e),mk=(t,c,x)=>{const n=document.createE
  add.onclick=()=>{if(rows().length>=N)return;const r=mk('div','evgr'),i=document.createElement('input');i.className='evgn';i.maxLength=80;i.placeholder='Nome e cognome dell\'ospite';i.autocomplete='off';
   const x=mk('button','s evgx','Togli');x.type='button';x.onclick=()=>{r.remove();paint();add.focus()};r.append(i,x);list.append(r);paint();i.focus()};
  box.append(list,add,tot);paint()}
-function evForm(e){const nuovo=!e.id;
+function evForm(e,conQuiz){const nuovo=!e.id; /* v41.32.0: conQuiz = creato come «Evento con quiz» */
  const o=openPanel(`<h3>${nuovo?'Nuovo evento':'Modifica evento'}</h3><form id="evf" novalidate>
  <label>Titolo *</label><input name="titolo" required maxlength="120" value="${esc(e.titolo||'')}">
  <label>Descrizione</label><textarea name="descrizione" rows="3" maxlength="3000">${esc(e.descrizione||'')}</textarea>
@@ -153,7 +154,7 @@ function evForm(e){const nuovo=!e.id;
   if((nuovo||d.inizio!==e.inizio)&&new Date(d.inizio)<new Date())return modal('La data dell\'evento non può essere nel passato.',{cancel:false});
   if(new Date(d.chiusura)>new Date(d.inizio))return modal('La chiusura delle prenotazioni deve essere prima dell\'inizio.',{cancel:false});
   if(d.immagine&&!safeUrl(d.immagine))return modal('Il link della locandina deve iniziare con https://',{cancel:false});
-  try{await(cop?COP.salva(cop,d,e,()=>EV.save(d,nuovo)):EV.save(d));toast('Evento salvato');o.close();eventi()}catch(x){modal(x&&x.user&&window.COP?COP.msg(x):evMsg(x),{cancel:false})}};
+  try{await(cop?COP.salva(cop,d,e,()=>EV.save(d,nuovo)):EV.save(d));toast('Evento salvato');o.close();eventi();if(nuovo&&conQuiz&&typeof QUIZ!=='undefined')QUIZ.dopoSalvataggio(d.titolo)}catch(x){modal(x&&x.user&&window.COP?COP.msg(x):evMsg(x),{cancel:false})}};
  if(o.querySelector('#evsqb'))o.querySelector('#evsqb').onclick=()=>SQ.editor(e);
  if(o.querySelector('#evdel'))o.querySelector('#evdel').onclick=async()=>{if(!await ask('Annullare l\'evento? Resterà visibile come «annullato» e non si potrà più prenotare.'))return;try{await EV.save({id:e.id,annullato:true});toast('Evento annullato');o.close();eventi()}catch(x){toast(evMsg(x))}}}
 // v41.29.0 — BP-42: ospiti inseriti da moderatori/admin senza iscriversi. Ogni ospite occupa un posto; si vede chi l'ha inserito; lo staff può toglierlo.
