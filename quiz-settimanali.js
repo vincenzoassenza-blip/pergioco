@@ -145,8 +145,9 @@ const QZS=(()=>{
   S.el.querySelector('[data-qzs-ann]').onclick=()=>mostra('gest')}
 
  // ---------- ingresso dalla pagina Eventi ----------
- function ingresso(){if(!attivo()||!c()||typeof views==='undefined'||!views.eventi||views.eventi._qzs)return;const _e=views.eventi;
-  const w=async function(...a){const r=await _e.apply(this,a);try{const V=document.getElementById('view')||document.querySelector('main');
+ function ingresso(){if(typeof views==='undefined'||!views.eventi||views.eventi._qzs)return;const _e=views.eventi;
+  // v41.33.0: il client Supabase nasce dopo DOMContentLoaded, quindi attivo() e c() si controllano quando si apre la pagina Eventi
+  const w=async function(...a){const r=await _e.apply(this,a);try{if(!attivo()||!c())return r;const V=document.getElementById('view')||document.querySelector('main');
     if(V&&!V.querySelector('[data-qzs-apri]')){const h=V.querySelector('.hrow');if(h){const d=document.createElement('div');d.className='qzs-ingresso';
       d.innerHTML='<button type="button" class="s" data-qzs-apri>'+PGICO.i('🎯')+' Quiz settimanali &amp; Classifica</button>';h.after(d);d.querySelector('button').onclick=()=>apri('lista')}}}catch(e){}
    return r};w._qzs=true;views.eventi=w}

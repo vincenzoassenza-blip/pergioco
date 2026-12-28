@@ -89,6 +89,7 @@ chk(/visibilitychange/.test(q)&&/addEventListener\('blur'/.test(q)&&/p_tab_switc
 chk(/data-resta/.test(q),'conto alla rovescia alla chiusura');
 chk(/\['totale','Totale'\],\['live','Live'\],\['asincroni','Settimanali'\]/.test(q)&&/data-qzs-anno/.test(q),'classifica stagionale con filtri e anno');
 chk(/Quiz settimanali &amp; Classifica/.test(q)&&/views\.eventi/.test(q),'ingresso dalla pagina Eventi');
+chk(!/function ingresso\(\)\{if\(!attivo\(\)\|\|!c\(\)/.test(q)&&/try\{if\(!attivo\(\)\|\|!c\(\)\)return r;/.test(q),'ingresso Eventi installato anche se il client Supabase non è ancora pronto (controllo dentro la vista)');
 chk(!/\b(club|ludoteca)\b/i.test(q+css),'nessuna parola vietata');
 for(const b of ['Primo Quiz','Costante dei Quiz','Campione del Quiz','En Plein']) chk(q.includes("name:'"+b+"'"),'badge '+b);
 chk(/Badges\.list=function/.test(q),'badge Quiz nella lista del profilo');
