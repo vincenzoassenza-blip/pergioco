@@ -305,4 +305,5 @@
 .qz-scomm{flex-wrap:wrap}
 .qz-sc-nota{flex:1 1 100%;margin:2px 0 0;font-size:14px;line-height:1.35;text-align:center;opacity:.92}
 /* v41.34.2 — libreria quiz su mobile: i 3 pulsanti su una sola riga */
-@media (max-width:480px){.qzset-item .qzset-bar{flex-wrap:nowrap;gap:6px}.qzset-item .qzset-bar button{flex:1 1 0;min-width:0;padding:9px 6px;font-size:13px;white-space:nowrap}}
+/* v41.34.3 — ogni pulsante prende lo spazio del proprio testo («Libera immagini» non sborda più) */
+@media (max-width:480px){.qzset-item .qzset-bar{flex-wrap:nowrap;gap:6px}.qzset-item .qzset-bar button{flex:1 1 auto;min-width:max-content;width:auto;padding:8px 10px;font-size:13px;white-space:nowrap;overflow:visible}}

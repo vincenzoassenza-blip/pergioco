@@ -48,7 +48,7 @@ const QZS=(()=>{
 
  // ---------- v41.34.0: Pin, Stima, Ordinamento, Scommessa ----------
  const fmtN=v=>{const n=+v;return Number.isFinite(n)?n.toLocaleString('it-IT',{maximumFractionDigits:3}):''};
- const SC=[['basso','Basso','0,5×'],['normale','Normale','1×'],['alto','Alto','2×']];
+ const SC=[['basso','Prudente','0,5×'],['normale','Normale','1×'],['alto','Alto','2×']];
  function scommessaHtml(d,sc){if(!d||!d.scommessa)return '';return '<div class="qz-scomm" role="group" aria-label="Scommessa"><span class="qz-muted">Scommessa:</span>'+
   SC.map(([k,n,m])=>'<button type="button" class="qz-scb'+((sc||'normale')===k?' on':'')+'" data-sc="'+k+'" aria-pressed="'+((sc||'normale')===k)+'">'+n+' <small>'+m+'</small></button>').join('')+'</div>'+scommessaNotaHtml(sc)}
  function legaScommessa(g){S.el.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{if(g.invio)return;g.sc=b.dataset.sc;S.el.querySelectorAll('[data-sc]').forEach(x=>{const on=x.dataset.sc===g.sc;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
@@ -95,9 +95,9 @@ const QZS=(()=>{
   stima:'Trascina il cursore, scrivi il numero o usa − e + (tienili premuti per andare veloce), poi premi Invia la stima.',
   ordine:'Metti gli elementi nell\'ordine giusto con Su e Giù, poi premi Invia l\'ordine.'};
  const SC_TESTO={
-  basso:'Basso (0,5×): se la tua risposta vale punti, ne prendi la metà; se sbagli, 0 punti.',
-  normale:'Normale (1×): se la tua risposta vale punti, li prendi tutti; se sbagli, 0 punti.',
-  alto:'Alto (2×): se la tua risposta vale punti, li prendi doppi; se sbagli del tutto, perdi metà dei punti della domanda.'};
+  basso:'Prudente: metà punti se indovini, 0 se sbagli (nessun rischio).',
+  normale:'Normale: punti pieni se indovini, −25% se sbagli (mai sotto zero).',
+  alto:'Alto: punti doppi se indovini, −75% se sbagli (mai sotto zero).'};
  function spiegazioneHtml(d,stato){if(!d||!SPIEGA[d.tipo])return '';const vista=stato.visti.has(d.tipo)&&stato.apertaPer!==d.id;
   const prima=!stato.visti.has(d.tipo);if(prima){stato.visti.add(d.tipo);stato.apertaPer=d.id}
   const aperta=prima||stato.apertaPer===d.id;void vista;

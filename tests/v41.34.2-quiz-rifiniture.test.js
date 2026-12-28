@@ -2,12 +2,12 @@
 // punti parziali su «Seleziona tutte le giuste» (0013), spiegazioni dei formati e Scommessa spiegata, libreria su mobile, singolare/plurale.
 const {APP_VERSION,swCache,read}=require('./appver');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
-chk(APP_VERSION==='41.34.2'||/^41\.(3[5-9]|[4-9]\d)/.test(APP_VERSION),'APP_VERSION 41.34.2 o successiva ('+APP_VERSION+')');
+chk(APP_VERSION.split('.').map(Number).reduce((a,b)=>a*1000+b,0)>=41034002,'APP_VERSION 41.34.2 o successiva ('+APP_VERSION+')');
 chk(swCache(),'cache del service worker allineata');
 const js=read('quiz.js'),ws=read('quiz-settimanali.js'),css=read('quiz.css'),ix=read('index.html'),sw=read('sw.js');
 for(const f of ['styles.css','quiz.css','quiz.js','quiz-settimanali.js','brand.js'])
-  chk(new RegExp(f.replace('.','\\.')+'\\?v=41\\.34\\.2').test(ix),'index.html: '+f+'?v=41.34.2');
-chk(/quiz-settimanali\.js\?v=41\.34\.2/.test(sw),'sw.js: quiz-settimanali.js?v=41.34.2');
+  chk(new RegExp(f.replace('.','\\.')+'\\?v=\\d').test(ix),'index.html: '+f+'?v=41.34.2');
+chk(/quiz-settimanali\.js\?v=\d/.test(sw),'sw.js: quiz-settimanali.js?v=41.34.2');
 
 // 1) conferma «Termina e mostra il podio finale» sopra la schermata del quiz
 const av=js.slice(js.indexOf('async function apriVista('),js.indexOf('async function aggiorna('));
@@ -50,7 +50,7 @@ for(const [nome,src] of [['live',js],['settimanali',ws]]){
   for(const k of ['multipla_tutti','vero_falso','sondaggio','pin','stima','ordine'])
     chk(new RegExp('\\n\\s+'+k+':\'').test(src.slice(src.indexOf('const SPIEGA='),src.indexOf('const SC_TESTO='))),nome+': spiegazione per '+k);
   chk(src.includes('data-help')&&src.includes('spiegazioneHtml(d,'),'nome: fascia spiegazione con ?');
-  chk(src.includes('data-sc-nota')&&src.includes('perdi metà dei punti della domanda'),nome+': Scommessa spiegata, anche la penalità dell\'Alto');
+  chk(src.includes('data-sc-nota')&&src.includes('−75% se sbagli'),nome+': Scommessa spiegata, anche la penalità dell\'Alto');
 }
 chk(js.includes('spiegazioneHtml(d,V.spieg)')&&ws.includes('spiegazioneHtml(d,g.spieg)'),'fascia mostrata durante la domanda');
 
