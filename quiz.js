@@ -67,7 +67,8 @@ const QUIZ=(()=>{
    if(v.ruolo==='staff'&&v.disegnato&&v.el.contains(document.activeElement)&&document.activeElement.closest('[data-sqbox]')&&document.activeElement.matches('input[type=text],input:not([type]),[data-sqn]')){v.st=st;return}
    v.st=st;if(v.ultimo!==k2||!v.disegnato){v.ultimo=k2;await disegna()}void k}catch(e){if(V===v&&!v.disegnato){v.el.innerHTML=testa('')+'<div class="qz-body"><div class="qz-msg ko">'+esc(msg(e))+'</div><button class="qz-btn sec" data-qz-x>Chiudi</button></div>';lega()}}}
  function logo(){const b=(typeof BRAND!=='undefined'&&BRAND.v)||{};const src=b.logo_barra||b.logo||'';return src?'<img class="qz-logo" src="'+esc(src)+'" alt="">':'<span class="qz-nome">'+esc(b.nome||'')+'</span>'}
- function testa(extra){const st=V&&V.st;return '<div class="qz-top">'+logo()+'<span class="qz-sp"></span>'+(extra||'')+(st&&st.codice_stanza&&V.ruolo!=='play'?'<div class="qz-code"><small>Codice stanza</small><b>'+esc(st.codice_stanza)+'</b></div>':'')+'<button class="qz-x" data-qz-x aria-label="Chiudi">'+PGICO.i('✕')+'</button></div>'}
+ function testaProj(){if(!V||V.ruolo!=='proj'||!staff())return '';return '<button type="button" class="qz-pbtn" data-qz-telecomando title="Apre il Telecomando Regia in una nuova finestra">Telecomando</button><button type="button" class="qz-pbtn" data-qz-cmd aria-expanded="'+(V.projCmd?'true':'false')+'">'+(V.projCmd?'Nascondi comandi':'Comandi')+'</button>'}
+ function testa(extra){const st=V&&V.st;return '<div class="qz-top">'+logo()+'<span class="qz-sp"></span>'+(extra||'')+testaProj()+(st&&st.codice_stanza&&V.ruolo!=='play'?'<div class="qz-code"><small>Codice stanza</small><b>'+esc(st.codice_stanza)+'</b></div>':'')+'<button class="qz-x" data-qz-x aria-label="Chiudi">'+PGICO.i('✕')+'</button></div>'}
  function lega(){if(!V)return;V.el.querySelectorAll('[data-qz-x]').forEach(b=>b.onclick=chiudiVista)}
  const ordine=d=>(d&&Array.isArray(d.ordine)&&d.ordine.length===d.opzioni.length)?d.ordine:d.opzioni.map((_,i)=>i);
  function tessere(d,opt){opt=opt||{};const ord=V.ruolo==='play'?ordine(d):d.opzioni.map((_,i)=>i);const corr=Array.isArray(d.corrette)?d.corrette.map(Number):null;
@@ -223,7 +224,35 @@ const QUIZ=(()=>{
   else if(st.stato==='classifica'){b='<div class="qz-big">'+(st.modalita_squadre&&st.classifica_squadre?'Classifica a squadre':'Classifica')+'</div><div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span></div>'+
     (st.modalita_squadre&&st.classifica_squadre?classificaSquadreHtml(st.classifica_squadre)+'<div class="qz-center"><span class="qz-tag">Classifica individuale</span></div>':'')+classificaHtml(st.classifica,st.modalita_squadre?5:8)}
   else if(st.stato==='conclusa'){b=coriandoli()+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre)+'<div class="qz-big">Podio individuale</div>':'<div class="qz-big">Podio finale</div>')+podio(st.podio||st.classifica)+'<div style="max-width:600px;margin:auto;width:100%">'+classificaHtml(st.classifica,10)+'</div>'}
-  V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>'}
+  V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>'+barraProj(st);legaProj()}
+ // v41.34.1 — comandi rapidi a scomparsa sul Proiettore (solo staff): solo avanzamento, mai la risposta giusta
+ function azioniProj(st){const ultima=st.idx+1>=st.n_domande;
+  if(st.stato==='bozza')return [['lobby','Apri la lobby']];
+  if(st.stato==='lobby')return [['apri','Inizia: apri la prima domanda']];
+  if(st.stato==='domanda_aperta')return [['chiudi','Chiudi domanda e mostra risposta']];
+  if(st.stato==='risposta_chiusa')return [['classifica','Mostra classifica / Podio']].concat(ultima?[['concludi','Termina e mostra il podio finale']]:[['prossima','Prossima domanda']]);
+  if(st.stato==='classifica')return ultima?[['concludi','Termina e mostra il podio finale']]:[['prossima','Prossima domanda']];
+  if(st.stato==='conclusa')return [['lobby','Riapri la lobby (rigioca)']];
+  return []}
+ function barraProj(st){if(!V||V.ruolo!=='proj'||!staff()||!V.projCmd)return '';
+  return '<div class="qz-pcmd" role="toolbar" aria-label="Comandi rapidi del quiz"><span class="qz-pcmd-l">Solo staff</span>'+azioniProj(st).map(a=>'<button type="button" class="qz-btn'+(a[0]==='concludi'?' red':'')+'" data-qz-pa="'+a[0]+'">'+a[1]+'</button>').join('')+'</div>'}
+ function legaProj(){if(!V||V.ruolo!=='proj'||!staff())return;const v=V;
+  const tc=v.el.querySelector('[data-qz-telecomando]');if(tc)tc.onclick=()=>{const u=location.origin+location.pathname+'?quiz_regia='+encodeURIComponent(v.sid);window.open(u,'_blank','noopener')};
+  const cm=v.el.querySelector('[data-qz-cmd]');if(cm)cm.onclick=()=>{v.projCmd=!v.projCmd;v.ultimo=null;disegna()};
+  v.el.querySelectorAll('[data-qz-pa]').forEach(bt=>bt.onclick=async()=>{const a=bt.dataset.qzPa;
+   if(a==='concludi'&&!await modal('Terminare il quiz? I partecipanti ricevono l\'esperienza.',{okL:'Termina'}))return;
+   bt.disabled=true;try{const st=await rpc('quiz_regia',{p_sessione:v.sid,p_azione:a});if(V===v){v.st=st;v.ultimo=null;await disegna()}}catch(e){err(e);bt.disabled=false}})}
+ // v41.34.1 — link ?quiz_regia=<sid>: apre il Telecomando Regia dopo il login (solo staff)
+ let regiaLinkFatto=false,regiaLinkAttesa=false;
+ async function daLinkRegia(){if(regiaLinkFatto)return;const sid=new URLSearchParams(location.search).get('quiz_regia');if(!sid)return;
+  if(document.body.classList.contains('gate')||!c())return;
+  try{if(!(await c().auth.getSession()).data.session)return}catch(e){return}
+  if(!staff()&&!regiaLinkAttesa){regiaLinkAttesa=1;setTimeout(()=>{regiaLinkAttesa=2;daLinkRegia()},4000);return} // il ruolo staff può arrivare poco dopo il login
+  regiaLinkFatto=true;
+  const u=new URL(location.href);u.searchParams.delete('quiz_regia');history.replaceState(null,'',u.pathname+u.search+u.hash);
+  if(!staff()){toast('Il Telecomando Regia è riservato allo staff');return}
+  if(!attivo())return;
+  apriVista('staff',sid)}
  const linkStanza=cod=>location.origin+location.pathname+'#quiz/'+encodeURIComponent(cod||'');
 
  // ---------- Telefono giocatore ----------
@@ -302,15 +331,15 @@ const QUIZ=(()=>{
 
  // ---------- impostazioni del quiz di un evento ----------
  async function impostazioni(e,info){let lista=[];try{lista=await rpc('quiz_lib_lista')}catch(x){return err(x)}
-  const o=openPanel('<div class="qzset"><h3>Quiz dell\'evento</h3><p class="muted">'+esc(e.titolo||'')+'</p>'+
-   (info?'<div class="card"><b>'+esc(info.titolo)+'</b><br><span class="muted">'+esc(STATI[info.stato]||info.stato)+' · '+info.n_domande+' domande'+(info.codice_stanza?' · codice '+esc(info.codice_stanza):'')+' · '+(info.n_immagini||0)+' immagini</span>'+
-     '<div class="mbt" style="margin-top:8px"><button type="button" class="s" data-lib>Libera immagini</button>'+(info.stato==='bozza'?'<button type="button" class="danger" data-scol>Togli il quiz dall\'evento</button>':'')+'</div></div>':'')+
-   '<h4>'+(info?'Sostituisci con un quiz della libreria':'Scegli un quiz dalla libreria')+'</h4>'+
-   (info&&info.stato!=='bozza'?'<p class="muted">Il quiz è già iniziato: non si può sostituire.</p>':'<div class="qzlib">'+(lista.map(q=>'<label><input type="radio" name="qzlib" value="'+esc(q.id)+'"><span><b>'+esc(q.titolo)+'</b> <span class="muted">· '+q.n_domande+' domande · '+q.n_immagini+' immagini</span></span></label>').join('')||'<p class="muted">La libreria è vuota.</p>')+'</div>'+
-     '<div class="mbt"><button type="button" class="p" data-coll>Collega all\'evento</button></div>')+
-   '<hr><h4>Libreria quiz</h4><div class="mbt"><button type="button" class="s" data-nuovo>Crea un nuovo quiz</button></div>'+
-   '<div class="qzlib">'+lista.map(q=>'<div class="row" style="justify-content:space-between;align-items:center"><span><b>'+esc(q.titolo)+'</b> <span class="muted">· '+q.n_domande+' domande</span></span><span><button type="button" class="s" data-mod="'+esc(q.id)+'">Modifica</button> <button type="button" class="s" data-libl="'+esc(q.id)+'">Libera immagini</button> <button type="button" class="s" data-elim="'+esc(q.id)+'">Elimina</button></span></div>').join('')+'</div>'+
-   '<div class="mbt"><button type="button" class="s" data-close>Chiudi</button></div></div>',true);
+  const o=openPanel('<div class="qzset"><h3>Quiz dell\'evento</h3><p class="muted qzset-ev">'+esc(e.titolo||'')+'</p>'+
+   (info?'<div class="qzset-cur"><div class="qzset-k">Quiz collegato</div><div class="qzset-t">'+esc(info.titolo)+'</div><div class="qzset-m">'+esc(STATI[info.stato]||info.stato)+' · '+info.n_domande+' domande'+(info.codice_stanza?' · codice '+esc(info.codice_stanza):'')+' · '+(info.n_immagini||0)+' immagini</div>'+
+     '<div class="qzset-bar"><button type="button" class="s" data-lib>Libera immagini</button>'+(info.stato==='bozza'?'<button type="button" class="danger" data-scol>Togli il quiz dall\'evento</button>':'')+'</div></div>':'')+
+   '<section class="qzset-sec"><h4>'+(info?'Sostituisci con un quiz della libreria':'Scegli un quiz dalla libreria')+'</h4>'+
+   (info&&info.stato!=='bozza'?'<p class="muted">Il quiz è già iniziato: non si può sostituire.</p>':'<div class="qzlib qzset-scelte">'+(lista.map(q=>'<label class="qzset-opt"><input type="radio" name="qzlib" value="'+esc(q.id)+'"><span class="qzset-txt"><span class="qzset-t">'+esc(q.titolo)+'</span><span class="qzset-m">'+q.n_domande+' domande · '+q.n_immagini+' immagini</span></span></label>').join('')||'<p class="muted">La libreria è vuota.</p>')+'</div>'+
+     '<button type="button" class="p qzset-full" data-coll>Collega all\'evento</button>')+'</section>'+
+   '<section class="qzset-sec"><div class="qzset-hd"><h4>Libreria quiz</h4><button type="button" class="s" data-nuovo>+ Crea un nuovo quiz</button></div>'+
+   '<div class="qzlib qzset-libl">'+(lista.map(q=>'<div class="qzset-item"><div class="qzset-txt"><span class="qzset-t">'+esc(q.titolo)+'</span><span class="qzset-m">'+q.n_domande+' domande</span></div><div class="qzset-bar"><button type="button" class="s" data-mod="'+esc(q.id)+'">Modifica</button><button type="button" class="s" data-libl="'+esc(q.id)+'">Libera immagini</button><button type="button" class="s qzset-del" data-elim="'+esc(q.id)+'">Elimina</button></div></div>').join('')||'<p class="muted">Nessun quiz in libreria.</p>')+'</div></section>'+
+   '<div class="qzset-foot"><button type="button" class="s" data-close>Chiudi</button></div></div>',true);
   const q=s=>o.querySelector(s);const ricarica=async()=>{o.close();let i=null;try{i=await rpc('quiz_evento_info',{p_evento:e.id})}catch(x){}impostazioni(e,i)};
   if(q('[data-coll]'))q('[data-coll]').onclick=async()=>{const r=o.querySelector('input[name=qzlib]:checked');if(!r)return toast('Scegli un quiz dalla libreria');
    try{await rpc('quiz_sessione_collega',{p_evento:e.id,p_libreria:r.value});toast('Quiz collegato all\'evento');ricarica()}catch(x){err(x)}};
@@ -492,5 +521,6 @@ const QUIZ=(()=>{
   try{const st=await rpc('quiz_entra',{p_codice:m[1].toUpperCase()});history.replaceState(null,'',location.pathname+location.search);apriVista('play',st.id)}catch(e){err(e)}}
  addEventListener('hashchange',()=>setTimeout(daLink,800));
  document.addEventListener('DOMContentLoaded',()=>setTimeout(daLink,6000));setTimeout(daLink,8000);
+ [2000,5000,8000,12000,20000,30000,45000,60000].forEach(t=>setTimeout(daLinkRegia,t));addEventListener('hashchange',()=>setTimeout(daLinkRegia,800));
 
  return{evento,sceltaNuovoEvento,dopoSalvataggio,impostazioni,editor,apriVista,chiudiVista,attivo,QR,_IMG:IMG}})();

@@ -99,6 +99,30 @@
 /* impostazioni / editor (dentro i pannelli dell'app) */
 .qzset .qzlib{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
 .qzset .qzlib label{display:flex;gap:8px;align-items:center;border:1px solid #d9deea;border-radius:10px;padding:8px}
+/* v41.34.1 — modale Quiz dell'evento ordinata */
+.qzset h3{margin:0 0 2px}.qzset .qzset-ev{margin:0 0 12px}
+.qzset h4{margin:0;font-size:15px}
+.qzset-cur{background:#f4f6fb;border:1px solid #e1e5ef;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.qzset-k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--m,#6b7280);font-weight:700;margin-bottom:2px}
+.qzset-t{font-weight:700;display:block;overflow-wrap:anywhere}
+.qzset-m{display:block;font-size:13px;color:var(--m,#6b7280);margin-top:2px}
+.qzset-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;justify-content:flex-start}
+.qzset-bar button{margin:0;width:auto;flex:0 0 auto}
+.qzset-sec{border-top:1px solid #eceff5;padding-top:12px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.qzset-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.qzset-hd button{margin:0;width:auto}
+.qzset .qzset-scelte,.qzset .qzset-libl{max-height:none;overflow:visible;gap:8px}
+.qzset label.qzset-opt{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;padding:10px 12px;margin:0;cursor:pointer;background:#fff;text-align:left}
+.qzset label.qzset-opt:has(input:checked){border-color:var(--p,#3b5bdb);background:#f1f4ff}
+.qzset .qzset-opt input[type=radio]{width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;padding:0}
+.qzset-txt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.qzset-item{border:1px solid #d9deea;border-radius:10px;padding:10px 12px;background:#fff}
+.qzset-item .qzset-bar{margin-top:8px}
+.qzset .qzset-del{color:#c0392b}
+.qzset .qzset-full{width:100%;margin:0}
+.qzset-foot{border-top:1px solid #eceff5;margin-top:14px;padding-top:12px;display:flex;justify-content:flex-end}
+.qzset-foot button{margin:0;width:auto}
+@media (max-width:480px){.qzset-bar button{flex:1 1 auto}.qzset-foot button{width:100%}}
 .qzed .qzd{border:1px solid #d9deea;border-radius:12px;padding:10px;margin:10px 0;background:#fafbfe}
 .qzed .qzop{display:grid;grid-template-columns:36px 1fr auto;gap:6px;align-items:center;margin:4px 0}
 .qzed .qzop .qz-l{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:900;background:var(--c)}
@@ -240,3 +264,13 @@
 /* rifinitura Tappa 2: l'editor della libreria e le finestre di conferma stanno sopra «Quiz settimanali & Classifica» (z-index 9000) */
 .mdl.qz-mdl,body.qz-open .mdl{z-index:9300}
 @media (max-width:600px){.qz-sqcl>div{grid-template-columns:1fr 64px 64px 70px;font-size:14px}}
+
+/* v41.34.1 — Proiettore: Telecomando in nuova finestra e comandi rapidi a scomparsa (solo staff) */
+.qz-proj .qz-top{flex-wrap:wrap}
+.qz-pbtn{flex:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;opacity:.75;margin:0;width:auto;cursor:pointer}
+.qz-pbtn:hover,.qz-pbtn[aria-expanded=true]{opacity:1;background:rgba(255,255,255,.18)}
+.qz-proj{display:flex;flex-direction:column}
+.qz-pcmd{position:sticky;bottom:0;margin-top:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;padding:10px 14px;background:rgba(10,12,24,.92);border-top:1px solid rgba(255,255,255,.18);backdrop-filter:blur(4px)}
+.qz-pcmd .qz-btn{margin:0;width:auto}
+.qz-pcmd-l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.6}
+@media (max-width:480px){.qz-pbtn{padding:4px 9px;font-size:12px}.qz-pcmd .qz-btn{flex:1 1 auto}}
