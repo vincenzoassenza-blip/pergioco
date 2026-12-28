@@ -177,3 +177,66 @@
 .qzs-form label.qzs-ck{flex-direction:row;align-items:center}
 .qzs-sol{display:flex;flex-direction:column;gap:8px}
 @media (max-width:600px){.qzs-gioco .qz-opts{grid-template-columns:1fr 1fr}.qzs-gioco .qz-opt{min-height:96px;justify-content:center;flex-direction:column;text-align:center}.qzs-gioco .qz-opt .qz-t{font-size:16px}}
+/* v41.34.0 — Modulo Quiz (Tappa 3): Pin, Stima, Ordinamento, Scommessa, Squadre, Import/Export JSON. */
+.qzpin,.qzpin-ed{position:relative;display:inline-block;line-height:0;max-width:100%}
+.qzpin img{display:block}
+.qzpin.tocca,.qzpin-ed{cursor:crosshair;touch-action:manipulation}
+.qzpin-b,.qzpin-g,.qzpin-mio{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
+.qzpin-b{background:#f2b134;width:26px;height:26px;margin:-13px 0 0 -13px}
+.qzpin-g{background:#2563EB;width:16px;height:16px;margin:-8px 0 0 -8px;opacity:.85}
+.qzpin-mio{background:#E5484D}
+.qzpin-r{position:absolute;border:3px dashed #f2b134;border-radius:50%;transform:translate(-50%,-50%);background:rgba(242,177,52,.18);pointer-events:none}
+.qzpin-ed img.qzprev-pin{max-width:min(100%,420px);max-height:320px}
+.qzpin-lg{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff;vertical-align:middle}
+.qzpin-lg.b{background:#f2b134}.qzpin-lg.g{background:#2563EB}.qzpin-lg.m{background:#E5484D}
+.qz-stima{display:flex;flex-direction:column;gap:10px;max-width:640px;width:100%;margin:0 auto}
+.qz-stima-v{text-align:center;font-size:clamp(32px,6vw,56px);font-weight:900;color:var(--qzg)}
+.qz-stima-r{display:flex;align-items:center;gap:12px}
+.qz-stima-r input[type=range]{flex:1;height:44px;accent-color:var(--qzg)}
+.qz-pm{min-width:56px;min-height:56px;font-size:30px;padding:0 12px}
+.qz-stima-mm{display:flex;justify-content:space-between;gap:8px;font-size:14px;opacity:.85}
+.qz-stima-ris{position:relative;height:48px;margin:8px 12px}
+.qz-stima-asse{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:rgba(255,255,255,.18)}
+.qz-stima-tol{position:absolute;top:50%;height:14px;margin-top:-7px;border-radius:7px;background:rgba(242,177,52,.35)}
+.qz-stima-ok{position:absolute;top:4px;bottom:4px;width:4px;margin-left:-2px;background:#f2b134;border-radius:2px}
+.qz-stima-p{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#2563EB;border:2px solid #fff;opacity:.85}
+.qz-esatto{color:var(--qzg);font-size:1.3em}
+.qz-ord{list-style:none;margin:0 auto;padding:0;display:flex;flex-direction:column;gap:10px;max-width:720px;width:100%}
+.qz-ordi{--c:#2563EB;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.1);border-left:8px solid var(--c);font-size:clamp(17px,2.2vw,26px);font-weight:700}
+.qz-ordi .qz-t{flex:1;overflow-wrap:anywhere}
+.qz-ordn{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--c);font-weight:900}
+.qz-ordb{display:flex;gap:6px}
+.qz-ordb button{min-width:56px;min-height:48px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.qz-ordb button[disabled]{opacity:.35;cursor:default}
+.qz-ord.mescolati .qz-ordi{border-left-color:rgba(255,255,255,.4)}
+.qz-scomm{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.qz-scb{min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.qz-scb.on{background:var(--qzg);color:#14254a;border-color:var(--qzg)}
+.qz-scb small{font-weight:700;opacity:.85}
+.qz-sqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.qz-sq{border-top:6px solid var(--sq);background:rgba(255,255,255,.08);border-radius:12px;padding:10px;text-align:center}
+.qz-sq>span{display:block;font-size:26px;font-weight:900}
+.qz-sq .qz-lobby{justify-content:center;margin-top:6px}
+.qz-sqs.scelta{margin:4px 0}
+.qz-sqb{min-height:64px;border-radius:14px;border:4px solid var(--sq);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:20px;font-weight:900;cursor:pointer}
+.qz-sqb.on{background:var(--sq);box-shadow:0 0 0 4px #fff inset}
+.qz-sqcl{display:flex;flex-direction:column;gap:6px;max-width:760px;width:100%;margin:0 auto}
+.qz-sqcl>div{display:grid;grid-template-columns:1fr 90px 90px 90px;gap:8px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.08)}
+.qz-sqcl-h{font-size:13px;opacity:.8;text-transform:uppercase;letter-spacing:.05em}
+.qz-sqcl>div>span:not(:first-child),.qz-sqcl-h>span:not(:first-child){text-align:right}
+.qz-sqcl i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--sq);margin-right:8px;vertical-align:middle}
+.qz-sqcl .io{outline:3px solid var(--qzg)}
+.qz-podio-sq .qz-pb{background:var(--sq,var(--qzg))}
+.qz-sqcfg{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.qz-ckt{display:flex;align-items:center;gap:8px;font-weight:800}
+.qz-ckt input{width:22px;height:22px}
+.qz-sqrighe{display:flex;flex-direction:column;gap:8px}
+.qz-sqr{display:flex;gap:8px;align-items:center}
+.qz-sqr input[type=color]{width:48px;height:44px;border:0;background:none;padding:0}
+.qz-sqr input[data-sqn]{flex:1;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.3)}
+.qz-sqr .qz-btn{padding:8px 12px;font-size:15px}
+.qzed .qzstima-ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.qzed .qz-io{gap:8px;margin:6px 0}
+/* rifinitura Tappa 2: l'editor della libreria e le finestre di conferma stanno sopra «Quiz settimanali & Classifica» (z-index 9000) */
+.mdl.qz-mdl,body.qz-open .mdl{z-index:9300}
+@media (max-width:600px){.qz-sqcl>div{grid-template-columns:1fr 64px 64px 70px;font-size:14px}}

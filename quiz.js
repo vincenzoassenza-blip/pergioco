@@ -3,7 +3,7 @@
 // stanno nel database (supabase/aggiornamenti/0007_modulo_quiz_t1.sql): qui solo interfaccia. Tutti i testi passano da esc().
 const QUIZ=(()=>{
  const L=['A','B','C','D'];
- const TIPI={scelta_multipla:'Scelta multipla',vero_falso:'Vero o falso',multipla_tutti:'Seleziona tutte le giuste',immagine_svelamento:'Immagine a svelamento',sondaggio:'Sondaggio'};
+ const TIPI={scelta_multipla:'Scelta multipla',vero_falso:'Vero o falso',multipla_tutti:'Seleziona tutte le giuste',immagine_svelamento:'Immagine a svelamento',sondaggio:'Sondaggio',pin:'Pin sull\'immagine',stima:'Stima numerica',ordine:'Ordinamento'};
  const STATI={bozza:'In preparazione',lobby:'Lobby aperta',domanda_aperta:'Domanda aperta',risposta_chiusa:'Risposta mostrata',classifica:'Classifica',conclusa:'Concluso'};
  const c=()=>DB.remote&&DB.remote.client;
  const staff=()=>typeof adminMode==='function'&&adminMode();
@@ -62,7 +62,9 @@ const QUIZ=(()=>{
   try{V.ch=c().channel('quiz-'+sid).on('postgres_changes',{event:'*',schema:'public',table:'quiz_segnali',filter:'sessione_id=eq.'+sid},()=>aggiorna()).subscribe()}catch(e){}}
  async function aggiorna(){if(!V)return;const v=V;try{const st=await rpc(v.ruolo==='play'?'quiz_stato':'quiz_staff_stato',{p_sessione:v.sid});if(V!==v)return;
    const k=JSON.stringify(st,['stato','idx','n_risposte','n_partecipanti','mio_punteggio','mia_risposta','partecipanti','classifica']);
-   const k2=JSON.stringify([st.stato,st.idx,st.domanda&&st.domanda.n_risposte,st.n_partecipanti,st.mio_punteggio,st.domanda&&st.domanda.mia_risposta,st.partecipanti,st.classifica]);
+   const k2=JSON.stringify([st.stato,st.idx,st.domanda&&st.domanda.n_risposte,st.n_partecipanti,st.mio_punteggio,st.domanda&&st.domanda.mia_risposta,st.partecipanti,st.classifica,st.modalita_squadre,st.mia_squadra,st.squadre,st.classifica_squadre]);
+   // lo staff sta scrivendo i nomi delle squadre: non ridisegnare sotto le dita
+   if(v.ruolo==='staff'&&v.disegnato&&v.el.contains(document.activeElement)&&document.activeElement.closest('[data-sqbox]')&&document.activeElement.matches('input[type=text],input:not([type]),[data-sqn]')){v.st=st;return}
    v.st=st;if(v.ultimo!==k2||!v.disegnato){v.ultimo=k2;await disegna()}void k}catch(e){if(V===v&&!v.disegnato){v.el.innerHTML=testa('')+'<div class="qz-body"><div class="qz-msg ko">'+esc(msg(e))+'</div><button class="qz-btn sec" data-qz-x>Chiudi</button></div>';lega()}}}
  function logo(){const b=(typeof BRAND!=='undefined'&&BRAND.v)||{};const src=b.logo_barra||b.logo||'';return src?'<img class="qz-logo" src="'+esc(src)+'" alt="">':'<span class="qz-nome">'+esc(b.nome||'')+'</span>'}
  function testa(extra){const st=V&&V.st;return '<div class="qz-top">'+logo()+'<span class="qz-sp"></span>'+(extra||'')+(st&&st.codice_stanza&&V.ruolo!=='play'?'<div class="qz-code"><small>Codice stanza</small><b>'+esc(st.codice_stanza)+'</b></div>':'')+'<button class="qz-x" data-qz-x aria-label="Chiudi">'+PGICO.i('✕')+'</button></div>'}
@@ -94,20 +96,133 @@ const QUIZ=(()=>{
  async function disegna(){if(!V||!V.st)return;const st=V.st;V.scadOff=st.ora?new Date(st.ora).getTime()-Date.now():0;V.disegnato=true;
   if(V.ruolo==='play')await disegnaPlay(st);else if(V.ruolo==='proj')await disegnaProj(st);else await disegnaStaff(st);lega();animaBarre();tick()}
 
+ // ---------- v41.34.0: Pin, Stima, Ordinamento, Scommessa, Squadre ----------
+ const speciale=d=>!!d&&(d.tipo==='pin'||d.tipo==='stima'||d.tipo==='ordine');
+ const haRisposto=d=>!!d&&d.mia_risposta!=null&&!(Array.isArray(d.mia_risposta)&&!d.mia_risposta.length);
+ const pct=v=>Math.max(0,Math.min(100,+v||0));
+ const fmtN=v=>{const n=+v;return Number.isFinite(n)?n.toLocaleString('it-IT',{maximumFractionDigits:3}):''};
+ const unita=d=>d&&d.config&&d.config.unita?' '+esc(d.config.unita):'';
+ // segnaposto sull'immagine: coordinate in percentuale (0..100), il raggio è in percentuale di larghezza e altezza
+ function pinSegni(d,opt){opt=opt||{};let s='';const c=d.config||{};
+  if(opt.soluzione&&c.x!=null&&c.y!=null){const r=+c.raggio||12;s+='<i class="qzpin-r" style="left:'+pct(c.x)+'%;top:'+pct(c.y)+'%;width:'+(2*r)+'%;height:'+(2*r)+'%"></i><i class="qzpin-b" style="left:'+pct(c.x)+'%;top:'+pct(c.y)+'%"></i>'}
+  if(opt.giocatori)(d.risposte_giocatori||[]).forEach(p=>{if(p&&p.x!=null&&p.y!=null)s+='<i class="qzpin-g" style="left:'+pct(p.x)+'%;top:'+pct(p.y)+'%"></i>'});
+  if(opt.mio&&opt.mio.x!=null)s+='<i class="qzpin-mio" style="left:'+pct(opt.mio.x)+'%;top:'+pct(opt.mio.y)+'%"></i>';
+  return s}
+ async function pinHtml(d,opt){opt=opt||{};if(!d||!d.immagine)return '<div class="qz-msg">Immagine non disponibile.</div>';const u=await IMG.url(d.immagine);if(!u)return '<div class="qz-msg">Immagine non disponibile.</div>';
+  return '<div class="qz-imgbox"><div class="qzpin'+(opt.tocca?' tocca':'')+'"'+(opt.tocca?' data-pin role="button" aria-label="Tocca l\'immagine per mettere il pin"':'')+'><img src="'+esc(u)+'" alt="">'+pinSegni(d,opt)+'</div></div>'}
+ function legaPin(box,d,dopo){const w=box.querySelector('[data-pin]');if(!w)return;w.onclick=ev=>{const im=w.querySelector('img');const r=im.getBoundingClientRect();if(!r.width||!r.height)return;
+   const x=Math.round(pct((ev.clientX-r.left)/r.width*100)*100)/100,y=Math.round(pct((ev.clientY-r.top)/r.height*100)*100)/100;dopo(x,y,w)}}
+ function segnaPin(w,x,y){w.querySelectorAll('.qzpin-mio').forEach(e=>e.remove());const i=document.createElement('i');i.className='qzpin-mio';i.style.left=x+'%';i.style.top=y+'%';w.append(i)}
+ function stimaVal(d,v){const c=d.config||{};const mn=+c.min||0,mx=c.max!=null?+c.max:100,st=+c.step||1;let x=v==null?mn:Math.max(mn,Math.min(mx,+v));
+  x=mn+Math.round((x-mn)/st)*st;x=Math.max(mn,Math.min(mx,x));return +x.toFixed(6)}
+ function stimaHtml(d,v,dis){const c=d.config||{};const mn=+c.min||0,mx=c.max!=null?+c.max:100,st=+c.step||1;v=stimaVal(d,v);
+  return '<div class="qz-stima"><div class="qz-stima-v"><b data-stv>'+fmtN(v)+'</b>'+unita(d)+'</div><div class="qz-stima-r">'+
+   '<button type="button" class="qz-btn sec qz-pm" data-stm aria-label="Diminuisci"'+(dis?' disabled':'')+'>−</button>'+
+   '<input type="range" data-str min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+v+'" aria-label="Valore"'+(dis?' disabled':'')+'>'+
+   '<button type="button" class="qz-btn sec qz-pm" data-stp aria-label="Aumenta"'+(dis?' disabled':'')+'>+</button></div>'+
+   '<div class="qz-stima-mm"><span>'+fmtN(mn)+unita(d)+'</span><span>'+fmtN(mx)+unita(d)+'</span></div></div>'}
+ function legaStima(box,d,get,set){const sl=box.querySelector('[data-str]');if(!sl)return;const mostra=v=>{const b=box.querySelector('[data-stv]');if(b)b.textContent=fmtN(v);sl.value=v};
+  sl.oninput=()=>{const v=stimaVal(d,sl.value);set(v);mostra(v)};
+  const mv=k=>{const c=d.config||{};const v=stimaVal(d,get()+(+c.step||1)*k);set(v);mostra(v)};
+  const m=box.querySelector('[data-stm]'),p=box.querySelector('[data-stp]');if(m)m.onclick=()=>mv(-1);if(p)p.onclick=()=>mv(1)}
+ // lista da ordinare: voci = [{k, testo}], ord = posizioni mostrate nell'ordine scelto dal giocatore
+ function ordineHtml(voci,ord,dis){return '<ol class="qz-ord">'+ord.map((k,pos)=>{const v=voci[k]||{};return '<li class="qz-ordi qz-c'+(pos%4)+'"><span class="qz-ordn">'+(pos+1)+'</span><span class="qz-t">'+esc(v.testo)+'</span>'+
+   (dis?'':'<span class="qz-ordb"><button type="button" data-osu="'+pos+'" aria-label="Sposta su"'+(pos===0?' disabled':'')+'>Su</button><button type="button" data-ogiu="'+pos+'" aria-label="Sposta giù"'+(pos===ord.length-1?' disabled':'')+'>Giù</button></span>')+'</li>'}).join('')+'</ol>'}
+ function legaOrdine(box,ord,ridisegna){box.querySelectorAll('[data-osu],[data-ogiu]').forEach(b=>b.onclick=()=>{const su=b.dataset.osu!=null;const p=+(su?b.dataset.osu:b.dataset.ogiu);const q=su?p-1:p+1;if(q<0||q>=ord.length)return;
+   const t=ord[p];ord[p]=ord[q];ord[q]=t;ridisegna()})}
+ function ordineGiustoHtml(d){const corr=Array.isArray(d.corrette)?d.corrette.map(Number):(d.opzioni||[]).map((_,i)=>i);
+  return '<div class="qz-center"><b>Ordine giusto</b></div><ol class="qz-ord ris">'+corr.map((k,pos)=>'<li class="qz-ordi qz-c'+(pos%4)+'"><span class="qz-ordn">'+(pos+1)+'</span><span class="qz-t">'+esc((d.opzioni||[])[k])+'</span></li>').join('')+'</ol>'+
+   (d.n_esatte!=null?'<p class="qz-center">'+d.n_esatte+' '+(d.n_esatte===1?'risposta':'risposte')+' con l\'ordine esatto</p>':'')}
+ function stimaRisHtml(d){const c=d.config||{};const vals=(d.risposte_giocatori||[]).map(p=>p&&p.valore).filter(v=>v!=null).map(Number).sort((a,b)=>a-b);
+  const mn=+c.min,mx=+c.max;const pos=v=>mx>mn?pct((v-mn)/(mx-mn)*100):50;
+  return '<div class="qz-center">Valore esatto: <b class="qz-esatto">'+fmtN(c.valore_esatto)+unita(d)+'</b>'+(+c.tolleranza>0?' <span class="qz-muted">(tolleranza ±'+fmtN(c.tolleranza)+')</span>':'')+'</div>'+
+   '<div class="qz-stima-ris"><span class="qz-stima-asse"></span>'+(c.valore_esatto!=null&&+c.tolleranza>0?'<i class="qz-stima-tol" style="left:'+pos(+c.valore_esatto-+c.tolleranza)+'%;width:'+(pos(+c.valore_esatto+ +c.tolleranza)-pos(+c.valore_esatto-+c.tolleranza))+'%"></i>':'')+
+   (c.valore_esatto!=null?'<i class="qz-stima-ok" style="left:'+pos(c.valore_esatto)+'%"></i>':'')+vals.map(v=>'<i class="qz-stima-p" style="left:'+pos(v)+'%"></i>').join('')+'</div>'+
+   '<div class="qz-stima-mm"><span>'+fmtN(mn)+unita(d)+'</span><span>'+vals.length+' '+(vals.length===1?'stima':'stime')+'</span><span>'+fmtN(mx)+unita(d)+'</span></div>'}
+ const SC=[['basso','Basso','0,5×'],['normale','Normale','1×'],['alto','Alto','2×']];
+ function scommessaHtml(d,sc){if(!d||!d.scommessa||d.tipo==='sondaggio')return '';return '<div class="qz-scomm" role="group" aria-label="Scommessa"><span class="qz-muted">Scommessa:</span>'+
+  SC.map(([k,n,m])=>'<button type="button" class="qz-scb'+((sc||'normale')===k?' on':'')+'" data-sc="'+k+'" aria-pressed="'+((sc||'normale')===k)+'">'+n+' <small>'+m+'</small></button>').join('')+'</div>'}
+ function legaScommessa(box,get,set){box.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{set(b.dataset.sc);box.querySelectorAll('[data-sc]').forEach(x=>{const on=x.dataset.sc===b.dataset.sc;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})})}
+ function mescolaVista(d){const a=d.opzioni.map((_,k)=>k);let h=0;for(const ch of String(d.id))h=(h*31+ch.charCodeAt(0))>>>0;for(let i=a.length-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);const x=a[i];a[i]=a[j];a[j]=x}
+  if(a.length>1&&a.every((k,i)=>k===i))a.reverse();return a}
+ // contenuto della domanda aperta per Pin, Stima e Ordinamento (telefono)
+ async function specialePlay(st,d){const risp=haRisposto(d);let b='';
+  if(d.tipo==='pin'){const mio=risp&&d.mia_risposta&&!Array.isArray(d.mia_risposta)?d.mia_risposta:(V.pinD===d.id?V.pin:null);
+   b+=await pinHtml(d,{tocca:!risp,mio});if(!risp)b+='<p class="qz-center qz-muted">'+(mio?'Pin messo: puoi toccare di nuovo per spostarlo.':'Tocca l\'immagine per mettere il pin.')+'</p><button class="qz-btn" data-qz-inv'+(mio?'':' disabled')+'>Invia il pin</button>'}
+  else if(d.tipo==='stima'){const v=risp&&d.mia_risposta&&d.mia_risposta.valore!=null?d.mia_risposta.valore:(V.stimaD===d.id?V.stima:null);
+   b+=stimaHtml(d,v,risp);if(!risp)b+='<button class="qz-btn" data-qz-inv>Invia la stima</button>'}
+  else if(d.tipo==='ordine'){if(V.ordD!==d.id){V.ordD=d.id;V.ord=d.opzioni.map((_,k)=>k)}
+   // a domanda aperta gli elementi arrivano già mescolati e rinumerati: si mandano le posizioni mostrate
+   b+=ordineHtml(d.opzioni.map((t,k)=>({k,testo:t})),risp?d.opzioni.map((_,k)=>k):V.ord,true&&risp);if(!risp)b+='<button class="qz-btn" data-qz-inv>Invia l\'ordine</button>'}
+  return b}
+ function legaSpecialePlay(d){const box=V.el;
+  if(d.tipo==='pin')legaPin(box,d,(x,y,w)=>{V.pinD=d.id;V.pin={x,y};segnaPin(w,x,y);const b=box.querySelector('[data-qz-inv]');if(b)b.disabled=false});
+  if(d.tipo==='stima'){if(V.stimaD!==d.id){V.stimaD=d.id;V.stima=stimaVal(d,null)}legaStima(box,d,()=>V.stima,v=>{V.stima=v})}
+  if(d.tipo==='ordine')legaOrdine(box,V.ord,()=>disegna());
+  const inv=box.querySelector('[data-qz-inv]');if(inv)inv.onclick=()=>{
+   if(d.tipo==='pin'){if(V.pinD!==d.id||!V.pin)return;rispondi(d.id,{x:V.pin.x,y:V.pin.y})}
+   else if(d.tipo==='stima')rispondi(d.id,{valore:stimaVal(d,V.stimaD===d.id?V.stima:null)});
+   else rispondi(d.id,V.ord.slice())}}
+ async function specialeProjAperta(d){if(d.tipo==='pin')return (await pinHtml(d,{}))+'<p class="qz-center qz-muted">Tocca l\'immagine sul telefono per mettere il pin</p>';
+  if(d.tipo==='stima'){const c=d.config||{};return '<p class="qz-center">Scegli un valore tra <b>'+fmtN(c.min)+unita(d)+'</b> e <b>'+fmtN(c.max)+unita(d)+'</b> sul telefono</p>'}
+  return '<ul class="qz-ord ris mescolati">'+mescolaVista(d).map(k=>'<li class="qz-ordi"><span class="qz-t">'+esc(d.opzioni[k])+'</span></li>').join('')+'</ul><p class="qz-center qz-muted">Metti gli elementi nell\'ordine giusto sul telefono</p>'}
+ async function specialeRisultati(d,mio){if(d.tipo==='pin')return (await pinHtml(d,{soluzione:true,giocatori:true,mio:mio&&!Array.isArray(mio)?mio:null}))+'<p class="qz-center qz-muted"><i class="qzpin-lg b"></i> bersaglio e raggio · <i class="qzpin-lg g"></i> pin dei giocatori'+(mio&&!Array.isArray(mio)?' · <i class="qzpin-lg m"></i> il tuo pin':'')+'</p>';
+  if(d.tipo==='stima')return stimaRisHtml(d);
+  return ordineGiustoHtml(d)}
+ function esitoHtml(d){const mia=haRisposto(d);const pts=+d.miei_punti||0;
+  if(d.tipo==='sondaggio')return '<div class="qz-msg">Grazie per il voto!</div>';
+  if(!mia)return '<div class="qz-msg ko">Non hai risposto in tempo.</div>';
+  if(d.mia_corretta)return '<div class="qz-msg ok">Risposta giusta! +'+pts+' punti</div>';
+  if(pts>0)return '<div class="qz-msg ok">Risposta parziale: +'+pts+' punti</div>';
+  return '<div class="qz-msg ko">Risposta sbagliata'+(pts<0?': '+pts+' punti':'')+'.</div>'}
+ // squadre
+ const nomeSq=(st,id)=>{const s=(st.squadre||[]).find(x=>x.id===id);return s?s.nome:''};
+ const coloreSq=c=>/^#[0-9A-Fa-f]{6}$/.test(c||'')?c:'#888';
+ function squadreLobbyHtml(st,conNomi){if(!st.modalita_squadre)return '';const ps=st.partecipanti||[];
+  return '<div class="qz-sqs">'+(st.squadre||[]).map(s=>{const m=ps.filter(p=>p.squadra_id===s.id);return '<div class="qz-sq" style="--sq:'+coloreSq(s.colore)+'"><b>'+esc(s.nome)+'</b><span>'+m.length+'</span>'+
+   (conNomi?'<div class="qz-lobby">'+m.map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>':'')+'</div>'}).join('')+'</div>'+
+   (ps.some(p=>!p.squadra_id)?'<p class="qz-center qz-muted">'+ps.filter(p=>!p.squadra_id).length+' senza squadra</p>':'')}
+ function sceltaSquadraHtml(st){if(!st.modalita_squadre)return '';return '<div class="qz-center"><b>Scegli la tua squadra</b></div><div class="qz-sqs scelta">'+(st.squadre||[]).map(s=>'<button type="button" class="qz-sqb'+(st.mia_squadra===s.id?' on':'')+'" style="--sq:'+coloreSq(s.colore)+'" data-sq="'+esc(s.id)+'" aria-pressed="'+(st.mia_squadra===s.id)+'">'+esc(s.nome)+'</button>').join('')+'</div>'+
+  (st.mia_squadra?'':'<p class="qz-center qz-muted">Non hai ancora scelto una squadra.</p>')}
+ function legaSceltaSquadra(){if(!V)return;V.el.querySelectorAll('[data-sq]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{V.st=await rpc('quiz_squadra_scegli',{p_sessione:V.sid,p_squadra:b.dataset.sq});V.ultimo=null;await disegna()}catch(e){err(e);b.disabled=false}})}
+ function classificaSquadreHtml(cl){cl=cl||[];return '<div class="qz-sqcl"><div class="qz-sqcl-h"><span>Squadra</span><span>Media</span><span>Totale</span><span>Giocatori</span></div>'+
+  (cl.map(s=>'<div class="'+(s.mia?'io':'')+'" style="--sq:'+coloreSq(s.colore)+'"><span><i></i>'+s.pos+'. '+esc(s.nome)+(s.mia?' (la tua)':'')+'</span><span>'+s.media+'</span><span>'+s.totale+'</span><span>'+s.n_giocatori+'</span></div>').join('')||'<div><span>Nessuna squadra.</span></div>')+'</div>'}
+ function podioSquadre(cl){const top=(cl||[]).filter(x=>x.pos<=3);const by=p=>top.filter(x=>x.pos===p);const col=p=>{const xs=by(p);return '<div class="qz-pd p'+p+'" style="--sq:'+coloreSq(xs[0]&&xs[0].colore)+'"><div class="qz-pn">'+(xs.map(x=>esc(x.nome)).join('<br>')||'—')+'</div><div class="qz-pp">'+(xs[0]?'media '+xs[0].media:'')+'</div><div class="qz-pb">'+p+'</div></div>'};
+  return '<div class="qz-podio qz-podio-sq">'+col(2)+col(1)+col(3)+'</div>'}
+ function squadreStaffHtml(st){if(st.stato!=='bozza'&&st.stato!=='lobby')return '';const att=!!st.modalita_squadre;
+  const sq=(V.sqEdit&&V.sqEdit.length?V.sqEdit:(st.squadre&&st.squadre.length?st.squadre:[{id:'rosso',nome:'Rosso',colore:'#E5484D'},{id:'blu',nome:'Blu',colore:'#2563EB'},{id:'oro',nome:'Oro',colore:'#f2b134'},{id:'verde',nome:'Verde',colore:'#10B981'}]));
+  return '<div class="qz-sqcfg" data-sqbox><label class="qz-ckt"><input type="checkbox" data-sqatt'+(att?' checked':'')+'> Modalità Squadre</label>'+
+   (att?'<div class="qz-sqrighe">'+sq.map((s,i)=>'<div class="qz-sqr"><input type="color" data-sqc="'+i+'" value="'+coloreSq(s.colore)+'" aria-label="Colore squadra"><input data-sqn="'+i+'" maxlength="24" value="'+esc(s.nome)+'" aria-label="Nome squadra">'+(sq.length>2?'<button type="button" class="qz-btn sec" data-sqdel="'+i+'">Togli</button>':'')+'</div>').join('')+'</div>'+
+    '<div class="qz-actions">'+(sq.length<6?'<button type="button" class="qz-btn sec" data-sqadd>Aggiungi squadra</button>':'')+'<button type="button" class="qz-btn" data-sqsave>Salva squadre</button></div>':'')+'</div>'}
+ function leggiSqEdit(){if(!V)return;const righe=[...V.el.querySelectorAll('[data-sqn]')];if(!righe.length)return;const base=V.sqEdit||V.st.squadre||[];
+  V.sqEdit=righe.map((inp,i)=>({id:(base[i]&&base[i].id)||('sq'+(i+1)+'_'+Math.random().toString(36).slice(2,6)),nome:inp.value,colore:(V.el.querySelector('[data-sqc="'+i+'"]')||{}).value||'#888888'}))}
+ function legaSquadreStaff(st){if(!V)return;const t=V.el.querySelector('[data-sqatt]');if(!t)return;
+  const salva=async(att,sq)=>{try{V.st=await rpc('quiz_squadre_imposta',{p_sessione:V.sid,p_attiva:att,p_squadre:sq||null});V.sqEdit=null;V.ultimo=null;await disegna()}catch(e){err(e)}};
+  t.onchange=()=>salva(t.checked,null);
+  const add=V.el.querySelector('[data-sqadd]');if(add)add.onclick=()=>{leggiSqEdit();const pal=[['viola','Viola','#8B5CF6'],['rosa','Rosa','#EC4899'],['ciano','Ciano','#06B6D4'],['arancio','Arancio','#F97316'],['lime','Lime','#84CC16'],['grigio','Grigio','#6B7280']];
+   const ids=new Set((V.sqEdit||[]).map(s=>s.id));const p=pal.find(x=>!ids.has(x[0]))||['sq'+Date.now().toString(36),'Squadra','#6B7280'];V.sqEdit=(V.sqEdit||[]).concat([{id:p[0],nome:p[1],colore:p[2]}]);disegna()};
+  V.el.querySelectorAll('[data-sqdel]').forEach(b=>b.onclick=()=>{leggiSqEdit();V.sqEdit.splice(+b.dataset.sqdel,1);disegna()});
+  const sv=V.el.querySelector('[data-sqsave]');if(sv)sv.onclick=()=>{leggiSqEdit();salva(true,(V.sqEdit||[]).map(s=>({id:s.id,nome:String(s.nome||'').trim(),colore:s.colore})))}}
+
  // ---------- Proiettore ----------
  async function disegnaProj(st){const d=st.domanda;let h=testa('<span class="qz-nome" style="font-size:18px">'+esc(st.titolo)+'</span>');let b='';
   const nD=st.idx>=0?'Domanda '+(st.idx+1)+' di '+st.n_domande:'';
   if(st.stato==='bozza'||st.stato==='lobby'){const link=linkStanza(st.codice_stanza);
    b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-center">'+(st.stato==='bozza'?'<p class="qz-muted">Il quiz non è ancora aperto.</p>':'<p>Entra dall\'app: <b>Eventi → '+esc(st.titolo)+'</b> oppure inquadra il QR</p>')+'</div>'+
     '<div class="qz-center" style="display:flex;gap:24px;justify-content:center;align-items:center;flex-wrap:wrap"><div class="qz-code"><small>Codice stanza</small><b style="font-size:56px">'+esc(st.codice_stanza||'')+'</b></div>'+(st.codice_stanza?'<div class="qz-qr">'+QR.svg(link)+'</div>':'')+'</div>'+
-    '<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+'</p><div class="qz-lobby">'+(st.partecipanti||[]).map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>'}
-  else if(st.stato==='domanda_aperta'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(d.punti_doppi?' <span class="qz-tag">Punti doppi ×2</span>':'')+'</div><div class="qz-q">'+esc(d.testo)+'</div>'+
-    '<div class="qz-mid">'+timerHtml()+(await imgHtml(d)||'<div></div>')+'<div class="qz-count"><b>'+d.n_risposte+' / '+st.n_partecipanti+'</b><small>risposte</small></div></div>'+
-    (d.tipo==='multipla_tutti'?'<p class="qz-muted">Si possono scegliere più risposte</p>':'')+tessere(d,{})}
-  else if(st.stato==='risposta_chiusa'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span></div><div class="qz-q">'+esc(d.testo)+'</div>'+(await imgHtml(d))+barre(d)+
-    (d.tipo==='sondaggio'?'<p class="qz-muted">Sondaggio: nessuna risposta giusta</p>':'<p class="qz-center">Risposta giusta: <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></p>')}
-  else if(st.stato==='classifica'){b='<div class="qz-big">Classifica</div><div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span></div>'+classificaHtml(st.classifica,8)}
-  else if(st.stato==='conclusa'){b=coriandoli()+'<div class="qz-big">Podio finale</div>'+podio(st.podio||st.classifica)+'<div style="max-width:600px;margin:auto;width:100%">'+classificaHtml(st.classifica,10)+'</div>'}
+    '<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+(st.modalita_squadre?' · <span class="qz-tag">Quiz a squadre</span>':'')+'</p>'+
+    (st.modalita_squadre&&st.stato==='lobby'?squadreLobbyHtml(st,true):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>')}
+  else if(st.stato==='domanda_aperta'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(d.punti_doppi?' <span class="qz-tag">Punti doppi ×2</span>':'')+(d.scommessa?' <span class="qz-tag">Scommessa</span>':'')+'</div><div class="qz-q">'+esc(d.testo)+'</div>'+
+    '<div class="qz-mid">'+timerHtml()+(d.tipo==='pin'?(await pinHtml(d,{})):((await imgHtml(d))||'<div></div>'))+'<div class="qz-count"><b>'+d.n_risposte+' / '+st.n_partecipanti+'</b><small>risposte</small></div></div>'+
+    (d.tipo==='multipla_tutti'?'<p class="qz-muted">Si possono scegliere più risposte</p>':'')+
+    (speciale(d)?(d.tipo==='pin'?'<p class="qz-center qz-muted">Tocca l\'immagine sul telefono per mettere il pin</p>':d.tipo==='stima'?'<p class="qz-center">Scegli un valore tra <b>'+fmtN((d.config||{}).min)+unita(d)+'</b> e <b>'+fmtN((d.config||{}).max)+unita(d)+'</b> sul telefono</p>'
+      :'<ul class="qz-ord ris mescolati">'+mescolaVista(d).map(k=>'<li class="qz-ordi"><span class="qz-t">'+esc(d.opzioni[k])+'</span></li>').join('')+'</ul><p class="qz-center qz-muted">Metti gli elementi nell\'ordine giusto sul telefono</p>'):tessere(d,{}))}
+  else if(st.stato==='risposta_chiusa'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span></div><div class="qz-q">'+esc(d.testo)+'</div>'+
+    (speciale(d)?await specialeRisultati(d,null):(await imgHtml(d))+barre(d)+
+    (d.tipo==='sondaggio'?'<p class="qz-muted">Sondaggio: nessuna risposta giusta</p>':'<p class="qz-center">Risposta giusta: <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></p>'))}
+  else if(st.stato==='classifica'){b='<div class="qz-big">'+(st.modalita_squadre&&st.classifica_squadre?'Classifica a squadre':'Classifica')+'</div><div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span></div>'+
+    (st.modalita_squadre&&st.classifica_squadre?classificaSquadreHtml(st.classifica_squadre)+'<div class="qz-center"><span class="qz-tag">Classifica individuale</span></div>':'')+classificaHtml(st.classifica,st.modalita_squadre?5:8)}
+  else if(st.stato==='conclusa'){b=coriandoli()+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre)+'<div class="qz-big">Podio individuale</div>':'<div class="qz-big">Podio finale</div>')+podio(st.podio||st.classifica)+'<div style="max-width:600px;margin:auto;width:100%">'+classificaHtml(st.classifica,10)+'</div>'}
   V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>'}
  const linkStanza=cod=>location.origin+location.pathname+'#quiz/'+encodeURIComponent(cod||'');
 
@@ -115,47 +230,57 @@ const QUIZ=(()=>{
  async function disegnaPlay(st){const d=st.domanda;let b='';const mio='<span class="qz-tag">'+st.mio_punteggio+' punti</span>';
   let h='<div class="qz-top">'+logo()+'<span class="qz-sp"></span>'+mio+'<button class="qz-x" data-qz-x aria-label="Chiudi">'+PGICO.i('✕')+'</button></div>';
   if(!st.partecipo&&st.stato!=='conclusa'){b='<div class="qz-msg">Non partecipi a questo quiz.</div>'}
-  if(st.stato==='bozza')b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-msg">Il quiz non è ancora aperto. Resta qui: partirà quando lo staff lo apre.</div>';
-  else if(st.stato==='lobby')b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-msg">Sei dentro! Aspetta che lo staff inizi.</div><p class="qz-center"><b>'+st.n_partecipanti+'</b> partecipanti</p><div class="qz-lobby">'+(st.partecipanti||[]).map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>';
-  else if(st.stato==='domanda_aperta'&&d){const mia=Array.isArray(d.mia_risposta);if(V.selD!==d.id){V.selD=d.id;V.sel=new Set()}
+  if(st.stato==='bozza')b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-msg">Il quiz non è ancora aperto. Resta qui: partirà quando lo staff lo apre.</div>'+(st.partecipo?sceltaSquadraHtml(st):'');
+  else if(st.stato==='lobby')b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-msg">Sei dentro! Aspetta che lo staff inizi.</div>'+(st.partecipo?sceltaSquadraHtml(st):'')+'<p class="qz-center"><b>'+st.n_partecipanti+'</b> partecipanti</p>'+
+    (st.modalita_squadre?squadreLobbyHtml(st,false):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>');
+  else if(st.stato==='domanda_aperta'&&d){const mia=haRisposto(d);if(V.selD!==d.id){V.selD=d.id;V.sel=new Set();V.sc='normale'}
    b='<div class="qz-mid">'+timerHtml()+'<div class="qz-center"><span class="qz-tag">Domanda '+(st.idx+1)+'/'+st.n_domande+'</span>'+(d.punti_doppi?' <span class="qz-tag">×2</span>':'')+'</div><span></span></div>'+
-    '<div class="qz-q">'+esc(d.testo)+'</div>'+(await imgHtml(d));
-   if(mia)b+='<div class="qz-msg ok">Risposta inviata! Aspetta che lo staff chiuda la domanda.</div>'+tessere(d,{dis:true,mia:d.mia_risposta.map(Number)});
+    '<div class="qz-q">'+esc(d.testo)+'</div>'+(d.tipo==='pin'?'':(await imgHtml(d)));
+   if(!mia)b+=scommessaHtml(d,V.sc);
+   if(mia)b+='<div class="qz-msg ok">Risposta inviata! Aspetta che lo staff chiuda la domanda.</div>'+(speciale(d)?await specialePlay(st,d):tessere(d,{dis:true,mia:Array.isArray(d.mia_risposta)?d.mia_risposta.map(Number):[]}));
+   else if(speciale(d))b+=await specialePlay(st,d);
    else{b+=tessere(d,{sel:V.sel});if(d.tipo==='multipla_tutti')b+='<button class="qz-btn" data-qz-conf'+(V.sel.size?'':' disabled')+'>Conferma</button>'}}
-  else if(st.stato==='risposta_chiusa'&&d){const mia=Array.isArray(d.mia_risposta);
-   if(d.tipo==='sondaggio')b='<div class="qz-msg">Grazie per il voto!</div>';
-   else if(!mia)b='<div class="qz-msg ko">Non hai risposto in tempo.</div>';
-   else if(d.mia_corretta)b='<div class="qz-msg ok">Risposta giusta! +'+(d.miei_punti||0)+' punti</div>';
-   else b='<div class="qz-msg ko">Risposta sbagliata.</div>';
-   b+='<div class="qz-q">'+esc(d.testo)+'</div>'+barre(d)}
-  else if(st.stato==='classifica')b='<div class="qz-big">Classifica</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti</div>':'')+classificaHtml(st.classifica,5);
-  else if(st.stato==='conclusa')b=coriandoli()+'<div class="qz-big">Quiz concluso!</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti · '+st.mie_giuste+' risposte giuste</div>':'')+podio(st.podio||st.classifica);
+  else if(st.stato==='risposta_chiusa'&&d){b=esitoHtml(d)+'<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,d.mia_risposta):barre(d))}
+  else if(st.stato==='classifica')b='<div class="qz-big">Classifica</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti</div>':'')+
+    (st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre):'')+classificaHtml(st.classifica,5);
+  else if(st.stato==='conclusa')b=coriandoli()+'<div class="qz-big">Quiz concluso!</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti · '+st.mie_giuste+' risposte giuste</div>':'')+
+    (st.modalita_squadre&&st.podio_squadre?'<div class="qz-center"><b>Podio delle squadre</b></div>'+podioSquadre(st.podio_squadre)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre):'')+podio(st.podio||st.classifica);
   V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>';
+  legaSceltaSquadra();
   const dd=st.domanda;
-  if(st.stato==='domanda_aperta'&&dd&&!Array.isArray(dd.mia_risposta)){V.el.querySelectorAll('.qz-opt').forEach(bt=>bt.onclick=async()=>{const oi=+bt.dataset.oi;
+  if(st.stato==='domanda_aperta'&&dd&&!haRisposto(dd)){legaScommessa(V.el,()=>V.sc,v=>{V.sc=v});
+   if(speciale(dd))legaSpecialePlay(dd);
+   else{V.el.querySelectorAll('.qz-opt').forEach(bt=>bt.onclick=async()=>{const oi=+bt.dataset.oi;
     if(dd.tipo==='multipla_tutti'){V.sel.has(oi)?V.sel.delete(oi):V.sel.add(oi);bt.classList.toggle('sel');const cf=V.el.querySelector('[data-qz-conf]');if(cf)cf.disabled=!V.sel.size;return}
     await rispondi(dd.id,[oi])});
-   const cf=V.el.querySelector('[data-qz-conf]');if(cf)cf.onclick=()=>rispondi(dd.id,[...V.sel])}}
- async function rispondi(did,r){if(!V)return;V.el.querySelectorAll('.qz-opt,[data-qz-conf]').forEach(x=>x.disabled=true);
-  try{await rpc('quiz_rispondi',{p_sessione:V.sid,p_domanda:did,p_risposta:r})}catch(e){err(e)}await aggiorna()}
+   const cf=V.el.querySelector('[data-qz-conf]');if(cf)cf.onclick=()=>rispondi(dd.id,[...V.sel])}}}
+ async function rispondi(did,r){if(!V)return;V.el.querySelectorAll('.qz-opt,[data-qz-conf],[data-qz-inv],[data-sc]').forEach(x=>x.disabled=true);
+  const d=V.st&&V.st.domanda;const args={p_sessione:V.sid,p_domanda:did,p_risposta:r};if(d&&d.scommessa&&d.tipo!=='sondaggio')args.p_scommessa=V.sc||'normale';
+  try{await rpc('quiz_rispondi',args)}catch(e){err(e)}await aggiorna()}
 
  // ---------- Telecomando staff ----------
- async function disegnaStaff(st){const d=st.domanda;let b='<div class="qz-center"><b>'+esc(st.titolo)+'</b> · '+esc(STATI[st.stato]||st.stato)+(st.idx>=0&&st.stato!=='conclusa'?' · Domanda '+(st.idx+1)+' di '+st.n_domande:'')+'</div>';
+ async function disegnaStaff(st){const d=st.domanda;let b='<div class="qz-center"><b>'+esc(st.titolo)+'</b> · '+esc(STATI[st.stato]||st.stato)+(st.idx>=0&&st.stato!=='conclusa'?' · Domanda '+(st.idx+1)+' di '+st.n_domande:'')+(st.modalita_squadre?' · <span class="qz-tag">A squadre</span>':'')+'</div>';
   const proj='<button class="qz-btn sec" data-qz-proj>Apri Schermo Proiettore</button>';
-  if(st.stato==='bozza')b+='<div class="qz-msg">Apri la lobby: i soci potranno entrare con il codice <b>'+esc(st.codice_stanza||'')+'</b>.</div><div class="qz-actions"><button class="qz-btn" data-qz-a="lobby">Apri la lobby</button>'+proj+'</div>';
-  else if(st.stato==='lobby')b+='<p class="qz-center"><b>'+st.n_partecipanti+'</b> partecipanti</p><div class="qz-lobby">'+(st.partecipanti||[]).map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div><div class="qz-actions"><button class="qz-btn" data-qz-a="apri">Inizia: apri la prima domanda</button>'+proj+'</div>';
+  const sq=st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre):'';
+  if(st.stato==='bozza')b+=squadreStaffHtml(st)+'<div class="qz-msg">Apri la lobby: i soci potranno entrare con il codice <b>'+esc(st.codice_stanza||'')+'</b>.</div><div class="qz-actions"><button class="qz-btn" data-qz-a="lobby">Apri la lobby</button>'+proj+'</div>';
+  else if(st.stato==='lobby')b+=squadreStaffHtml(st)+'<p class="qz-center"><b>'+st.n_partecipanti+'</b> partecipanti</p>'+(st.modalita_squadre?squadreLobbyHtml(st,true):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>'<span>'+esc(p.nome)+'</span>').join('')+'</div>')+'<div class="qz-actions"><button class="qz-btn" data-qz-a="apri">Inizia: apri la prima domanda</button>'+proj+'</div>';
   else if(st.stato==='domanda_aperta'&&d){const pc=st.n_partecipanti?Math.round(d.n_risposte*100/st.n_partecipanti):0;
    b+='<div class="qz-center">'+timerHtml()+'<p class="qz-avviso qz-muted" hidden>Tempo guida scaduto: chiudi quando vuoi.</p></div><div class="qz-q">'+esc(d.testo)+'</div>'+
     '<div><div class="qz-center"><b>'+d.n_risposte+' / '+st.n_partecipanti+'</b> risposte</div><div class="qz-prog"><i style="width:'+pc+'%"></i></div></div>'+
-    (d.tipo==='sondaggio'?'<div class="qz-staff-corr">Sondaggio: nessuna risposta giusta</div>':'<div class="qz-staff-corr">Risposta giusta (solo staff): <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></div>')+
+    (d.tipo==='sondaggio'?'<div class="qz-staff-corr">Sondaggio: nessuna risposta giusta</div>'
+     :d.tipo==='pin'?'<div class="qz-staff-corr">Bersaglio (solo staff)</div>'+await pinHtml(d,{soluzione:true})
+     :d.tipo==='stima'?'<div class="qz-staff-corr">Valore esatto (solo staff): <b>'+fmtN((d.config||{}).valore_esatto)+unita(d)+'</b></div>'
+     :d.tipo==='ordine'?'<div class="qz-staff-corr">Ordine giusto (solo staff): <b>'+(d.corrette||[]).map(i=>esc(d.opzioni[i])).join(' → ')+'</b></div>'
+     :'<div class="qz-staff-corr">Risposta giusta (solo staff): <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></div>')+
     '<div class="qz-actions"><button class="qz-btn red" data-qz-a="chiudi">Chiudi domanda e mostra risposta</button>'+proj+'<button class="qz-btn sec" data-qz-a="concludi">Termina il quiz</button></div>'}
   else if(st.stato==='risposta_chiusa'&&d){const ultima=st.idx+1>=st.n_domande;
-   b+='<div class="qz-q">'+esc(d.testo)+'</div>'+barre(d)+'<div class="qz-actions"><button class="qz-btn" data-qz-a="classifica">Mostra classifica / Podio</button>'+
+   b+='<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,null):barre(d))+sq+'<div class="qz-actions"><button class="qz-btn" data-qz-a="classifica">Mostra classifica / Podio</button>'+
     (ultima?'<button class="qz-btn red" data-qz-a="concludi">Termina e mostra il podio finale</button>':'<button class="qz-btn sec" data-qz-a="prossima">Prossima domanda</button>')+proj+'</div>'}
-  else if(st.stato==='classifica'){const ultima=st.idx+1>=st.n_domande;b+='<div class="qz-big">Classifica</div>'+classificaHtml(st.classifica,10)+'<div class="qz-actions">'+
+  else if(st.stato==='classifica'){const ultima=st.idx+1>=st.n_domande;b+=sq+'<div class="qz-big">Classifica</div>'+classificaHtml(st.classifica,10)+'<div class="qz-actions">'+
     (ultima?'<button class="qz-btn red" data-qz-a="concludi">Termina e mostra il podio finale</button>':'<button class="qz-btn" data-qz-a="prossima">Prossima domanda</button>')+proj+'</div>'}
-  else if(st.stato==='conclusa')b+=coriandoli()+'<div class="qz-big">Podio finale</div>'+podio(st.podio||st.classifica)+classificaHtml(st.classifica,10)+'<div class="qz-actions">'+proj+'<button class="qz-btn sec" data-qz-a="lobby">Riapri la lobby (rigioca)</button></div>'+(st.exp_assegnata?'<p class="qz-muted">Esperienza assegnata ai partecipanti.</p>':'');
+  else if(st.stato==='conclusa')b+=coriandoli()+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre):'')+'<div class="qz-big">Podio finale</div>'+podio(st.podio||st.classifica)+classificaHtml(st.classifica,10)+'<div class="qz-actions">'+proj+'<button class="qz-btn sec" data-qz-a="lobby">Riapri la lobby (rigioca)</button></div>'+(st.exp_assegnata?'<p class="qz-muted">Esperienza assegnata ai partecipanti.</p>':'');
   V.el.innerHTML=testa('<span class="qz-tag">Regia</span>')+'<div class="qz-body">'+b+'</div>';
+  legaSquadreStaff(st);
   V.el.querySelectorAll('[data-qz-a]').forEach(bt=>bt.onclick=async()=>{const a=bt.dataset.qzA;if(a==='concludi'&&!await modal('Terminare il quiz? I partecipanti ricevono l\'esperienza.',{okL:'Termina'}))return;
    bt.disabled=true;try{V.st=await rpc('quiz_regia',{p_sessione:V.sid,p_azione:a});V.ultimo=null;await disegna()}catch(e){err(e);bt.disabled=false}});
   const pb=V.el.querySelector('[data-qz-proj]');if(pb)pb.onclick=()=>{const sid=V.sid;apriVista('proj',sid)}}
@@ -201,46 +326,159 @@ const QUIZ=(()=>{
    try{const p=await rpc('quiz_lib_elimina',{p_id:b.dataset.elim});await IMG.togli(p);toast('Quiz eliminato');ricarica()}catch(x){err(x)}})}
 
  // ---------- editor ----------
- const nuovaD=()=>({tipo:'scelta_multipla',testo:'',opzioni:['','','',''],corrette:[0],immagine:null,punti_doppi:false,secondi_guida:20});
- async function editor(id,dopo){let qz={titolo:'',domande:[nuovaD()]};if(id){try{qz=await rpc('quiz_lib_leggi',{p_id:id})}catch(x){return err(x)}}
+ const nuovaD=()=>({tipo:'scelta_multipla',testo:'',opzioni:['','','',''],corrette:[0],immagine:null,punti_doppi:false,secondi_guida:20,config:{},scommessa:false});
+ const TIPI_OK=Object.keys(TIPI);
+ const senzaOpz=t=>t==='pin'||t==='stima';
+ const cfgStima=()=>({min:0,max:100,step:1,valore_esatto:50,tolleranza:0,unita:''});
+ const num=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null};
+ function normalizzaD(d){d={...d};d.opzioni=(d.opzioni||[]).slice();d.corrette=(d.corrette||[]).map(Number);d.config=(d.config&&typeof d.config==='object'&&!Array.isArray(d.config))?{...d.config}:{};
+  d.scommessa=!!d.scommessa&&d.tipo!=='sondaggio';if(d.tipo==='stima')d.config={...cfgStima(),...d.config};if(d.tipo==='pin')d.config={raggio:12,...d.config};return d}
+ // ---------- Import / Export JSON della libreria ----------
+ const IMG_RE=/^quiz\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9]{6,20}\.(webp|jpg|png)$/;
+ function esportaQuiz(titolo,ds){
+  const domande=ds.map(d=>{const o={tipo:d.tipo,testo:d.testo,punti_doppi:!!d.punti_doppi,secondi_guida:+d.secondi_guida||20,scommessa:!!d.scommessa&&d.tipo!=='sondaggio'};
+   if(d.tipo==='pin'){const c=d.config||{};o.opzioni=[];o.corrette=[];o.config={x:num(c.x),y:num(c.y),raggio:num(c.raggio)||12}}
+   else if(d.tipo==='stima'){const c={...cfgStima(),...(d.config||{})};o.opzioni=[];o.corrette=[];o.config={min:num(c.min),max:num(c.max),step:num(c.step),valore_esatto:num(c.valore_esatto),tolleranza:num(c.tolleranza)||0};if(String(c.unita||'').trim())o.config.unita=String(c.unita).trim()}
+   else{o.opzioni=(d.tipo==='vero_falso'?['Vero','Falso']:d.opzioni).slice();o.corrette=d.tipo==='sondaggio'?[]:d.tipo==='ordine'?d.opzioni.map((_,i)=>i):d.corrette.slice()}
+   // solo il percorso interno dell'immagine: mai URL firmati, token o altri dati
+   if(d.immagine&&IMG_RE.test(d.immagine))o.immagine=d.immagine;
+   return o});
+  return {formato:'pergioco-quiz',versione:1,titolo:String(titolo||'').trim(),domande}}
+ function importaQuiz(txt){
+  let j;try{j=JSON.parse(txt)}catch(e){throw new Error('Il file non è un JSON valido')}
+  if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('Struttura non valida: serve un oggetto con titolo e domande');
+  if(j.formato!=null&&j.formato!=='pergioco-quiz')throw new Error('Questo file non è un quiz della libreria');
+  const titolo=typeof j.titolo==='string'?j.titolo.trim():'';
+  if(!titolo||titolo.length>120||/[<>]/.test(titolo))throw new Error('Titolo del quiz mancante o non valido (massimo 120 caratteri)');
+  if(!Array.isArray(j.domande)||j.domande.length<1||j.domande.length>50)throw new Error('Il quiz deve avere da 1 a 50 domande');
+  const KQ=['tipo','testo','opzioni','corrette','immagine','punti_doppi','secondi_guida','config','scommessa','id'];
+  const domande=j.domande.map((d,i)=>{const n=i+1,bad=m=>{throw new Error('Domanda '+n+': '+m)};
+   if(!d||typeof d!=='object'||Array.isArray(d))bad('struttura non valida');
+   const extra=Object.keys(d).filter(k=>!KQ.includes(k));if(extra.length)bad('campo non ammesso «'+extra[0]+'»');
+   if(typeof d.tipo!=='string'||!TIPI_OK.includes(d.tipo))bad('tipo di domanda non ammesso'+(typeof d.tipo==='string'?' («'+d.tipo.slice(0,30)+'»)':'')+': niente risposte a testo libero');
+   if(typeof d.testo!=='string'||!d.testo.trim()||d.testo.length>300||/[<>]/.test(d.testo))bad('testo mancante o non valido');
+   const o=normalizzaD({tipo:d.tipo,testo:d.testo.trim(),opzioni:[],corrette:[],immagine:null,punti_doppi:d.punti_doppi===true,secondi_guida:d.secondi_guida==null?20:d.secondi_guida,scommessa:d.scommessa===true,config:{}});
+   if(!Number.isInteger(+o.secondi_guida)||+o.secondi_guida<5||+o.secondi_guida>120)bad('tempo guida da 5 a 120 secondi');
+   o.secondi_guida=+o.secondi_guida;
+   if(d.immagine!=null&&d.immagine!==''){if(typeof d.immagine!=='string'||!IMG_RE.test(d.immagine))bad('immagine non valida (niente URL o link firmati)');o.immagine=d.immagine}
+   const cf=d.config==null?{}:d.config;if(typeof cf!=='object'||Array.isArray(cf))bad('configurazione non valida');
+   if(d.tipo==='vero_falso')o.opzioni=['Vero','Falso'];
+   else if(!senzaOpz(d.tipo)){if(!Array.isArray(d.opzioni)||d.opzioni.some(x=>typeof x!=='string'||!x.trim()||x.length>120||/[<>]/.test(x)))bad('risposte mancanti o non valide');
+    o.opzioni=d.opzioni.map(x=>x.trim());const k=o.opzioni.length;
+    if(d.tipo==='ordine'){if(k<3||k>4)bad('l\'ordinamento ha bisogno di 3 o 4 elementi')}else if(k<2||k>4)bad('servono da 2 a 4 risposte')}
+   const corr=d.corrette==null?[]:d.corrette;
+   if(!Array.isArray(corr)||corr.some(x=>!Number.isInteger(x)||x<0||x>=o.opzioni.length))bad('risposta giusta non valida');
+   if(d.tipo==='ordine')o.corrette=o.opzioni.map((_,k)=>k);
+   else if(d.tipo==='sondaggio'||senzaOpz(d.tipo)){if(corr.length)bad('questa domanda non ha risposte giuste elencate');o.corrette=[]}
+   else{if(!corr.length)bad('manca la risposta giusta');if(d.tipo!=='multipla_tutti'&&new Set(corr).size!==1)bad('serve una sola risposta giusta');o.corrette=[...new Set(corr)].sort((a,b)=>a-b)}
+   if(d.tipo==='pin'){const x=num(cf.x),y=num(cf.y),r=cf.raggio==null?12:num(cf.raggio);
+    if(x==null||y==null||x<0||x>100||y<0||y>100)bad('Pin: manca il bersaglio (x, y da 0 a 100)');
+    if(r==null||r<5||r>25)bad('Pin: raggio da 5 a 25');
+    if(!o.immagine)bad('la domanda Pin ha bisogno di un\'immagine');
+    o.config={x,y,raggio:r}}
+   else if(d.tipo==='stima'){const mn=num(cf.min),mx=num(cf.max),st=cf.step==null?1:num(cf.step),ve=num(cf.valore_esatto),tl=cf.tolleranza==null?0:num(cf.tolleranza);
+    if(mn==null||mx==null||mn>=mx||Math.abs(mn)>1e9||Math.abs(mx)>1e9)bad('Stima: minimo e massimo non validi');
+    if(st==null||st<=0||st>mx-mn)bad('Stima: passo non valido');
+    if(ve==null||ve<mn||ve>mx)bad('Stima: il valore esatto deve stare tra minimo e massimo');
+    if(tl==null||tl<0||tl>mx-mn)bad('Stima: tolleranza non valida');
+    const un=cf.unita==null?'':cf.unita;if(typeof un!=='string'||un.length>20||/[<>]/.test(un))bad('Stima: unità non valida (massimo 20 caratteri)');
+    o.config={min:mn,max:mx,step:st,valore_esatto:ve,tolleranza:tl,unita:un.trim()}}
+   else if(Object.keys(cf).length)bad('configurazione non prevista per questo tipo');
+   if(d.tipo==='immagine_svelamento'&&!o.immagine)bad('la domanda a svelamento ha bisogno di un\'immagine');
+   return o});
+  return {titolo,domande}}
+ function scarica(nome,testo){const b=new Blob([testo],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');
+  a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+
+ async function editor(id,dopo,pre){let qz={titolo:'',domande:[nuovaD()]};if(id){try{qz=await rpc('quiz_lib_leggi',{p_id:id})}catch(x){return err(x)}}
+  if(pre)qz={titolo:pre.titolo,domande:pre.domande};
   const cartella=id||crypto.randomUUID();const nuoveImg=[];
-  const o=openPanel('<div class="qzed"><h3>'+(id?'Modifica quiz':'Nuovo quiz')+'</h3><label>Titolo del quiz *</label><input id="qzt" maxlength="120" value="'+esc(qz.titolo||'')+'"><div id="qzds"></div>'+
+  const o=openPanel('<div class="qzed"><h3>'+(id?'Modifica quiz':'Nuovo quiz')+'</h3><div class="row qz-io"><button type="button" class="s" id="qzexp">Esporta JSON</button><button type="button" class="s" id="qzimp">Importa JSON</button><input type="file" id="qzimpf" accept="application/json,.json" hidden></div>'+
+   '<label>Titolo del quiz *</label><input id="qzt" maxlength="120" value="'+esc(qz.titolo||'')+'"><div id="qzds"></div>'+
    '<button type="button" class="s" id="qzadd">+ Aggiungi domanda</button><div class="mbt"><button type="button" class="s" data-close>Annulla</button><button type="button" class="p" id="qzsave">Salva quiz</button></div></div>',true);
-  const ds=qz.domande.map(d=>({...d,opzioni:(d.opzioni||[]).slice(),corrette:(d.corrette||[]).map(Number)}));
+  o.classList.add('qz-mdl');
+  let ds=qz.domande.map(normalizzaD);
   const box=o.querySelector('#qzds');
-  const leggi=()=>{box.querySelectorAll('.qzd').forEach(el=>{const i=+el.dataset.i,d=ds[i];d.tipo=el.querySelector('.qztipo').value;d.testo=el.querySelector('.qztesto').value;
+  const leggi=()=>{box.querySelectorAll('.qzd').forEach(el=>{const i=+el.dataset.i,d=ds[i];const prima=el.dataset.tipo;d.tipo=el.querySelector('.qztipo').value;d.testo=el.querySelector('.qztesto').value;
     d.secondi_guida=+el.querySelector('.qzsec').value||20;d.punti_doppi=el.querySelector('.qzdoppi').checked;
-    if(d.tipo==='vero_falso')d.opzioni=['Vero','Falso'];else d.opzioni=[...el.querySelectorAll('.qzopt')].map(x=>x.value);
-    d.corrette=[...el.querySelectorAll('.qzcorr:checked')].map(x=>+x.value)})};
-  async function render(){box.innerHTML=ds.map((d,i)=>'<div class="qzd" data-i="'+i+'"><div class="row" style="justify-content:space-between"><b>Domanda '+(i+1)+'</b><span>'+(i>0?'<button type="button" class="s" data-su>↑</button> ':'')+(i<ds.length-1?'<button type="button" class="s" data-giu>↓</button> ':'')+(ds.length>1?'<button type="button" class="s" data-del>Elimina</button>':'')+'</span></div>'+
+    const sc=el.querySelector('.qzsc');if(sc)d.scommessa=sc.checked;
+    // i campi si leggono in base al tipo con cui la domanda è stata disegnata (il menu può essere già cambiato)
+    if(prima==='vero_falso')d.opzioni=['Vero','Falso'];else if(!senzaOpz(prima))d.opzioni=[...el.querySelectorAll('.qzopt')].map(x=>x.value);
+    if(prima==='pin'){const r=el.querySelector('.qzrag');if(r)d.config={...(d.config||{}),raggio:+r.value}}
+    else if(prima==='stima'){const g=k=>{const x=el.querySelector('[data-st="'+k+'"]');return x?x.value:''};d.config={min:num(g('min')),max:num(g('max')),step:num(g('step')),valore_esatto:num(g('valore_esatto')),tolleranza:num(g('tolleranza')),unita:g('unita')}}
+    else if(prima==='ordine')d.corrette=d.opzioni.map((_,k)=>k);
+    else d.corrette=[...el.querySelectorAll('.qzcorr:checked')].map(x=>+x.value)})};
+  const corpoTipo=d=>{
+   if(d.tipo==='pin'){const c=d.config||{};return '<p class="muted">Tocca l\'immagine per mettere il bersaglio'+(c.x!=null&&c.y!=null?' (bersaglio: '+c.x+'%, '+c.y+'%)':'.')+'</p>'+
+     '<label>Raggio di tolleranza: <b data-rgv>'+(+c.raggio||12)+'%</b></label><input type="range" class="qzrag" min="5" max="25" step="1" value="'+(+c.raggio||12)+'" aria-label="Raggio di tolleranza">'}
+   if(d.tipo==='stima'){const c={...cfgStima(),...(d.config||{})};const f=(k,l,v)=>'<div><label>'+l+'</label><input type="number" step="any" data-st="'+k+'" value="'+(v==null?'':esc(v))+'"></div>';
+    return '<div class="qzstima-ed">'+f('min','Minimo',c.min)+f('max','Massimo',c.max)+f('step','Passo',c.step)+f('valore_esatto','Valore esatto',c.valore_esatto)+f('tolleranza','Tolleranza (±)',c.tolleranza)+
+     '<div><label>Unità</label><input data-st="unita" maxlength="20" value="'+esc(c.unita||'')+'" placeholder="es. km, anni"></div></div>'}
+   if(d.tipo==='ordine')return '<p class="muted">Scrivi gli elementi nell\'ordine giusto (dal primo all\'ultimo). Durante il gioco arrivano mescolati.</p>'+
+    d.opzioni.map((op,j)=>'<div class="qzop qz-c'+j+'"><span class="qz-l">'+(j+1)+'</span><input class="qzopt" maxlength="120" value="'+esc(op)+'" aria-label="Elemento '+(j+1)+'"><span></span></div>').join('')+
+    '<div class="row">'+(d.opzioni.length<4?'<button type="button" class="s" data-opadd>+ Elemento</button>':'')+(d.opzioni.length>3?'<button type="button" class="s" data-opdel>− Elemento</button>':'')+'</div>';
+   return (d.tipo==='vero_falso'?['Vero','Falso']:d.opzioni).map((op,j)=>'<div class="qzop qz-c'+j+'"><span class="qz-l">'+L[j]+'</span><input class="qzopt" maxlength="120" value="'+esc(op)+'"'+(d.tipo==='vero_falso'?' readonly':'')+' aria-label="Risposta '+L[j]+'">'+
+      (d.tipo==='sondaggio'?'<span></span>':'<label class="lchk" title="Risposta giusta"><input type="'+(d.tipo==='multipla_tutti'?'checkbox':'radio')+'" class="qzcorr" name="qzc'+ds.indexOf(d)+'" value="'+j+'"'+(d.corrette.includes(j)?' checked':'')+'> giusta</label>')+'</div>').join('')+
+    (d.tipo!=='vero_falso'?'<div class="row">'+(d.opzioni.length<4?'<button type="button" class="s" data-opadd>+ Risposta</button>':'')+(d.opzioni.length>2?'<button type="button" class="s" data-opdel>− Risposta</button>':'')+'</div>':'')};
+  async function render(){box.innerHTML=ds.map((d,i)=>'<div class="qzd" data-i="'+i+'" data-tipo="'+esc(d.tipo)+'"><div class="row" style="justify-content:space-between"><b>Domanda '+(i+1)+'</b><span>'+(i>0?'<button type="button" class="s" data-su>↑</button> ':'')+(i<ds.length-1?'<button type="button" class="s" data-giu>↓</button> ':'')+(ds.length>1?'<button type="button" class="s" data-del>Elimina</button>':'')+'</span></div>'+
     '<label>Tipo</label><select class="qztipo">'+Object.entries(TIPI).map(([k,v])=>'<option value="'+k+'"'+(d.tipo===k?' selected':'')+'>'+v+'</option>').join('')+'</select>'+
     '<label>Testo della domanda *</label><input class="qztesto" maxlength="300" value="'+esc(d.testo)+'">'+
-    (d.tipo==='vero_falso'?['Vero','Falso']:d.opzioni).map((op,j)=>'<div class="qzop qz-c'+j+'"><span class="qz-l">'+L[j]+'</span><input class="qzopt" maxlength="120" value="'+esc(op)+'"'+(d.tipo==='vero_falso'?' readonly':'')+' aria-label="Risposta '+L[j]+'">'+
-      (d.tipo==='sondaggio'?'<span></span>':'<label class="lchk" title="Risposta giusta"><input type="'+(d.tipo==='multipla_tutti'?'checkbox':'radio')+'" class="qzcorr" name="qzc'+i+'" value="'+j+'"'+(d.corrette.includes(j)?' checked':'')+'> giusta</label>')+'</div>').join('')+
-    (d.tipo!=='vero_falso'?'<div class="row">'+(d.opzioni.length<4?'<button type="button" class="s" data-opadd>+ Risposta</button>':'')+(d.opzioni.length>2?'<button type="button" class="s" data-opdel>− Risposta</button>':'')+'</div>':'')+
-    '<label>Immagine '+(d.tipo==='immagine_svelamento'?'(obbligatoria)':'(facoltativa)')+'</label><div data-imgprev>'+(d.immagine?'<span class="muted">Immagine caricata</span>':'<span class="muted">Nessuna immagine</span>')+'</div>'+
+    corpoTipo(d)+
+    '<label>Immagine '+(d.tipo==='immagine_svelamento'||d.tipo==='pin'?'(obbligatoria)':'(facoltativa)')+'</label><div data-imgprev>'+(d.immagine?'<span class="muted">Immagine caricata</span>':'<span class="muted">Nessuna immagine</span>')+'</div>'+
     '<input type="file" class="qzfile" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="s" data-img>'+(d.immagine?'Cambia immagine':'Carica immagine')+'</button>'+(d.immagine?' <button type="button" class="s" data-imgdel>Togli immagine</button>':'')+
-    '<div class="row"><div><label>Tempo guida (secondi)</label><input class="qzsec" type="number" min="5" max="120" value="'+(+d.secondi_guida||20)+'"></div><div><label class="lchk" style="margin-top:26px"><input type="checkbox" class="qzdoppi"'+(d.punti_doppi?' checked':'')+'> Punti doppi ×2</label></div></div></div>').join('');
+    '<div class="row"><div><label>Tempo guida (secondi)</label><input class="qzsec" type="number" min="5" max="120" value="'+(+d.secondi_guida||20)+'"></div><div><label class="lchk" style="margin-top:26px"><input type="checkbox" class="qzdoppi"'+(d.punti_doppi?' checked':'')+'> Punti doppi ×2</label></div>'+
+    (d.tipo!=='sondaggio'?'<div><label class="lchk" style="margin-top:26px"><input type="checkbox" class="qzsc"'+(d.scommessa?' checked':'')+'> Scommessa</label></div>':'')+'</div></div>').join('');
    box.querySelectorAll('.qzd').forEach(el=>{const i=+el.dataset.i,d=ds[i];
-    el.querySelector('.qztipo').onchange=()=>{leggi();if(d.tipo==='vero_falso')d.opzioni=['Vero','Falso'];else if(d.opzioni.length<2||d.opzioni.every(x=>x==='Vero'||x==='Falso'))d.opzioni=['','',''];d.corrette=d.corrette.filter(k=>k<d.opzioni.length);render()};
+    el.querySelector('.qztipo').onchange=()=>{leggi();const t=d.tipo;
+     if(t==='vero_falso')d.opzioni=['Vero','Falso'];
+     else if(senzaOpz(t))d.opzioni=[];
+     else if(t==='ordine'){d.opzioni=d.opzioni.filter(x=>x!=='Vero'&&x!=='Falso');while(d.opzioni.length<3)d.opzioni.push('');d.opzioni=d.opzioni.slice(0,4);d.corrette=d.opzioni.map((_,k)=>k)}
+     else if(d.opzioni.length<2||d.opzioni.every(x=>x==='Vero'||x==='Falso'))d.opzioni=['','',''];
+     if(t==='pin')d.config={raggio:12,...(d.config&&d.config.raggio?{raggio:d.config.raggio}:{}),...(d.config&&d.config.x!=null?{x:d.config.x,y:d.config.y}:{})};
+     if(t==='stima'&&(d.config.min==null||d.config.valore_esatto==null))d.config=cfgStima();
+     if(t==='sondaggio')d.scommessa=false;
+     d.corrette=t==='ordine'?d.opzioni.map((_,k)=>k):d.corrette.filter(k=>k<d.opzioni.length);render()};
     const mv=k=>{leggi();const t=ds[i];ds[i]=ds[i+k];ds[i+k]=t;render()};
     if(el.querySelector('[data-su]'))el.querySelector('[data-su]').onclick=()=>mv(-1);if(el.querySelector('[data-giu]'))el.querySelector('[data-giu]').onclick=()=>mv(1);
     if(el.querySelector('[data-del]'))el.querySelector('[data-del]').onclick=()=>{leggi();ds.splice(i,1);render()};
     if(el.querySelector('[data-opadd]'))el.querySelector('[data-opadd]').onclick=()=>{leggi();d.opzioni.push('');render()};
     if(el.querySelector('[data-opdel]'))el.querySelector('[data-opdel]').onclick=()=>{leggi();d.opzioni.pop();d.corrette=d.corrette.filter(k=>k<d.opzioni.length);render()};
+    const rg=el.querySelector('.qzrag');if(rg)rg.oninput=()=>{d.config={...(d.config||{}),raggio:+rg.value};const b=el.querySelector('[data-rgv]');if(b)b.textContent=rg.value+'%'};
     const fi=el.querySelector('.qzfile');el.querySelector('[data-img]').onclick=()=>fi.click();
     fi.onchange=async()=>{const f=fi.files[0];if(!f)return;leggi();try{toast('Preparo l\'immagine…');const r=await IMG.carica(cartella,f);d.immagine=r.path;nuoveImg.push(r.path);toast('Immagine caricata ('+r.kb+' KB)')}catch(x){err(x)}render()};
     if(el.querySelector('[data-imgdel]'))el.querySelector('[data-imgdel]').onclick=()=>{leggi();d.immagine=null;render()};
-    if(d.immagine)IMG.url(d.immagine).then(u=>{const p=el.querySelector('[data-imgprev]');if(u&&p)p.innerHTML='<img class="qzprev" src="'+esc(u)+'" alt="">'})})}
+    if(d.immagine)IMG.url(d.immagine).then(u=>{const p=el.querySelector('[data-imgprev]');if(!u||!p)return;
+     if(d.tipo!=='pin'){p.innerHTML='<img class="qzprev" src="'+esc(u)+'" alt="">';return}
+     const c=d.config||{};p.innerHTML='<div class="qzpin-ed" data-pined><img class="qzprev qzprev-pin" src="'+esc(u)+'" alt="">'+
+      (c.x!=null&&c.y!=null?'<i class="qzpin-b" style="left:'+(+c.x)+'%;top:'+(+c.y)+'%"></i><i class="qzpin-r" style="left:'+(+c.x)+'%;top:'+(+c.y)+'%;width:'+(2*(+c.raggio||12))+'%;height:'+(2*(+c.raggio||12))+'%"></i>':'')+'</div>';
+     const w=p.querySelector('[data-pined]');w.onclick=ev=>{const im=w.querySelector('img');const r=im.getBoundingClientRect();if(!r.width||!r.height)return;
+      const x=Math.round(Math.max(0,Math.min(100,(ev.clientX-r.left)/r.width*100))*100)/100,y=Math.round(Math.max(0,Math.min(100,(ev.clientY-r.top)/r.height*100))*100)/100;
+      leggi();d.config={...(d.config||{}),x,y};render()}})})}
   await render();
   o.querySelector('#qzadd').onclick=()=>{if(ds.length>=50)return toast('Massimo 50 domande');leggi();ds.push(nuovaD());render()};
+  o.querySelector('#qzexp').onclick=()=>{leggi();const t=o.querySelector('#qzt').value.trim();const j=esportaQuiz(t,ds);
+   const nome='quiz-'+(t||'libreria').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)+'.json';
+   scarica(nome,JSON.stringify(j,null,2));toast('Quiz esportato')};
+  const fi=o.querySelector('#qzimpf');o.querySelector('#qzimp').onclick=()=>fi.click();
+  fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;if(f.size>1024*1024)return modal('File troppo grande (massimo 1 MB).',{cancel:false});
+   let q;try{q=importaQuiz(await f.text())}catch(x){return modal('Importazione rifiutata. '+x.message,{cancel:false})}
+   if(!await modal('Importare «'+esc(q.titolo)+'» ('+q.domande.length+' domande) nella libreria? Il quiz viene salvato come nuovo quiz.',{okL:'Importa'}))return;
+   try{await rpc('quiz_lib_salva',{p_id:null,p_titolo:q.titolo,p_domande:q.domande.map(payloadD)});toast('Quiz importato nella libreria');o.close();dopo&&dopo()}catch(x){err(x)}};
   o.querySelector('#qzsave').onclick=async()=>{leggi();const t=o.querySelector('#qzt').value.trim();if(!t)return modal('Il titolo del quiz è obbligatorio.',{cancel:false});
-   for(let i=0;i<ds.length;i++){const d=ds[i];if(!d.testo.trim())return modal('Scrivi il testo della domanda '+(i+1)+'.',{cancel:false});
-    if(d.tipo!=='vero_falso'&&d.opzioni.some(x=>!x.trim()))return modal('Scrivi tutte le risposte della domanda '+(i+1)+'.',{cancel:false});
-    if(d.tipo!=='sondaggio'&&!d.corrette.length)return modal('Segna la risposta giusta della domanda '+(i+1)+'.',{cancel:false});
-    if(d.tipo==='immagine_svelamento'&&!d.immagine)return modal('La domanda '+(i+1)+' a svelamento ha bisogno di un\'immagine.',{cancel:false})}
-   const payload=ds.map(d=>({tipo:d.tipo,testo:d.testo,opzioni:d.opzioni,corrette:d.tipo==='sondaggio'?[]:d.corrette,immagine:d.immagine,punti_doppi:!!d.punti_doppi,secondi_guida:+d.secondi_guida||20}));
-   try{await rpc('quiz_lib_salva',{p_id:id||null,p_titolo:t,p_domande:payload});toast('Quiz salvato');o.close();dopo&&dopo()}catch(x){err(x)}};}
+   for(let i=0;i<ds.length;i++){const d=ds[i],n=i+1;if(!d.testo.trim())return modal('Scrivi il testo della domanda '+n+'.',{cancel:false});
+    if(d.tipo==='pin'){if(!d.immagine)return modal('La domanda '+n+' (Pin) ha bisogno di un\'immagine.',{cancel:false});if(!d.config||d.config.x==null||d.config.y==null)return modal('Domanda '+n+': tocca l\'immagine per mettere il bersaglio.',{cancel:false});continue}
+    if(d.tipo==='stima'){const c=d.config||{};if(num(c.min)==null||num(c.max)==null||num(c.min)>=num(c.max))return modal('Domanda '+n+': indica un minimo minore del massimo.',{cancel:false});
+     if(num(c.valore_esatto)==null||num(c.valore_esatto)<num(c.min)||num(c.valore_esatto)>num(c.max))return modal('Domanda '+n+': il valore esatto deve stare tra minimo e massimo.',{cancel:false});continue}
+    if(d.tipo!=='vero_falso'&&d.opzioni.some(x=>!x.trim()))return modal('Scrivi tutte le risposte della domanda '+n+'.',{cancel:false});
+    if(d.tipo==='ordine'){if(d.opzioni.length<3||d.opzioni.length>4)return modal('La domanda '+n+' (ordinamento) ha bisogno di 3 o 4 elementi.',{cancel:false});continue}
+    if(d.tipo!=='sondaggio'&&!d.corrette.length)return modal('Segna la risposta giusta della domanda '+n+'.',{cancel:false});
+    if(d.tipo==='immagine_svelamento'&&!d.immagine)return modal('La domanda '+n+' a svelamento ha bisogno di un\'immagine.',{cancel:false})}
+   try{await rpc('quiz_lib_salva',{p_id:id||null,p_titolo:t,p_domande:ds.map(payloadD)});toast('Quiz salvato');o.close();dopo&&dopo()}catch(x){err(x)}};}
+ function payloadD(d){const o={tipo:d.tipo,testo:d.testo,opzioni:senzaOpz(d.tipo)?[]:d.tipo==='vero_falso'?['Vero','Falso']:d.opzioni,corrette:d.tipo==='sondaggio'||senzaOpz(d.tipo)?[]:d.tipo==='ordine'?d.opzioni.map((_,k)=>k):d.corrette,
+   immagine:d.immagine,punti_doppi:!!d.punti_doppi,secondi_guida:+d.secondi_guida||20,scommessa:!!d.scommessa&&d.tipo!=='sondaggio'};
+  if(d.tipo==='pin'){const c=d.config||{};o.config={x:num(c.x),y:num(c.y),raggio:num(c.raggio)||12}}
+  else if(d.tipo==='stima'){const c=d.config||{};o.config={min:num(c.min),max:num(c.max),step:num(c.step)||1,valore_esatto:num(c.valore_esatto),tolleranza:num(c.tolleranza)||0};if(String(c.unita||'').trim())o.config.unita=String(c.unita).trim()}
+  return o}
 
  // ---------- «Nuovo evento»: scelta Evento normale / Evento con quiz ----------
  function sceltaNuovoEvento(){if(!attivo()||!staff())return evForm({});

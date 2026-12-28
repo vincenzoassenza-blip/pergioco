@@ -45,9 +45,35 @@ const QZS=(()=>{
   S.el.querySelectorAll('[data-qzs-gioca]').forEach(b=>b.onclick=()=>gioca(b.dataset.qzsGioca));
   S.el.querySelectorAll('[data-qzs-cl]').forEach(b=>b.onclick=()=>classifica(b.dataset.qzsCl))}
 
+
+ // ---------- v41.34.0: Pin, Stima, Ordinamento, Scommessa ----------
+ const fmtN=v=>{const n=+v;return Number.isFinite(n)?n.toLocaleString('it-IT',{maximumFractionDigits:3}):''};
+ const SC=[['basso','Basso','0,5×'],['normale','Normale','1×'],['alto','Alto','2×']];
+ function scommessaHtml(d,sc){if(!d||!d.scommessa)return '';return '<div class="qz-scomm" role="group" aria-label="Scommessa"><span class="qz-muted">Scommessa:</span>'+
+  SC.map(([k,n,m])=>'<button type="button" class="qz-scb'+((sc||'normale')===k?' on':'')+'" data-sc="'+k+'" aria-pressed="'+((sc||'normale')===k)+'">'+n+' <small>'+m+'</small></button>').join('')+'</div>'}
+ function legaScommessa(g){S.el.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{if(g.invio)return;g.sc=b.dataset.sc;S.el.querySelectorAll('[data-sc]').forEach(x=>{const on=x.dataset.sc===g.sc;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})})}
+ // ordinamento: gli elementi arrivano già mescolati e rinumerati per posizione mostrata; si inviano le posizioni mostrate nell'ordine scelto
+ function ordineHtml(d,ord){return '<ol class="qz-ord qzs-nocopy">'+ord.map((k,pos)=>'<li class="qz-ordi qz-c'+(pos%4)+'"><span class="qz-ordn">'+(pos+1)+'</span><span class="qz-t">'+esc((d.opzioni[k]||{}).testo)+'</span>'+
+   '<span class="qz-ordb"><button type="button" data-osu="'+pos+'" aria-label="Sposta su"'+(pos===0?' disabled':'')+'>Su</button><button type="button" data-ogiu="'+pos+'" aria-label="Sposta giù"'+(pos===ord.length-1?' disabled':'')+'>Giù</button></span></li>').join('')+'</ol>'}
+ function legaSpeciali(g,d){const box=S.el;
+  if(d.tipo==='pin'){const w=box.querySelector('[data-pin]');if(w)w.onclick=ev=>{if(g.invio)return;const im=w.querySelector('img');const r=im.getBoundingClientRect();if(!r.width||!r.height)return;
+    const cl=v=>Math.max(0,Math.min(100,v));g.pin={x:Math.round(cl((ev.clientX-r.left)/r.width*100)*100)/100,y:Math.round(cl((ev.clientY-r.top)/r.height*100)*100)/100};disegnaDomanda()}}
+  if(d.tipo==='stima'){const c=d.config||{},mn=+c.min||0,mx=c.max!=null?+c.max:100,stp=+c.step||1;
+   const norm=v=>{let x=Math.max(mn,Math.min(mx,+v));x=mn+Math.round((x-mn)/stp)*stp;return +Math.max(mn,Math.min(mx,x)).toFixed(6)};
+   const mostra=v=>{g.stima=v;g.stimaToccata=d.id;const b=box.querySelector('[data-stv]'),s=box.querySelector('[data-str]');if(b)b.textContent=fmtN(v);if(s)s.value=v};
+   const s=box.querySelector('[data-str]');if(s)s.oninput=()=>mostra(norm(s.value));
+   const m=box.querySelector('[data-stm]'),p=box.querySelector('[data-stp]');if(m)m.onclick=()=>mostra(norm(g.stima-stp));if(p)p.onclick=()=>mostra(norm(g.stima+stp))}
+  if(d.tipo==='ordine')box.querySelectorAll('[data-osu],[data-ogiu]').forEach(b=>b.onclick=()=>{if(g.invio)return;const su=b.dataset.osu!=null;const p=+(su?b.dataset.osu:b.dataset.ogiu);const q=su?p-1:p+1;if(q<0||q>=g.ord.length)return;
+   const t=g.ord[p];g.ord[p]=g.ord[q];g.ord[q]=t;disegnaDomanda()})}
+ function soluzioneHtml(d){const c=d.config||{};
+  if(d.tipo==='pin')return 'Bersaglio: '+fmtN(c.x)+'% da sinistra, '+fmtN(c.y)+'% dall\'alto · raggio '+fmtN(c.raggio||12)+'%';
+  if(d.tipo==='stima')return 'Valore esatto: '+fmtN(c.valore_esatto)+(c.unita?' '+esc(c.unita):'')+(+c.tolleranza>0?' (tolleranza ±'+fmtN(c.tolleranza)+')':'');
+  if(d.tipo==='ordine'){const corr=Array.isArray(d.corrette)?d.corrette.map(Number):(d.opzioni||[]).map((_,i)=>i);return corr.map((i,k)=>'<span class="qz-tag">'+(k+1)+'</span> '+esc(d.opzioni[i])).join(' → ')}
+  return (d.corrette||[]).map(i=>'<span class="qz-tag">'+L[i]+'</span> '+esc(d.opzioni[i])).join(' + ')}
+
  // ---------- gioco ----------
  async function gioca(id){try{const r=await rpc('quiz_async_inizia',{p_asincrono_id:id});avviaGioco(r)}catch(e){err(e)}}
- function avviaGioco(r){if(!S)return;fermaGioco();const g={timer:null,sw:r.tab_switches||0,cur:r,sel:new Set(),off:0,invio:false,avviso:false};
+ function avviaGioco(r){if(!S)return;fermaGioco();const g={timer:null,sw:r.tab_switches||0,cur:r,sel:new Set(),off:0,invio:false,avviso:false,sc:'normale',pin:null,stima:null,ord:null,dId:null};
   g.vis=()=>{if(document.visibilityState==='hidden')cambioScheda()};g.blur=()=>{if(document.visibilityState==='visible')cambioScheda()};
   document.addEventListener('visibilitychange',g.vis);window.addEventListener('blur',g.blur);S.gioco=g;g.timer=setInterval(tickGioco,250);disegnaDomanda()}
  function cambioScheda(){if(!S||!S.gioco||S.gioco.cur.completato)return;const g=S.gioco;const ora=Date.now();if(g.ultimoSw&&ora-g.ultimoSw<800)return;g.ultimoSw=ora;g.sw++;g.avviso=true;
@@ -61,23 +87,41 @@ const QZS=(()=>{
   g.off=new Date(r.adesso).getTime()-Date.now();g.sel=new Set();g.invio=false;
   const d=r.domanda;let img='';if(d.immagine&&QUIZ._IMG){const u=await QUIZ._IMG.url(d.immagine);if(u)img='<div class="qz-imgbox"><img src="'+esc(u)+'" alt=""></div>'}
   if(!S||S.gioco!==g)return;
-  const multi=d.tipo==='multipla_tutti';
+  if(g.dId!==d.id){g.dId=d.id;g.sc='normale';g.pin=null;g.stima=null;g.ord=d.tipo==='ordine'?d.opzioni.map((_,k)=>k):null}
+  const multi=d.tipo==='multipla_tutti';const spec=d.tipo==='pin'||d.tipo==='stima'||d.tipo==='ordine';
+  let corpoRisp;
+  if(d.tipo==='pin')corpoRisp=(img?'<div class="qz-imgbox"><div class="qzpin tocca" data-pin role="button" aria-label="Tocca l\'immagine per mettere il pin">'+img.replace(/^<div class="qz-imgbox">/,'').replace(/<\/div>$/,'')+(g.pin?'<i class="qzpin-mio" style="left:'+g.pin.x+'%;top:'+g.pin.y+'%"></i>':'')+'</div></div>':'<div class="qz-msg ko">Immagine non disponibile.</div>')+
+    '<p class="qz-center qz-muted">'+(g.pin?'Pin messo: puoi toccare di nuovo per spostarlo.':'Tocca l\'immagine per mettere il pin.')+'</p>';
+  else if(d.tipo==='stima'){const c=d.config||{},mn=+c.min||0,mx=c.max!=null?+c.max:100,stp=+c.step||1;if(g.stima==null)g.stima=mn;const un=c.unita?' '+esc(c.unita):'';
+   corpoRisp='<div class="qz-stima"><div class="qz-stima-v"><b data-stv>'+fmtN(g.stima)+'</b>'+un+'</div><div class="qz-stima-r"><button type="button" class="qz-btn sec qz-pm" data-stm aria-label="Diminuisci">−</button>'+
+    '<input type="range" data-str min="'+mn+'" max="'+mx+'" step="'+stp+'" value="'+g.stima+'" aria-label="Valore"><button type="button" class="qz-btn sec qz-pm" data-stp aria-label="Aumenta">+</button></div>'+
+    '<div class="qz-stima-mm"><span>'+fmtN(mn)+un+'</span><span>'+fmtN(mx)+un+'</span></div></div>'}
+  else if(d.tipo==='ordine')corpoRisp=ordineHtml(d,g.ord);
+  else corpoRisp=(multi?'<p class="qz-muted">Si possono scegliere più risposte</p>':'')+
+   '<div class="qz-opts qzs-nocopy'+(d.opzioni.length===2?' due':'')+'">'+d.opzioni.map((o,k)=>'<button type="button" class="qz-opt qz-c'+k+'" data-i="'+o.i+'"><span class="qz-l">'+L[k]+'</span><span class="qz-t">'+esc(o.testo)+'</span></button>').join('')+'</div>';
+  const serveInvio=multi||spec;
   corpo('<div class="qzs-gioco"><div class="qzs-r"><span class="qz-tag">Domanda '+r.numero+' di '+r.totale+'</span>'+(d.punti_doppi?'<span class="qz-tag">Punti doppi ×2</span>':'')+'<span class="qz-sp"></span><b>'+esc(r.titolo)+'</b></div>'+
    '<div class="qzs-timer"><div class="qzs-tbar"><i></i></div><b class="qzs-tnum">'+d.secondi+'</b></div>'+
    '<div class="qzs-avv" role="alert"'+(g.avviso?'':' hidden')+'>Hai cambiato scheda o finestra ('+g.sw+'). Il tempo continua a scorrere: resta su questa pagina fino alla fine del quiz.</div>'+
-   '<div class="qz-q qzs-nocopy">'+esc(d.testo)+'</div>'+img+
-   (multi?'<p class="qz-muted">Si possono scegliere più risposte</p>':'')+
-   '<div class="qz-opts qzs-nocopy'+(d.opzioni.length===2?' due':'')+'">'+d.opzioni.map((o,k)=>'<button type="button" class="qz-opt qz-c'+k+'" data-i="'+o.i+'"><span class="qz-l">'+L[k]+'</span><span class="qz-t">'+esc(o.testo)+'</span></button>').join('')+'</div>'+
-   '<div class="qz-actions"><button type="button" class="qz-btn" data-qzs-ok'+(multi?'':' hidden')+'>Conferma</button></div></div>');
+   '<div class="qz-q qzs-nocopy">'+esc(d.testo)+'</div>'+(d.tipo==='pin'?'':img)+
+   scommessaHtml(d,g.sc)+corpoRisp+
+   '<div class="qz-actions"><button type="button" class="qz-btn" data-qzs-ok'+(serveInvio?'':' hidden')+(d.tipo==='pin'&&!g.pin?' disabled':'')+'>'+(d.tipo==='pin'?'Invia il pin':d.tipo==='stima'?'Invia la stima':d.tipo==='ordine'?'Invia l\'ordine':'Conferma')+'</button></div></div>');
+  legaScommessa(g);
   S.el.querySelectorAll('.qzs-gioco .qz-opt').forEach(b=>b.onclick=()=>{if(g.invio)return;const i=+b.dataset.i;
    if(multi){g.sel.has(i)?g.sel.delete(i):g.sel.add(i);b.classList.toggle('sel',g.sel.has(i))}else{g.sel=new Set([i]);invia(false)}});
-  const ok=S.el.querySelector('[data-qzs-ok]');if(ok)ok.onclick=()=>{if(!g.sel.size){toast('Scegli almeno una risposta');return}invia(false)};
+  const ok=S.el.querySelector('[data-qzs-ok]');if(ok)ok.onclick=()=>{if(!spec&&!g.sel.size){toast('Scegli almeno una risposta');return}if(d.tipo==='pin'&&!g.pin){toast('Tocca l\'immagine per mettere il pin');return}invia(false)};
+  legaSpeciali(g,d);
   tickGioco()}
  async function invia(tempoFinito){if(!S||!S.gioco)return;const g=S.gioco;if(g.invio)return;g.invio=true;
-  const risp=tempoFinito&&!g.sel.size?[]:[...g.sel];
-  try{const r=await rpc('quiz_async_rispondi',{p_tentativo_id:g.cur.tentativo_id,p_risposte:risp,p_tab_switches:g.sw});if(!S||S.gioco!==g)return;
+  const d=g.cur.domanda||{};let risp;
+  if(d.tipo==='pin')risp=g.pin?{x:g.pin.x,y:g.pin.y}:[];
+  else if(d.tipo==='stima')risp=tempoFinito&&g.stimaToccata!==d.id?[]:{valore:g.stima!=null?g.stima:+((d.config||{}).min)||0};
+  else if(d.tipo==='ordine')risp=(g.ord||[]).slice(); // posizioni mostrate: il server le riporta agli indici originali
+  else risp=tempoFinito&&!g.sel.size?[]:[...g.sel];
+  const args={p_tentativo_id:g.cur.tentativo_id,p_risposte:risp,p_tab_switches:g.sw};if(d.scommessa)args.p_scommessa=g.sc||'normale';
+  try{const r=await rpc('quiz_async_rispondi',args);if(!S||S.gioco!==g)return;
    const e=r.esito||{};const box=document.createElement('div');box.className='qz-msg '+(e.corretta?'ok':'ko');
-   box.textContent=e.scaduta?'Tempo scaduto: 0 punti':e.corretta?'Risposta giusta! +'+e.punti+' punti':'Risposta sbagliata';
+   box.textContent=e.scaduta?'Tempo scaduto: 0 punti':e.corretta?'Risposta giusta! +'+e.punti+' punti':e.parziale&&e.punti>0?'Risposta parziale: +'+e.punti+' punti':'Risposta sbagliata'+(e.punti<0?': '+e.punti+' punti':'');
    const body=S.el.querySelector('.qz-body');if(body)body.prepend(box);
    S.el.querySelectorAll('.qzs-gioco .qz-opt').forEach(b=>b.disabled=true);
    g.cur=r.prossima;setTimeout(()=>{if(S&&S.gioco===g)disegnaDomanda()},1400);
@@ -92,7 +136,7 @@ const QZS=(()=>{
   const cl=r.classifica||[];
   corpo('<div class="qz-big">'+esc(r.titolo)+'</div><p class="qz-muted">Classifica del quiz settimanale'+(r.stato==='chiuso'?' · concluso':'')+'</p>'+
    '<div class="qz-list qzs-cl">'+(cl.map(x=>'<div class="'+(x.io?'io':'')+'"><span>'+x.pos+'. '+esc(x.nome)+(x.io?' (tu)':'')+'</span><span>'+x.punteggio+' punti · '+x.risposte_giuste+'/'+x.totale+(r.staff&&x.tab_switches!=null?' · cambi scheda: '+x.tab_switches:'')+'</span></div>').join('')||'<div><span>Nessuno ha ancora completato questo quiz.</span></div>')+'</div>'+
-   (r.soluzioni_visibili&&r.soluzioni?'<h3 class="qz-center">Soluzioni</h3><div class="qzs-sol">'+r.soluzioni.map(d=>'<div class="qzs-card"><b>'+d.numero+'. '+esc(d.testo)+'</b><div>'+(d.corrette||[]).map(i=>'<span class="qz-tag">'+L[i]+'</span> '+esc(d.opzioni[i])).join(' + ')+'</div></div>').join('')+'</div>':'')+
+   (r.soluzioni_visibili&&r.soluzioni?'<h3 class="qz-center">Soluzioni</h3><div class="qzs-sol">'+r.soluzioni.map(d=>'<div class="qzs-card"><b>'+d.numero+'. '+esc(d.testo)+'</b><div>'+soluzioneHtml(d)+'</div></div>').join('')+'</div>':'')+
    '<div class="qz-actions"><button type="button" class="qz-btn sec" data-qzs-tab2>Torna ai quiz settimanali</button></div>');
   S.el.querySelector('[data-qzs-tab2]').onclick=()=>mostra('lista');
  }catch(e){err(e)}}
@@ -103,7 +147,7 @@ const QZS=(()=>{
   const F=[['totale','Totale'],['live','Live'],['asincroni','Settimanali']];
   corpo(tabs('stagione')+'<div class="qzs-filtri"><div class="qzs-tabs">'+F.map(([k,l])=>'<button type="button" data-qzs-f="'+k+'" class="'+(k===r.filtro?'on':'')+'">'+l+'</button>').join('')+'</div>'+
    '<label>Anno <select data-qzs-anno>'+(r.anni||[r.anno]).map(y=>'<option value="'+y+'"'+(y===r.anno?' selected':'')+'>'+y+'</option>').join('')+'</select></label></div>'+
-   '<div class="qz-list qzs-cl qzs-stag">'+(r.righe||[]).map(x=>'<div class="'+(x.io?'io':'')+'"><span>'+x.pos+'. '+esc(x.nome)+(x.io?' (tu)':'')+'</span><span>'+x.punti+' punti · '+x.quiz_giocati+' quiz · '+x.podi+' podi</span></div>').join('')+'</div>'+
+   '<div class="qz-list qzs-cl qzs-stag">'+(r.righe||[]).map(x=>'<div class="'+(x.io?'io':'')+'"><span>'+x.pos+'. '+esc(x.nome)+(x.io?' (tu)':'')+'</span><span>'+x.punti+' punti · '+x.quiz_giocati+' quiz · '+x.podi+' '+(+x.podi===1?'podio':'podi')+'</span></div>').join('')+'</div>'+
    ((r.righe||[]).length?'':'<div class="qz-msg">Nessun quiz giocato in questo anno.</div>'));
   S.el.querySelectorAll('[data-qzs-f]').forEach(b=>b.onclick=()=>{ST.filtro=b.dataset.qzsF;mostra('stagione')});
   S.el.querySelector('[data-qzs-anno]').onchange=e=>{ST.anno=+e.target.value;mostra('stagione')}}
@@ -111,7 +155,7 @@ const QZS=(()=>{
  // ---------- gestione staff ----------
  async function gestione(){const [l,lib]=await Promise.all([rpc('quiz_async_lista'),rpc('quiz_lib_lista')]);if(!S)return;S.lista=l||[];S.lib=lib||[];
   const STT={bozza:'Bozza',attivo:'Pubblicato',chiuso:'Chiuso'};
-  corpo(tabs('gest')+'<div class="qz-actions"><button type="button" class="qz-btn" data-qzs-new>Nuovo quiz settimanale dalla libreria</button></div>'+
+  corpo(tabs('gest')+'<div class="qz-actions"><button type="button" class="qz-btn" data-qzs-new>Nuovo quiz settimanale dalla libreria</button><button type="button" class="qz-btn sec" data-qzs-libnew>+ Nuovo quiz in libreria</button></div>'+
    (S.lista.map(a=>'<div class="qzs-card"><div class="qzs-r"><b>'+esc(a.titolo)+'</b><span class="qz-tag">'+STT[a.stato]+'</span></div>'+
     '<div class="qzs-meta">'+a.n_domande+' domande · '+esc(dt(a.apre_il))+' → '+esc(dt(a.chiude_il))+' · '+(a.n_tentativi||0)+' tentativi</div>'+
     '<div class="qz-row qzs-az"><button type="button" class="qz-btn sec" data-qzs-mod="'+esc(a.id)+'">Modifica</button>'+
@@ -120,6 +164,7 @@ const QZS=(()=>{
     '</div></div>').join('')||'<div class="qz-msg">Nessun quiz settimanale. Creane uno dalla libreria.</div>'));
   const q=s=>S.el.querySelectorAll(s);
   S.el.querySelector('[data-qzs-new]').onclick=()=>form(null);
+  S.el.querySelector('[data-qzs-libnew]').onclick=()=>{if(typeof QUIZ!=='undefined'&&QUIZ.editor)QUIZ.editor(null,()=>{if(S)mostra('gest')})};
   q('[data-qzs-mod]').forEach(b=>b.onclick=()=>form(S.lista.find(a=>a.id===b.dataset.qzsMod)));
   q('[data-qzs-cl]').forEach(b=>b.onclick=()=>classifica(b.dataset.qzsCl));
   const set=async(id,st,dom)=>{if(dom&&!confirm(dom))return;try{await rpc('quiz_async_stato_set',{p_id:id,p_stato:st});toast('Fatto');mostra('gest')}catch(e){err(e)}};
