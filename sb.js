@@ -27,10 +27,12 @@ const SupabaseAdapter={
   if(JSON.stringify(old.admin)!==JSON.stringify(d.admin)){const l=await LocalAdapter.getAll();l.admin=d.admin;await LocalAdapter.replaceAll(l)}
   await this.cache.replaceAll({...d,admin:null});this.setQueue(this.queue().concat(ops));await this.flush()},
  async run(o){const t=this.client.from(MAP[o.k].t);
-  const r=o.op==='insert'?await t.insert(o.row):o.op==='update'?await t.update(o.row).eq('id',o.row.id):o.op==='upsert'?await t.upsert(o.row):await t.delete().eq('id',o.id);return r.error},
- async flush(){if(!this.client||this.flushing)return;this.flushing=true;let q=this.queue(),denied=0,last=null;
-  try{while(q.length){const e=await this.run(q[0]);if(e&&isNet(e)){DB.setStatus('offline');break}if(e){denied++;last=e;const raw=typeof errTesto==='function'?errTesto(e):(e&&e.message)||'';console.warn('Supabase',e.code||'',typeof errPulisci==='function'?errPulisci(raw):String(raw).slice(0,200))}q.shift();this.setQueue(q)}
-   if(!q.length){DB.setStatus('online');await this.refresh()}}finally{this.flushing=false}
+  const r=o.op==='insert'?await t.insert(o.row):o.op==='update'?await t.update(o.row).eq('id',o.row.id):o.op==='upsert'?await t.upsert(o.row):await t.delete().eq('id',o.id);
+  if(r.error&&o.op==='insert'&&o.k==='plays'&&r.error.code==='23505')return null;
+  return r.error},
+ async flush(){if(!this.client||this.flushing)return;this.flushing=true;let denied=0,last=null;
+  try{while(true){let q=this.queue();if(!q.length)break;const e=await this.run(q[0]);if(e&&isNet(e)){DB.setStatus('offline');break}if(e){denied++;last=e;const raw=typeof errTesto==='function'?errTesto(e):(e&&e.message)||'';console.warn('Supabase',e.code||'',typeof errPulisci==='function'?errPulisci(raw):String(raw).slice(0,200))}q=this.queue();q.shift();this.setQueue(q)}
+   if(!this.queue().length){DB.setStatus('online');await this.refresh()}}finally{this.flushing=false}
   if(denied){if(typeof toastErr==='function')toastErr(last,'EVENTO');else toast&&toast('Alcune modifiche non sono state accettate dal database')}},
  async refresh(){const d={version:2,games:[],members:[],plays:[],tables:[],admin:null};
   for(const k of Object.keys(MAP)){let data,error;

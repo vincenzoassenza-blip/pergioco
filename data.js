@@ -55,7 +55,7 @@ const DB={adapter:LocalAdapter,
  async removeGame(id){if(this.adapter&&typeof this.adapter.removeGame==='function'&&this.adapter.client)return this.adapter.removeGame(id);const d=await this.adapter.getAll();const plan=this._gameRemovePlan(id,d);if(plan.action==='hide'){const g=(d.games||[]).find(x=>x.id===id);if(g)g.hidden=true}else{d.games=(d.games||[]).filter(x=>x.id!==id);(d.members||[]).forEach(m=>{if(m.favGameId===id)m.favGameId=''})}await this.adapter.replaceAll(d);return plan},
  async plays(){return (await this.adapter.getAll()).plays.slice().sort((a,b)=>b.date.localeCompare(a.date))},
  async addGame(g){const d=await this.adapter.getAll();g.id=uid();g.addedAt=new Date().toISOString();d.games.push(g);await this.adapter.replaceAll(d);return g},
- async addPlay(p){if(typeof ACC!=='undefined'&&!ACC.guardAzioni())throw new Error(ACC.msgSospeso);const d=await this.adapter.getAll();p.id=uid();p.createdAt=new Date().toISOString();setWinners(p);
+ async addPlay(p){if(typeof ACC!=='undefined'&&!ACC.guardAzioni())throw new Error(ACC.msgSospeso);const d=await this.adapter.getAll();if(!p.id)p.id=uid();const ex=(d.plays||[]).find(x=>x.id===p.id);if(ex)return ex;if(!p.createdAt)p.createdAt=new Date().toISOString();setWinners(p);
   d.plays.push(p);await this.adapter.replaceAll(d);return p},
  // --- Tavoli della modalita' serata ---
  async allTables(){return (await this.adapter.getAll()).tables||[]},
@@ -197,3 +197,39 @@ const Profile={
    topGames:Object.entries(gc).sort((a,b)=>b[1]-a[1]||gt[a[0]]-gt[b[0]]).slice(0,5),partners:Object.values(pc).sort((a,b)=>b.n-a.n||a.t-b.t).slice(0,5),
    tables:tb.length,evenings:new Set([...mine.map(p=>p.date),...tb.map(t=>t.date)]).size,hosted:tb.filter(t=>t.hostId===memberId).length,
    ...(()=>{const seen=new Set(),ok=[],per={};(plays||[]).filter(p=>p.explainedMemberId===memberId).sort((a,b)=>String(a.date).localeCompare(b.date)||String(a.gameId).localeCompare(String(b.gameId))).forEach(p=>{const k=p.date+'|'+p.gameId;if(seen.has(k))return;seen.add(k);per[p.date]=(per[p.date]||0)+1;if(per[p.date]<=2)ok.push(p)});return{explained:ok.length,explainedDistinct:new Set(ok.map(p=>p.gameId)).size}})()}}};
+
+// v41.31.2 — Rilevamento partita simile registrata nell'ultima ora (stesso gioco, stessa data, >=2 soci in comune)
+function findSimilarPlay(plays,cand,nowMs){
+ if(!Array.isArray(plays)||!cand||!cand.date)return null;
+ const now=typeof nowMs==='number'?nowMs:Date.now();
+ const cMems=new Set((cand.players||[]).map(x=>x&&x.memberId).filter(Boolean));
+ if(cMems.size<2)return null;
+ const cName=String(cand.gameName||'').trim().toLowerCase();
+ let best=null,bestTs=-Infinity;
+ for(const x of plays){
+  if(!x||x.date!==cand.date)continue;
+  if(cand.id&&x.id===cand.id)continue;
+  if(cand.gameId){if(x.gameId!==cand.gameId)continue}
+  else{if(x.gameId)continue;if(String(x.gameName||'').trim().toLowerCase()!==cName)continue;if((x.playKind||'')!==(cand.playKind||''))continue}
+  const ts=Date.parse(x.createdAt||'');
+  if(!Number.isFinite(ts))continue;
+  const age=now-ts;
+  if(age<-60000||age>3600000)continue;
+  const common=[...new Set((x.players||[]).map(p=>p&&p.memberId).filter(id=>id&&cMems.has(id)))];
+  if(common.length>=2&&ts>bestTs){best={play:x,commonMemberIds:common};bestTs=ts}
+ }
+ return best;
+}
+function similarPlayMsg(match,gameLabel,members){
+ if(!match||!match.play)return '';
+ const p=match.play;
+ let hhmm='';
+ try{hhmm=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'}).format(new Date(p.createdAt))}catch(e){hhmm=String(p.createdAt||'').slice(11,16)}
+ const today=typeof romeEveningDate==='function'?romeEveningDate():new Date().toISOString().slice(0,10);
+ const dayTxt=p.date===today?'oggi':(typeof fmt==='function'?fmt(p.date):p.date);
+ const map=new Map((members||[]).map(m=>[m.id,typeof memberName==='function'?memberName(m):((m.first||m.name||'')+(m.last?' '+m.last:''))]));
+ const names=(match.commonMemberIds||[]).map(id=>map.get(id)).filter(Boolean);
+ const namesTxt=names.length>2?(names.slice(0,-1).join(', ')+' e '+names[names.length-1]):names.join(' e ');
+ const label=String(gameLabel||'questo gioco').trim()||'questo gioco';
+ return `C'è già una partita di ${label} registrata ${dayTxt}${hhmm?' alle '+hhmm:''}${namesTxt?' con '+namesTxt:''}.\n\nVuoi salvarla comunque come nuova partita?`;
+}

@@ -593,30 +593,36 @@ async function registraAltro(t,typ,ed){
   else setMode(false);
   drawSel();
   cx.onclick=()=>go(src&&src.id?'altro':'serata');
+  let saving=false;const draftPlayId=(src&&src.id)?src.id:uid();
   save.onclick=async()=>{
-    const name=escTxt(inN.value).slice(0,100);if(name.length<1)return toast('Indica il nome della partita');
-    if(!isoOk(inD.value))return toast('Data non valida');
-    if(!sel.length)return toast('Aggiungi almeno un giocatore');
-    const tv=typeof toastVal==='function'?toastVal:toast;
-    if(!coop&&!teamsOn&&scoring==='winloss'&&!sel.some(s=>s.winner))return tv('Indica almeno un vincitore, oppure passa a «Con punteggio».','E-PARTITA-V5');
-    if(!coop&&teamsOn){
-      if(teams.length<2)return tv('Servono almeno due squadre.','E-PARTITA-V6');
-      if(sel.some(s=>!s.teamId||!teams.some(tm0=>tm0.id===s.teamId)))return tv('Assegna ogni giocatore a una squadra.','E-PARTITA-V6');
-      if(teams.some(tm0=>!sel.some(s=>s.teamId===tm0.id)))return tv('Ogni squadra deve avere almeno un giocatore.','E-PARTITA-V6');
-      if(teams.some(tm0=>typeof teamNameOk==='function'?!teamNameOk(tm0.name):!String(tm0.name||'').trim()))return tv('Ogni squadra deve avere un nome (massimo 30 caratteri, senza < o >).','E-PARTITA-V6');
-      if(scoring==='winloss'&&!teams.some(tm0=>tm0.winner))return tv('Indica almeno una squadra vincitrice, oppure passa a «Con punteggio».','E-PARTITA-V5');
-      if(scoring!=='winloss'&&typeof numForm==='function'){const list=card.querySelector('#tmlist');if(list&&!numForm(list))return}
-    }
-    if(!coop&&!teamsOn&&scoring!=='winloss'&&typeof numForm==='function'&&!numForm(pl))return;
-    const players=sel.map(s=>{const o=s.memberId?{memberId:s.memberId}:{guest:true,name:s.name};if(teamsOn&&s.teamId)o.teamId=s.teamId;if(coop){o.score=null;return o}if(teamsOn||scoring==='winloss'){o.score=null;if(!teamsOn)o.winner=!!s.winner;return o}o.score=(s.score===''?null:s.score);return o});
-    const p={gameId:null,playKind:typ.kind||'custom',typeId:typ.id,gameName:name,versione:typ.kind==='war'?name.slice(0,60):null,date:inD.value,evening:dayName(inD.value),coop,groupWin:coop?win:null,scenario:coop?escTxt(inSc.value).slice(0,100):'',scoring:coop?'points':scoring,players,note:escTxt(nt.value).slice(0,1000),duration:durOk(du.value.trim())};if(teamsOn&&!coop)p.teams=teams.map(x=>({id:x.id,name:String(x.name||'').trim().slice(0,typeof TEAM_NAME_MAX==='number'?TEAM_NAME_MAX:30),score:scoring==='winloss'?null:(x.score===''||x.score==null?null:String(x.score).replace(',','.')),winner:!!x.winner}));if(staff&&typeof explainerRead==='function'){const v=explainerRead();if(v!==undefined)p.explainedMemberId=v}
+    if(saving)return;
+    const origTxt=save.textContent;saving=true;save.disabled=true;save.textContent='Salvataggio…';
     try{
+      const name=escTxt(inN.value).slice(0,100);if(name.length<1)return toast('Indica il nome della partita');
+      if(!isoOk(inD.value))return toast('Data non valida');
+      if(!sel.length)return toast('Aggiungi almeno un giocatore');
+      const tv=typeof toastVal==='function'?toastVal:toast;
+      if(!coop&&!teamsOn&&scoring==='winloss'&&!sel.some(s=>s.winner))return tv('Indica almeno un vincitore, oppure passa a «Con punteggio».','E-PARTITA-V5');
+      if(!coop&&teamsOn){
+        if(teams.length<2)return tv('Servono almeno due squadre.','E-PARTITA-V6');
+        if(sel.some(s=>!s.teamId||!teams.some(tm0=>tm0.id===s.teamId)))return tv('Assegna ogni giocatore a una squadra.','E-PARTITA-V6');
+        if(teams.some(tm0=>!sel.some(s=>s.teamId===tm0.id)))return tv('Ogni squadra deve avere almeno un giocatore.','E-PARTITA-V6');
+        if(teams.some(tm0=>typeof teamNameOk==='function'?!teamNameOk(tm0.name):!String(tm0.name||'').trim()))return tv('Ogni squadra deve avere un nome (massimo 30 caratteri, senza < o >).','E-PARTITA-V6');
+        if(scoring==='winloss'&&!teams.some(tm0=>tm0.winner))return tv('Indica almeno una squadra vincitrice, oppure passa a «Con punteggio».','E-PARTITA-V5');
+        if(scoring!=='winloss'&&typeof numForm==='function'){const list=card.querySelector('#tmlist');if(list&&!numForm(list))return}
+      }
+      if(!coop&&!teamsOn&&scoring!=='winloss'&&typeof numForm==='function'&&!numForm(pl))return;
+      const players=sel.map(s=>{const o=s.memberId?{memberId:s.memberId}:{guest:true,name:s.name};if(teamsOn&&s.teamId)o.teamId=s.teamId;if(coop){o.score=null;return o}if(teamsOn||scoring==='winloss'){o.score=null;if(!teamsOn)o.winner=!!s.winner;return o}o.score=(s.score===''?null:s.score);return o});
+      const p={gameId:null,playKind:typ.kind||'custom',typeId:typ.id,gameName:name,versione:typ.kind==='war'?name.slice(0,60):null,date:inD.value,evening:dayName(inD.value),coop,groupWin:coop?win:null,scenario:coop?escTxt(inSc.value).slice(0,100):'',scoring:coop?'points':scoring,players,note:escTxt(nt.value).slice(0,1000),duration:durOk(du.value.trim())};if(teamsOn&&!coop)p.teams=teams.map(x=>({id:x.id,name:String(x.name||'').trim().slice(0,typeof TEAM_NAME_MAX==='number'?TEAM_NAME_MAX:30),score:scoring==='winloss'?null:(x.score===''||x.score==null?null:String(x.score).replace(',','.')),winner:!!x.winner}));if(staff&&typeof explainerRead==='function'){const v=explainerRead();if(v!==undefined)p.explainedMemberId=v}
       if(src&&src.id){p.id=src.id;await DB.updatePlay(p);toast('Partita aggiornata');return go('altro')}
+      p.id=draftPlayId;
+      if(typeof findSimilarPlay==='function'){const sim=findSimilarPlay(await DB.plays(),p);if(sim&&!await modal(similarPlayMsg(sim,name,all),{title:PGICO.m('⚠️ Partita simile già registrata'),okL:'Salva comunque',noL:'Annulla',focusNo:true}))return}
       const r=await DB.addPlay(p);if(t&&t.id)await DB.saveTable({id:t.id,status:'closed',playId:r.id});
       if(typeof XP!=='undefined'&&XP.refresh)XP.refresh();
       toast(coop?(win?PGICO.m('Vittoria del gruppo! 🎉'):'Sconfitta… alla prossima!'):(typeof isTeamPlay==='function'&&isTeamPlay(r)?('Vince '+((r.teams||[]).filter(x=>x.winner).map(x=>x.name).join(' e ')||'—')+PGICO.m(' 🏆')):'Partita salvata'));
       go('record');
     }catch(e){if(typeof toastErr==='function')toastErr(e,'PARTITA','Non è stato possibile salvare');else toast(PGICO.m('⚠️ ')+(e.message||'Non è stato possibile salvare'))}
+    finally{saving=false;save.disabled=false;save.textContent=origTxt}
   };
 }
 
@@ -729,27 +735,33 @@ async function registraGdr(t,ed){
   if(typeof explainerBind==='function')explainerBind(all,src&&src.explainedMemberId);
   drawSel();
   cx.onclick=()=>go(src&&src.id?'altro':'serata');
+  let saving=false;const draftPlayId=(src&&src.id)?src.id:uid();
   save.onclick=async()=>{
-    const sistema=escTxt((rpgSel&&rpgSel.nome)||iq.value).slice(0,100);if(!sistema)return toast('Indica il sistema o il gioco');
-    if(!isoOk(inD.value))return toast('Data non valida');
-    if(!sel.length)return toast('Aggiungi almeno un giocatore');
-    let mid=sm.value,mname='';
-    if(mid==='__free__'){mid=null;mname=escTxt(free.value).slice(0,60);if(!mname)return toast('Indica il master')}
-    const players=sel.map(s=>{
-      const o=s.memberId?{memberId:s.memberId}:{guest:true,name:s.name};
-      const ch=escTxt(s.character||'').slice(0,40);if(ch)o.character=ch;
-      o.winner=false;
-      return o;
-    });
-    const gdrObj={sistema,bggRpgId:rpgSel?rpgSel.id:null,masterMemberId:mid||null,masterName:mname||null,avventura:escTxt(inA.value).slice(0,120)||null,sessione:sess,sessione_n:sess==='campagna'?Math.max(1,Math.min(999,+inN.value||1)):null,esito,esito_nota:escTxt(inEn.value).slice(0,200)||null};
-    const p={gameId:null,playKind:'gdr',typeId:'gdr',gameName:sistema,bggRpgId:rpgSel?rpgSel.id:null,date:inD.value,evening:dayName(inD.value),coop:true,groupWin:null,players,note:escTxt(nt.value).slice(0,1000),duration:durOk(du.value.trim()),gdr:gdrObj,scenario:escTxt(inA.value).slice(0,100)};if(staff&&typeof explainerRead==='function'){const v=explainerRead();if(v!==undefined)p.explainedMemberId=v}
+    if(saving)return;
+    const origTxt=save.textContent;saving=true;save.disabled=true;save.textContent='Salvataggio…';
     try{
+      const sistema=escTxt((rpgSel&&rpgSel.nome)||iq.value).slice(0,100);if(!sistema)return toast('Indica il sistema o il gioco');
+      if(!isoOk(inD.value))return toast('Data non valida');
+      if(!sel.length)return toast('Aggiungi almeno un giocatore');
+      let mid=sm.value,mname='';
+      if(mid==='__free__'){mid=null;mname=escTxt(free.value).slice(0,60);if(!mname)return toast('Indica il master')}
+      const players=sel.map(s=>{
+        const o=s.memberId?{memberId:s.memberId}:{guest:true,name:s.name};
+        const ch=escTxt(s.character||'').slice(0,40);if(ch)o.character=ch;
+        o.winner=false;
+        return o;
+      });
+      const gdrObj={sistema,bggRpgId:rpgSel?rpgSel.id:null,masterMemberId:mid||null,masterName:mname||null,avventura:escTxt(inA.value).slice(0,120)||null,sessione:sess,sessione_n:sess==='campagna'?Math.max(1,Math.min(999,+inN.value||1)):null,esito,esito_nota:escTxt(inEn.value).slice(0,200)||null};
+      const p={gameId:null,playKind:'gdr',typeId:'gdr',gameName:sistema,bggRpgId:rpgSel?rpgSel.id:null,date:inD.value,evening:dayName(inD.value),coop:true,groupWin:null,players,note:escTxt(nt.value).slice(0,1000),duration:durOk(du.value.trim()),gdr:gdrObj,scenario:escTxt(inA.value).slice(0,100)};if(staff&&typeof explainerRead==='function'){const v=explainerRead();if(v!==undefined)p.explainedMemberId=v}
       if(src&&src.id){p.id=src.id;await DB.updatePlay(p);toast('Sessione aggiornata');return go('altro')}
+      p.id=draftPlayId;
+      if(typeof findSimilarPlay==='function'){const sim=findSimilarPlay(await DB.plays(),p);if(sim&&!await modal(similarPlayMsg(sim,sistema,all),{title:PGICO.m('⚠️ Partita simile già registrata'),okL:'Salva comunque',noL:'Annulla',focusNo:true}))return}
       const r=await DB.addPlay(p);if(t&&t.id)await DB.saveTable({id:t.id,status:'closed',playId:r.id});
       if(typeof XP!=='undefined'&&XP.refresh)XP.refresh();
       toast('Sessione GDR registrata');
       go('record');
     }catch(e){if(typeof toastErr==='function')toastErr(e,'PARTITA','Non è stato possibile salvare');else toast(PGICO.m('⚠️ ')+(e.message||'Non è stato possibile salvare'))}
+    finally{saving=false;save.disabled=false;save.textContent=origTxt}
   };
 }
 
