@@ -6,7 +6,7 @@ let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.error('FAIL:',m)};
 
 const br=read('brand.js'),ix=read('index.html'),sw=read('sw.js'),av=read('avviso-db.js');
 const mv=br.match(/APP_VERSION='([^']+)'/);const APP_VERSION=mv?mv[1]:'';
-chk(APP_VERSION==='41.39.0'||/^41\.([4-9]\d)/.test(APP_VERSION),'APP_VERSION >= 41.39.0 ('+APP_VERSION+')');
+chk(/^41\.(39|[4-9]\d)/.test(APP_VERSION),'APP_VERSION >= 41.39.0 ('+APP_VERSION+')');
 chk(/DB_AGG_ATTESO=(19|[2-9]\d)/.test(av),'avviso-db.js: DB_AGG_ATTESO >= 19');
 chk(/const C='pergioco-v41\.(39|[4-9]\d)/.test(sw),'sw.js: cache >= 41.39.0');
 for(const f of ['styles.css','quiz.css','brand.js','quiz.js','avviso-db.js']){
