@@ -31,7 +31,7 @@ for(const tipo of ['pin','stima','ordine']) chk(new RegExp("'"+tipo+"'").test(s1
 for(const f of ['quiz_squadre_imposta','quiz_squadra_scegli','quiz_classifica_squadre_json']) chk(s11.includes('function public.'+f+'('),'0011: funzione '+f);
 chk(/function public\.quiz_ordine_da_mostrato\(/.test(s12),'0012: ordine mostrato riportato agli indici originali');
 const ta=read('scripts/test-aggiornamenti.sh');
-chk(/0019_prova_tabella/.test(ta)&&/0020_prova_errore/.test(ta)&&!/0011_prova|0012_prova/.test(ta),'migrazioni finte di test-aggiornamenti a 0013/0014');
+chk(/0020_prova_tabella/.test(ta)&&/0021_prova_errore/.test(ta)&&!/0011_prova|0012_prova/.test(ta),'migrazioni finte di test-aggiornamenti a 0013/0014');
 
 // interfaccia
 const q=read('quiz.js'),qs=read('quiz-settimanali.js'),css=read('quiz.css');

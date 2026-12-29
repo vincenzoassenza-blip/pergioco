@@ -56,7 +56,7 @@ const QUIZ=(()=>{
  function avHtml(p,cls){return '<img class="qz-av'+(cls?' '+cls:'')+'" src="img/ricompense/avatar/'+avCodice(p)+'.svg" alt="" aria-hidden="true">'}
  function lobbyChip(p){const k=String((p&&(p.member_id||p.nome))||'');const nuovo=V&&V.vistiPart&&!V.vistiPart.has(k);
   if(V&&V.vistiPart)V.vistiPart.add(k);return '<span class="qz-chip'+(nuovo?' qz-pop':'')+'">'+avHtml(p)+'<span>'+esc(p.nome)+'</span></span>'}
- function badgeModHtml(st){if(!st)return '';return (st.modalita_gioco==='forzieri'?' <span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':st.modalita_gioco==='torre'?' <span class="qz-tag qz-tag-torre">Torre di Scatole</span>':st.modalita_gioco==='copertina'?' <span class="qz-tag qz-tag-cop">Copertina Misteriosa</span>':'')+
+ function badgeModHtml(st){if(!st)return '';return (st.modalita_gioco==='forzieri'?' <span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':st.modalita_gioco==='torre'?' <span class="qz-tag qz-tag-torre">Torre di Scatole</span>':st.modalita_gioco==='copertina'?' <span class="qz-tag qz-tag-cop">Copertina Misteriosa</span>':st.modalita_gioco==='territori'?' <span class="qz-tag qz-tag-terr">Conquista Territori</span>':'')+
   (st.modalita_precisione?' <span class="qz-tag qz-tag-prec">Precisione</span>':'')+
   (st.modalita_squadre?' <span class="qz-tag">Squadre · '+(st.squadre_calcolo==='somma'?'Somma':'Media')+'</span>':'')}
  const SFX=(()=>{let ctx=null;
@@ -93,7 +93,7 @@ const QUIZ=(()=>{
   try{V.ch=c().channel('quiz-'+sid).on('postgres_changes',{event:'*',schema:'public',table:'quiz_segnali',filter:'sessione_id=eq.'+sid},()=>aggiorna()).subscribe()}catch(e){}}
  async function aggiorna(){if(!V)return;const v=V;try{const st=await rpc(v.ruolo==='play'?'quiz_stato':'quiz_staff_stato',{p_sessione:v.sid});if(V!==v)return;
    const k=JSON.stringify(st,['stato','idx','n_risposte','n_partecipanti','mio_punteggio','mia_risposta','partecipanti','classifica']);
-   const k2=JSON.stringify([st.stato,st.idx,st.domanda&&st.domanda.n_risposte,st.n_partecipanti,st.mio_punteggio,st.domanda&&st.domanda.mia_risposta,st.partecipanti,st.classifica,st.modalita_gioco,st.modalita_squadre,st.squadre_calcolo,st.modalita_precisione,st.mia_squadra,st.squadre,st.classifica_squadre,st.mia_posizione,st.distanza_sopra,st.moltiplicatore_prossima,st.scudo_attivo,st.mio_forziere,st.puo_aprire_forziere,st.forzieri_aperti,st.mie_scatole,st.mia_serie_torre,st.mio_x2_torre,st.mio_torre_delta,st.mia_carta_torre,st.puo_scegliere_carta_torre,st.torre_carte_round,st.copertina]);
+   const k2=JSON.stringify([st.stato,st.idx,st.domanda&&st.domanda.n_risposte,st.n_partecipanti,st.mio_punteggio,st.domanda&&st.domanda.mia_risposta,st.partecipanti,st.classifica,st.modalita_gioco,st.modalita_squadre,st.squadre_calcolo,st.modalita_precisione,st.mia_squadra,st.squadre,st.classifica_squadre,st.mia_posizione,st.distanza_sopra,st.moltiplicatore_prossima,st.scudo_attivo,st.mio_forziere,st.puo_aprire_forziere,st.forzieri_aperti,st.mie_scatole,st.mia_serie_torre,st.mio_x2_torre,st.mio_torre_delta,st.mia_carta_torre,st.puo_scegliere_carta_torre,st.torre_carte_round,st.copertina,st.territori]);
    // lo staff sta scrivendo i nomi delle squadre: non ridisegnare sotto le dita
    if(v.ruolo==='staff'&&v.disegnato&&v.el.contains(document.activeElement)&&document.activeElement.closest('[data-sqbox]')&&document.activeElement.matches('input[type=text],input:not([type]),[data-sqn],[data-cop-inp]')){v.st=st;return}
    v.st=st;if(v.ultimo!==k2||!v.disegnato){v.ultimo=k2;await disegna()}void k}catch(e){if(V===v&&!v.disegnato){v.el.innerHTML=testa('')+'<div class="qz-body"><div class="qz-msg ko">'+esc(msg(e))+'</div><button class="qz-btn sec" data-qz-x>Chiudi</button></div>';lega()}}}
@@ -442,13 +442,83 @@ const QUIZ=(()=>{
    (ps.some(p=>!p.squadra_id)?'<p class="qz-center qz-muted">'+ps.filter(p=>!p.squadra_id).length+' senza squadra</p>':'')}
  function sceltaSquadraHtml(st){if(!st.modalita_squadre)return '';return '<div class="qz-center"><b>Scegli la tua squadra</b></div><div class="qz-sqs scelta">'+(st.squadre||[]).map(s=>'<button type="button" class="qz-sqb'+(st.mia_squadra===s.id?' on':'')+'" style="--sq:'+coloreSq(s.colore)+'" data-sq="'+esc(s.id)+'" aria-pressed="'+(st.mia_squadra===s.id)+'">'+esc(s.nome)+'</button>').join('')+'</div>'+
   (st.mia_squadra?'':'<p class="qz-center qz-muted">Non hai ancora scelto una squadra.</p>')}
+
+ // ---------- v41.39.0: Modalità Conquista Territori (solo a squadre) ----------
+ const TRR_NOTA='<p class="qz-fz-nota"><b>Solo per la serata:</b> i territori valgono solo per la classifica della serata (l\x27EXP resta legata alle sole risposte giuste).</p>';
+ function trrMossaTesto(m,sqMap){if(!m)return '';const sq=sqMap[m.squadra_id]||{nome:m.squadra_id};
+  if(m.azione==='conquista_libero')return esc(sq.nome)+' conquista un territorio libero ('+Math.round(+m.perc_giuste||0)+'%)';
+  if(m.azione==='conquista_nemico'){const da=sqMap[m.da_squadra_id]||{nome:m.da_squadra_id};return esc(sq.nome)+' conquista un territorio di '+esc(da.nome)+' ('+Math.round(+m.perc_giuste||0)+'%)';}
+  if(m.azione==='fortifica')return esc(sq.nome)+' costruisce una Fortezza ('+Math.round(+m.perc_giuste||0)+'%)';
+  if(m.azione==='breccia'){const da=sqMap[m.da_squadra_id]||{nome:m.da_squadra_id};return esc(sq.nome)+' abbatte una Fortezza di '+esc(da.nome)+' ('+Math.round(+m.perc_giuste||0)+'%)';}
+  return '';}
+ function trrMossaBadge(m){if(!m)return '';
+  if(m.azione==='conquista_libero'||m.azione==='conquista_nemico')return '+1 territorio';
+  if(m.azione==='fortifica')return 'Fortezza';
+  if(m.azione==='breccia')return 'Breccia';
+  return '';}
+ function territoriPlayHtml(st){if(!st||st.modalita_gioco!=='territori'||!st.territori)return '';
+  const cl=st.classifica_squadre||[];const sqMap={};(st.squadre||[]).forEach(s=>{sqMap[s.id]=s});
+  const mia=cl.find(s=>s.id===st.mia_squadra)||null;
+  const mos=(st.territori.mosse_round||[]).filter(m=>m.azione&&m.azione!=='nessuna');
+  const miaMossa=mia?mos.find(m=>m.squadra_id===mia.id):null;
+  let b='<div class="qz-fz-box qz-terr-play">';
+  if(mia){b+='<div class="qz-terr-my" style="--sq:'+coloreSq(mia.colore)+'"><i></i><b>'+esc(mia.nome)+'</b><span class="qz-tag qz-tag-terr">'+(+mia.territori||0)+' '+(+mia.territori===1?'territorio':'territori')+'</span>'+(+mia.fortezze>0?'<span class="qz-tag qz-fx-gold">'+mia.fortezze+' '+(+mia.fortezze===1?'fortezza':'fortezze')+'</span>':'')+'</div>'}
+  if(miaMossa){b+='<div class="qz-msg ok">'+trrMossaTesto(miaMossa,sqMap)+'</div>'}
+  else if(mos.length){b+='<div class="qz-msg">'+mos.map(m=>trrMossaTesto(m,sqMap)).filter(Boolean).join('<br>')+'</div>'}
+  else if(st.stato==='risposta_chiusa'&&st.domanda&&st.domanda.tipo!=='sondaggio'){b+='<div class="qz-msg">Nessuna squadra ha conquistato territori in questo round.</div>'}
+  b+=TRR_NOTA+'</div>';return b}
+ function territoriProjHtml(st,anim){if(!st||st.modalita_gioco!=='territori'||!st.territori)return '';
+  const es=st.territori.esagoni||[];if(!es.length)return '';
+  const sqMap={};(st.squadre||[]).forEach(s=>{sqMap[s.id]=s});
+  const cl=st.classifica_squadre||[];const mos=st.territori.mosse_round||[];
+  const mossaBySq={};mos.forEach(m=>{mossaBySq[m.squadra_id]=m});
+  const R=58,rDraw=54,cx0=440,cy0=330,s3=Math.sqrt(3);
+  const pts=(cx,cy,rad)=>{const p=[];for(let i=0;i<6;i++){const a=(Math.PI/180)*(60*i-90);p.push((cx+rad*Math.cos(a)).toFixed(1)+','+(cy+rad*Math.sin(a)).toFixed(1))}return p.join(' ')};
+  const meeple='M16 2c-4 0-7 3-7 7 0 2 1 4 2 5-5 2-8 6-8 11v3h6l1 12h12l1-12h6v-3c0-5-3-9-8-11 1-1 2-3 2-5 0-4-3-7-7-7z';
+  const torrePath='M4 14V6h6v5h6V6h6v5h6V6h6v5h6V6h6v8l-4 4v22H8V18z';
+  let svgPolys='',svgBadges='';
+  es.forEach(h=>{
+   const cx=cx0+R*s3*(h.q+h.r/2),cy=cy0+R*1.5*h.r;
+   const sq=h.squadra_id?sqMap[h.squadra_id]:null;
+   const nuovo=h.ultimo_idx===st.idx&&!!h.ultimo_evento&&(st.stato==='risposta_chiusa'||st.stato==='classifica');
+   const fill=sq?coloreSq(sq.colore):'#31456f';
+   const stroke=nuovo?'#ffd76a':'#0b1530';
+   const sw=nuovo?'5.5':'3';
+   let g='<g class="qz-hex'+(nuovo&&anim?' qz-hex-anim':'')+'" style="transform-origin:'+cx.toFixed(1)+'px '+cy.toFixed(1)+'px">';
+   g+='<polygon points="'+pts(cx,cy,rDraw)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+   if(!sq){
+    g+='<polygon points="'+pts(cx,cy,rDraw-9)+'" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2" stroke-dasharray="6 6"/>';
+    g+='<text x="'+cx.toFixed(1)+'" y="'+(cy+7).toFixed(1)+'" text-anchor="middle" font-size="20" font-weight="800" fill="#ffffff" opacity=".88">libero</text>';
+   }else if(h.e_base){
+    g+='<g transform="translate('+(cx-19).toFixed(1)+','+(cy-30).toFixed(1)+') scale(1.18)"><path d="'+meeple+'" fill="#ffffff"/></g>';
+    g+='<text x="'+cx.toFixed(1)+'" y="'+(cy+38).toFixed(1)+'" text-anchor="middle" font-size="18" font-weight="900" fill="#ffffff" style="paint-order:stroke" stroke="#000" stroke-opacity=".4" stroke-width="3">BASE</text>';
+   }else if(h.fortificato){
+    g+='<g transform="translate('+(cx-24).toFixed(1)+','+(cy-22).toFixed(1)+')"><path d="'+torrePath+'" fill="#ffd76a" stroke="#5a3a08" stroke-width="2" stroke-linejoin="round"/><rect x="20" y="26" width="8" height="14" rx="3" fill="#5a3a08"/></g>';
+   }else{
+    g+='<g transform="translate('+(cx-14).toFixed(1)+','+(cy-20).toFixed(1)+') scale(0.9)"><path d="'+meeple+'" fill="#ffffff" opacity=".94"/></g>';
+   }
+   g+='</g>';
+   svgPolys+=g;
+   if(nuovo){
+    const lbl=h.ultimo_evento==='fortifica'?'FORTEZZA!':h.ultimo_evento==='breccia'?'BRECCIA!':'NUOVO!';
+    svgBadges+='<g transform="translate('+cx.toFixed(1)+','+(cy+44).toFixed(1)+')"><rect x="-60" y="-15" width="120" height="30" rx="15" fill="#ffd76a" stroke="#8a5a10" stroke-width="2"/><text x="0" y="6" text-anchor="middle" font-size="16" font-weight="900" fill="#14254a">'+lbl+'</text></g>';
+   }
+  });
+  const side=cl.map(s=>{const mb=trrMossaBadge(mossaBySq[s.id]);
+   return '<div class="qz-terr-tm" style="--sq:'+coloreSq(s.colore)+'"><span class="pos">'+s.pos+'°</span><div class="info"><b>'+esc(s.nome)+'</b>'+(mb?'<small>'+esc(mb)+'</small>':'')+(+s.fortezze>0?'<span class="qz-terr-ft">'+s.fortezze+' '+(+s.fortezze===1?'fortezza':'fortezze')+'</span>':'')+'</div><div class="cnt"><b>'+(+s.territori||0)+'</b><small>'+(+s.territori===1?'territorio':'territori')+'</small></div></div>'}).join('');
+  return '<div class="qz-terr-proj"><div class="qz-terr-grid"><div class="qz-terr-board"><svg viewBox="0 0 880 660" role="img" aria-label="Plancia Conquista Territori da 19 esagoni">'+svgPolys+svgBadges+'</svg></div>'+
+   '<div class="qz-terr-side"><h3>Territori per squadra</h3>'+side+
+   '<div class="qz-terr-lib"><span>Esagoni liberi</span><b>'+(+st.territori.liberi||0)+'</b></div>'+
+   '<div class="qz-terr-rule"><b>Dopo ogni domanda</b>La squadra con la % più alta di risposte giuste conquista 1 esagono vicino o fortifica un suo territorio. Vince chi ha più territori alla fine.</div>'+
+   TRR_NOTA+'</div></div></div>'}
  function legaSceltaSquadra(){if(!V)return;V.el.querySelectorAll('[data-sq]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{V.st=await rpc('quiz_squadra_scegli',{p_sessione:V.sid,p_squadra:b.dataset.sq});V.ultimo=null;await disegna()}catch(e){err(e);b.disabled=false}})}
- function classificaSquadreHtml(cl,calcolo){cl=cl||[];const somma=(calcolo||(cl[0]&&cl[0].calcolo))==='somma';
-  return '<div class="qz-sqcl"><div class="qz-sqcl-h"><span>Squadra</span><span>'+(somma?'Somma':'Media')+'</span><span>'+(somma?'Media':'Totale')+'</span><span>Giocatori</span></div>'+
-  (cl.map(s=>'<div class="'+(s.mia?'io':'')+'" style="--sq:'+coloreSq(s.colore)+'"><span><i></i>'+s.pos+'. '+esc(s.nome)+(s.mia?' (la tua)':'')+'</span><span class="qz-pri">'+(somma?s.totale:s.media)+'</span><span>'+(somma?s.media:s.totale)+'</span><span>'+s.n_giocatori+'</span></div>').join('')||'<div><span>Nessuna squadra.</span></div>')+'</div>'}
- function podioSquadre(cl,anim,calcolo){const top=(cl||[]).filter(x=>x.pos<=3);const by=p=>top.filter(x=>x.pos===p);const somma=(calcolo||(top[0]&&top[0].calcolo))==='somma';
+ function classificaSquadreHtml(cl,calcolo,mod){cl=cl||[];const somma=(calcolo||(cl[0]&&cl[0].calcolo))==='somma';const terr=mod==='territori';
+  return '<div class="qz-sqcl"><div class="qz-sqcl-h"><span>Squadra</span><span>'+(terr?'Territori':(somma?'Somma':'Media'))+'</span><span>'+(terr?(somma?'Somma':'Media'):(somma?'Media':'Totale'))+'</span><span>Giocatori</span></div>'+
+  (cl.map(s=>'<div class="'+(s.mia?'io':'')+'" style="--sq:'+coloreSq(s.colore)+'"><span><i></i>'+s.pos+'. '+esc(s.nome)+(s.mia?' (la tua)':'')+'</span><span class="qz-pri">'+(terr?(+s.territori||0):(somma?s.totale:s.media))+'</span><span>'+(terr?(somma?s.totale:s.media):(somma?s.media:s.totale))+'</span><span>'+s.n_giocatori+'</span></div>').join('')||'<div><span>Nessuna squadra.</span></div>')+'</div>'}
+ function podioSquadre(cl,anim,calcolo,mod){const top=(cl||[]).filter(x=>x.pos<=3);const by=p=>top.filter(x=>x.pos===p);const somma=(calcolo||(top[0]&&top[0].calcolo))==='somma';const terr=mod==='territori';
   const col=p=>{const xs=by(p);const coppa=p===1&&xs.length?'<img class="qz-coppa" src="img/ricompense/icone/coppa.svg" alt="" aria-hidden="true">':'';
-   return '<div class="qz-pd p'+p+'" style="--sq:'+coloreSq(xs[0]&&xs[0].colore)+'"><div class="qz-pinfo">'+coppa+'<div class="qz-pn">'+(xs.map(x=>esc(x.nome)).join('<br>')||'—')+'</div><div class="qz-pp">'+(xs[0]?(somma?xs[0].totale+' punti':'media '+xs[0].media):'')+'</div></div><div class="qz-pb">'+p+'</div></div>'};
+   const val=xs[0]?(terr?((+xs[0].territori||0)+' '+(+xs[0].territori===1?'territorio':'territori')):(somma?xs[0].totale+' punti':'media '+xs[0].media)):'';
+   return '<div class="qz-pd p'+p+'" style="--sq:'+coloreSq(xs[0]&&xs[0].colore)+'"><div class="qz-pinfo">'+coppa+'<div class="qz-pn">'+(xs.map(x=>esc(x.nome)).join('<br>')||'—')+'</div><div class="qz-pp">'+val+'</div></div><div class="qz-pb">'+p+'</div></div>'};
   return '<div class="qz-podio qz-podio-sq'+(anim?' qz-anim':'')+'">'+col(2)+col(1)+col(3)+'</div>'}
  function squadreStaffHtml(st){if(st.stato!=='bozza'&&st.stato!=='lobby')return '';const att=!!st.modalita_squadre;const prec=!!st.modalita_precisione;const calc=st.squadre_calcolo==='somma'?'somma':'media';const mod=st.modalita_gioco||'classica';
   const sq=(V.sqEdit&&V.sqEdit.length?V.sqEdit:(st.squadre&&st.squadre.length?st.squadre:[{id:'rosso',nome:'Rosso',colore:'#E5484D'},{id:'blu',nome:'Blu',colore:'#2563EB'},{id:'oro',nome:'Oro',colore:'#f2b134'},{id:'verde',nome:'Verde',colore:'#10B981'}]));
@@ -456,10 +526,11 @@ const QUIZ=(()=>{
    {id:'classica',t:'Classica',d:'Punti per risposta giusta (con o senza bonus velocità).'},
    {id:'forzieri',t:'Forzieri & Imprevisti',d:'Chi indovina apre 1 di 3 forzieri coperti con premi o imprevisti per la serata.'},
    {id:'torre',t:'Torre di Scatole',d:'+1 scatola se indovini, −1 se sbagli, Carta Bonus ogni 2 giuste di fila.'},
-   {id:'copertina',t:'Copertina Misteriosa',d:'16 tessere da scoprire (2 a domanda): 1 solo tentativo per indovinare prima degli altri.'}
+   {id:'copertina',t:'Copertina Misteriosa',d:'16 tessere da scoprire (2 a domanda): 1 solo tentativo per indovinare prima degli altri.'},
+   {id:'territori',t:'Conquista Territori (solo squadre)',d:'Plancia da 19 esagoni: dopo ogni domanda la squadra con la % più alta di risposte giuste conquista o fortifica un territorio.'}
   ];
   return '<div class="qz-sqcfg" data-sqbox><div class="qz-mod-lbl">Modalità di gioco</div><div class="qz-mod-list" role="radiogroup" aria-label="Modalità di gioco">'+
-   MODS.map(m=>'<label class="qz-mod-opt'+(mod===m.id?' on':'')+'"><input type="radio" name="qzmodgioco" value="'+m.id+'"'+(mod===m.id?' checked':'')+'><span><b>'+esc(m.t)+'</b><small>'+esc(m.d)+'</small></span></label>').join('')+'</div>'+
+   MODS.map(m=>{const blocc=m.id==='territori'&&!att;return '<label class="qz-mod-opt'+(mod===m.id?' on':'')+(blocc?' dis':'')+'"><input type="radio" name="qzmodgioco" value="'+m.id+'"'+(mod===m.id?' checked':'')+(blocc?' data-need-sq="1"':'')+'><span><b>'+esc(m.t)+'</b><small>'+esc(m.d)+(blocc?' — Attiva prima Modalità Squadre (2–6 squadre).':'')+'</small></span></label>'}).join('')+'</div>'+
    copStaffHtml(st)+
    '<label class="qz-ckt"><input type="checkbox" data-precatt'+(prec?' checked':'')+'> Modalità Precisione <small style="opacity:.8;font-weight:500">(senza bonus velocità)</small></label>'+
    '<label class="qz-ckt"><input type="checkbox" data-sqatt'+(att?' checked':'')+'> Modalità Squadre</label>'+
@@ -471,7 +542,7 @@ const QUIZ=(()=>{
  function leggiSqEdit(){if(!V)return;const righe=[...V.el.querySelectorAll('[data-sqn]')];if(!righe.length)return;const base=V.sqEdit||V.st.squadre||[];
   V.sqEdit=righe.map((inp,i)=>({id:(base[i]&&base[i].id)||('sq'+(i+1)+'_'+Math.random().toString(36).slice(2,6)),nome:inp.value,colore:(V.el.querySelector('[data-sqc="'+i+'"]')||{}).value||'#888888'}))}
  function legaSquadreStaff(st){if(!V)return;
-  V.el.querySelectorAll('input[name="qzmodgioco"]').forEach(r=>r.onchange=async()=>{try{V.st=await rpc('quiz_modalita_imposta',{p_sessione:V.sid,p_modalita:r.value});V.ultimo=null;await disegna()}catch(e){err(e)}});
+  V.el.querySelectorAll('input[name="qzmodgioco"]').forEach(r=>r.onchange=async()=>{if(r.value==='territori'&&!st.modalita_squadre){err(new Error('Conquista Territori funziona solo a squadre: attiva prima la Modalità Squadre (2–6 squadre).'));await disegna();return}try{V.st=await rpc('quiz_modalita_imposta',{p_sessione:V.sid,p_modalita:r.value});V.ultimo=null;await disegna()}catch(e){err(e);await disegna()}});
   legaCopStaff(st);
   const pr=V.el.querySelector('[data-precatt]');
   if(pr)pr.onchange=async()=>{try{V.st=await rpc('quiz_precisione_imposta',{p_sessione:V.sid,p_attiva:pr.checked});V.ultimo=null;await disegna()}catch(e){err(e)}};
@@ -516,18 +587,18 @@ const QUIZ=(()=>{
     '<div class="qz-center" style="display:flex;gap:24px;justify-content:center;align-items:center;flex-wrap:wrap"><div class="qz-code"><small>Codice stanza</small><b style="font-size:56px">'+esc(st.codice_stanza||'')+'</b></div>'+(st.codice_stanza?'<div class="qz-qr">'+QR.svg(link)+'</div>':'')+'</div>'+
     '<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+badgeModHtml(st)+'</p>'+
     (st.modalita_squadre&&st.stato==='lobby'?squadreLobbyHtml(st,true):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>lobbyChip(p)).join('')+'</div>')}
-  else if(st.stato==='domanda_aperta'&&d){b='<div class="qz-center"><div class="qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?'<span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':st.modalita_gioco==='torre'?'<span class="qz-tag qz-tag-torre">Torre di Scatole</span>':st.modalita_gioco==='copertina'?'<span class="qz-tag qz-tag-cop">Copertina Misteriosa</span>':'')+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">Punti doppi ×2</span>':'')+(d.scommessa?'<span class="qz-tag">Scommessa</span>':'')+'</div></div><div class="qz-q">'+esc(d.testo)+'</div>'+
+  else if(st.stato==='domanda_aperta'&&d){b='<div class="qz-center"><div class="qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?'<span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':st.modalita_gioco==='torre'?'<span class="qz-tag qz-tag-torre">Torre di Scatole</span>':st.modalita_gioco==='copertina'?'<span class="qz-tag qz-tag-cop">Copertina Misteriosa</span>':st.modalita_gioco==='territori'?'<span class="qz-tag qz-tag-terr">Conquista Territori</span>':'')+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">Punti doppi ×2</span>':'')+(d.scommessa?'<span class="qz-tag">Scommessa</span>':'')+'</div></div><div class="qz-q">'+esc(d.testo)+'</div>'+
     '<div class="qz-mid">'+timerHtml()+(d.tipo==='pin'?(await pinHtml(d,{})):((await imgHtml(d))||'<div></div>'))+'<div class="qz-count"><b>'+d.n_risposte+' / '+st.n_partecipanti+'</b><small>risposte</small></div></div>'+
     (d.tipo==='multipla_tutti'?'<p class="qz-muted">Si possono scegliere più risposte</p>':'')+
     (speciale(d)?(d.tipo==='pin'?'<p class="qz-center qz-muted">Tocca l\'immagine sul telefono per mettere il pin</p>':d.tipo==='stima'?'<p class="qz-center">Scegli un valore tra <b>'+fmtN((d.config||{}).min)+unita(d)+'</b> e <b>'+fmtN((d.config||{}).max)+unita(d)+'</b> sul telefono</p>'
       :'<ul class="qz-ord ris mescolati">'+mescolaVista(d).map(k=>'<li class="qz-ordi"><span class="qz-t">'+esc(d.opzioni[k])+'</span></li>').join('')+'</ul><p class="qz-center qz-muted">Metti gli elementi nell\'ordine giusto sul telefono</p>'):tessere(d,{}))}
-  else if(st.stato==='risposta_chiusa'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?' <span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':st.modalita_gioco==='torre'?' <span class="qz-tag qz-tag-torre">Torre di Scatole</span>':st.modalita_gioco==='copertina'?' <span class="qz-tag qz-tag-cop">Copertina Misteriosa</span>':'')+'</div><div class="qz-q">'+esc(d.testo)+'</div>'+
+  else if(st.stato==='risposta_chiusa'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?' <span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':st.modalita_gioco==='torre'?' <span class="qz-tag qz-tag-torre">Torre di Scatole</span>':st.modalita_gioco==='copertina'?' <span class="qz-tag qz-tag-cop">Copertina Misteriosa</span>':st.modalita_gioco==='territori'?' <span class="qz-tag qz-tag-terr">Conquista Territori</span>':'')+'</div><div class="qz-q">'+esc(d.testo)+'</div>'+
     (speciale(d)?await specialeRisultati(d,null):(await imgHtml(d))+barre(d,anim)+
-    (d.tipo==='sondaggio'?'<p class="qz-muted">Sondaggio: nessuna risposta giusta</p>':'<p class="qz-center">Risposta giusta: <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></p>'))+forzieriProjHtml(st)+torreProjHtml(st,anim)+(await copProjHtml(st,anim))}
+    (d.tipo==='sondaggio'?'<p class="qz-muted">Sondaggio: nessuna risposta giusta</p>':'<p class="qz-center">Risposta giusta: <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></p>'))+forzieriProjHtml(st)+torreProjHtml(st,anim)+(await copProjHtml(st,anim))+territoriProjHtml(st,anim)}
   else if(st.stato==='classifica'){b='<div class="qz-big">'+(st.modalita_squadre&&st.classifica_squadre?'Classifica a squadre':'Classifica')+'</div><div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span>'+badgeModHtml(st)+'</div>'+
-    (st.modalita_gioco==='torre'?torreProjHtml(st,anim):'')+(await copProjHtml(st,false))+
-    (st.modalita_squadre&&st.classifica_squadre?classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo)+'<div class="qz-center"><span class="qz-tag">Classifica individuale</span></div>':'')+classificaHtml(st.classifica,st.modalita_squadre?5:8)}
-  else if(st.stato==='conclusa'){b=coriandoli(anim)+(await copProjHtml(st,anim))+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo)+'<div class="qz-big">Podio individuale</div>':'<div class="qz-big">Podio finale</div>')+podio(st.podio||st.classifica,anim)+'<div style="max-width:600px;margin:auto;width:100%">'+classificaHtml(st.classifica,10)+'</div>'}
+    (st.modalita_gioco==='torre'?torreProjHtml(st,anim):'')+(await copProjHtml(st,false))+territoriProjHtml(st,anim)+
+    (st.modalita_squadre&&st.classifica_squadre?classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo,st.modalita_gioco)+'<div class="qz-center"><span class="qz-tag">Classifica individuale</span></div>':'')+classificaHtml(st.classifica,st.modalita_squadre?5:8)}
+  else if(st.stato==='conclusa'){b=coriandoli(anim)+(await copProjHtml(st,anim))+territoriProjHtml(st,false)+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo,st.modalita_gioco)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo,st.modalita_gioco)+'<div class="qz-big">Podio individuale</div>':'<div class="qz-big">Podio finale</div>')+podio(st.podio||st.classifica,anim)+'<div style="max-width:600px;margin:auto;width:100%">'+classificaHtml(st.classifica,10)+'</div>'}
   V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>'+barraProj(st);legaProj()}
  // v41.34.1 — comandi rapidi a scomparsa sul Proiettore (solo staff): solo avanzamento, mai la risposta giusta
  function azioniProj(st){const ultima=st.idx+1>=st.n_domande;
@@ -576,11 +647,11 @@ const QUIZ=(()=>{
    if(mia)b+='<div class="qz-msg ok">Risposta inviata! Aspetta che lo staff chiuda la domanda.</div>'+(speciale(d)?await specialePlay(st,d):tessere(d,{dis:true,mia:Array.isArray(d.mia_risposta)?d.mia_risposta.map(Number):[]}));
    else if(speciale(d))b+=await specialePlay(st,d);
    else{b+=tessere(d,{sel:V.sel});if(d.tipo==='multipla_tutti')b+='<button class="qz-btn" data-qz-conf'+(V.sel.size?'':' disabled')+'>Conferma</button>'}}
-  else if(st.stato==='risposta_chiusa'&&d){b=esitoHtml(d,st,anim)+forzieriPlayHtml(st)+torrePlayHtml(st)+copPlayHtml(st)+'<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,d.mia_risposta):barre(d,anim))}
-  else if(st.stato==='classifica')b='<div class="qz-big">Classifica</div>'+(st.mia_posizione?'<div class="qz-fb">'+posPillHtml(st)+'</div>':'')+copPlayHtml(st)+
-    (st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo):'')+classificaHtml(st.classifica,5);
-  else if(st.stato==='conclusa')b=coriandoli(anim)+(await copProjHtml(st,anim))+'<div class="qz-big">Quiz concluso!</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti · '+st.mie_giuste+' '+(st.mie_giuste===1?'risposta giusta':'risposte giuste')+'</div>':'')+
-    (st.modalita_squadre&&st.podio_squadre?'<div class="qz-center"><b>Podio delle squadre</b></div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo):'')+podio(st.podio||st.classifica,anim);
+  else if(st.stato==='risposta_chiusa'&&d){b=esitoHtml(d,st,anim)+forzieriPlayHtml(st)+torrePlayHtml(st)+copPlayHtml(st)+territoriPlayHtml(st)+'<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,d.mia_risposta):barre(d,anim))}
+  else if(st.stato==='classifica')b='<div class="qz-big">Classifica</div>'+(st.mia_posizione?'<div class="qz-fb">'+posPillHtml(st)+'</div>':'')+copPlayHtml(st)+territoriPlayHtml(st)+
+    (st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo,st.modalita_gioco):'')+classificaHtml(st.classifica,5);
+  else if(st.stato==='conclusa')b=coriandoli(anim)+(await copProjHtml(st,anim))+territoriPlayHtml(st)+'<div class="qz-big">Quiz concluso!</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti · '+st.mie_giuste+' '+(st.mie_giuste===1?'risposta giusta':'risposte giuste')+'</div>':'')+
+    (st.modalita_squadre&&st.podio_squadre?'<div class="qz-center"><b>Podio delle squadre</b></div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo,st.modalita_gioco)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo,st.modalita_gioco):'')+podio(st.podio||st.classifica,anim);
   V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>';
   legaSceltaSquadra();legaForzieriPlay(st);legaTorrePlay(st);legaCopPlay(st);
   const dd=st.domanda;
@@ -597,7 +668,7 @@ const QUIZ=(()=>{
  // ---------- Telecomando staff ----------
  async function disegnaStaff(st){const d=st.domanda;const anim=!!V.nuovoStato;let b='<div class="qz-center"><b>'+esc(st.titolo)+'</b> · '+esc(STATI[st.stato]||st.stato)+(st.idx>=0&&st.stato!=='conclusa'?' · Domanda '+(st.idx+1)+' di '+st.n_domande:'')+badgeModHtml(st)+'</div>';
   const proj='<button class="qz-btn sec" data-qz-proj>Apri Schermo Proiettore</button>';
-  const sq=st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo):'';
+  const sq=st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo,st.modalita_gioco):'';
   if(st.stato==='bozza')b+=squadreStaffHtml(st)+'<div class="qz-msg">Apri la lobby: i soci potranno entrare con il codice <b>'+esc(st.codice_stanza||'')+'</b>.</div><div class="qz-actions"><button class="qz-btn" data-qz-a="lobby">Apri la lobby</button>'+proj+'</div>';
   else if(st.stato==='lobby')b+=squadreStaffHtml(st)+'<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+'</p>'+(st.modalita_squadre?squadreLobbyHtml(st,true):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>lobbyChip(p)).join('')+'</div>')+'<div class="qz-actions"><button class="qz-btn" data-qz-a="apri">Inizia: apri la prima domanda</button>'+proj+'</div>';
   else if(st.stato==='domanda_aperta'&&d){const pc=st.n_partecipanti?Math.round(d.n_risposte*100/st.n_partecipanti):0;

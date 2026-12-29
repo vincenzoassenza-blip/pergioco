@@ -21,7 +21,7 @@ const schema=read('supabase/install/schema.sql');
 chk(schema.includes(s.trim())&&schema.includes(sha(s)),'schema di installazione contiene 0010 con checksum');
 chk(!/egmrtcezrjyoynlhknpz|oosqsjbtlixufqscdwou|pergioco\.org|assenza|vincenzo/i.test(s),'migrazione generica, senza dati dell\'associazione');
 const ta=read('scripts/test-aggiornamenti.sh');
-chk(/0019_prova_tabella/.test(ta)&&/0020_prova_errore/.test(ta)&&/0020_nuovo/.test(ta)&&!/009[89]_|0010_prova|0011_prova|0012_prova|0013_nuovo/.test(ta),'migrazioni finte di test-aggiornamenti spostate a 0014/0015 (numerazione continua)');
+chk(/0020_prova_tabella/.test(ta)&&/0021_prova_errore/.test(ta)&&/0021_nuovo/.test(ta)&&!/009[89]_|0010_prova|0011_prova|0012_prova|0013_nuovo/.test(ta),'migrazioni finte di test-aggiornamenti spostate a 0014/0015 (numerazione continua)');
 
 // tabelle, RLS, nessun accesso diretto
 for(const tb of ['quiz_asincroni','quiz_asincroni_domande','quiz_asincroni_tentativi','quiz_asincroni_risposte'])

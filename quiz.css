@@ -467,3 +467,31 @@
 @keyframes qzTileOpen{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.82)}}
 @media (max-width:600px){.qz-cop-ops,.qz-cop-btns{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.qz-cop-tile,.qz-cop-tile.open.qz-anim{transition:none;animation:none}}
+
+/* v41.39.0: Conquista Territori */
+.qz-tag-terr{background:linear-gradient(135deg,#0E9F6E,#2563EB);color:#fff}
+.qz-mod-opt.dis{opacity:.65;border-style:dashed}
+.qz-terr-proj{margin:10px auto;max-width:1180px;width:100%;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1.5px solid rgba(242,177,52,.4)}
+.qz-terr-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,1fr);gap:14px;align-items:center}
+.qz-terr-board{display:grid;place-items:center}
+.qz-terr-board svg{width:100%;max-width:680px;height:auto;display:block}
+.qz-terr-side{display:flex;flex-direction:column;gap:8px;text-align:left}
+.qz-terr-side h3{margin:0 0 2px;font-size:20px;font-weight:900;color:#ffd76a}
+.qz-terr-tm{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;background:rgba(255,255,255,.08);border-left:7px solid var(--sq,#f2b134);border-radius:12px;padding:7px 10px 7px 8px}
+.qz-terr-tm .pos{font-weight:900;font-size:18px;color:#ffd76a;text-align:center}
+.qz-terr-tm .info b{display:block;font-size:18px;font-weight:900;line-height:1.15}
+.qz-terr-tm .info small{display:inline-block;margin-top:3px;background:#ffd76a;color:#14254a;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:900;margin-right:5px}
+.qz-terr-ft{display:inline-block;margin-top:3px;background:rgba(242,177,52,.18);color:#ffd76a;border:1px solid rgba(242,177,52,.5);border-radius:999px;padding:1px 7px;font-size:12px;font-weight:800}
+.qz-terr-tm .cnt{text-align:center;min-width:62px}
+.qz-terr-tm .cnt b{display:block;font-size:28px;font-weight:900;line-height:1}
+.qz-terr-tm .cnt small{font-size:12px;font-weight:700;opacity:.9}
+.qz-terr-lib{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.06);border:1.5px dashed rgba(255,255,255,.3);border-radius:10px;padding:5px 12px;font-size:15px;font-weight:800}
+.qz-terr-lib b{font-size:20px}
+.qz-terr-rule{background:rgba(242,177,52,.12);border:1.5px solid rgba(242,177,52,.5);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.35}
+.qz-terr-rule b{display:block;color:#ffd76a;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.qz-terr-play .qz-terr-my{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:6px}
+.qz-terr-play .qz-terr-my i{width:14px;height:14px;border-radius:50%;background:var(--sq,#f2b134);display:inline-block}
+.qz-hex-anim{animation:qzHexPop .55s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes qzHexPop{0%{opacity:.4;transform:scale(.82)}65%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@media (max-width:860px){.qz-terr-grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.qz-hex-anim{animation:none}}
