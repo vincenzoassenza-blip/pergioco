@@ -2,7 +2,7 @@
 const {APP_VERSION,swCache,read}=require('./appver');
 let ok=0,n=0;const chk=(c,m)=>{n++;if(c)ok++;else console.log('FAIL',m)};
 
-chk(APP_VERSION==='41.36.0'||/^41\.(3[6-9]|[4-9]\d)/.test(APP_VERSION),'APP_VERSION 41.36.0 o successiva ('+APP_VERSION+')');
+chk(APP_VERSION==='41.36.0'||/^41\.(3[7-9]|[4-9]\d)/.test(APP_VERSION)||/^41\.(3[6-9]|[4-9]\d)/.test(APP_VERSION),'APP_VERSION 41.36.0 o successiva ('+APP_VERSION+')');
 chk(swCache(),'cache del service worker allineata');
 const js=read('quiz.js'),css=read('quiz.css'),ix=read('index.html'),avd=read('avviso-db.js');
 for(const f of ['quiz.css','quiz.js','brand.js','avviso-db.js'])

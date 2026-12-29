@@ -56,7 +56,7 @@ const QUIZ=(()=>{
  function avHtml(p,cls){return '<img class="qz-av'+(cls?' '+cls:'')+'" src="img/ricompense/avatar/'+avCodice(p)+'.svg" alt="" aria-hidden="true">'}
  function lobbyChip(p){const k=String((p&&(p.member_id||p.nome))||'');const nuovo=V&&V.vistiPart&&!V.vistiPart.has(k);
   if(V&&V.vistiPart)V.vistiPart.add(k);return '<span class="qz-chip'+(nuovo?' qz-pop':'')+'">'+avHtml(p)+'<span>'+esc(p.nome)+'</span></span>'}
- function badgeModHtml(st){if(!st)return '';return (st.modalita_gioco==='forzieri'?' <span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':'')+
+ function badgeModHtml(st){if(!st)return '';return (st.modalita_gioco==='forzieri'?' <span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':st.modalita_gioco==='torre'?' <span class="qz-tag qz-tag-torre">Torre di Scatole</span>':'')+
   (st.modalita_precisione?' <span class="qz-tag qz-tag-prec">Precisione</span>':'')+
   (st.modalita_squadre?' <span class="qz-tag">Squadre · '+(st.squadre_calcolo==='somma'?'Somma':'Media')+'</span>':'')}
  const SFX=(()=>{let ctx=null;
@@ -81,10 +81,10 @@ const QUIZ=(()=>{
 
  // ---------- vista a schermo intero ----------
  let V=null; // {el, ruolo:'proj'|'play'|'staff', sid, st, timer, poll, ch, ultimo, scadOff, sel:Set, imgUrl, audioOn, animKey, vistiPart, sfxTimers}
- function chiudiVista(){if(!V)return;SFX.stop();clearInterval(V.timer);clearInterval(V.poll);clearInterval(V.fzTimer);try{V.ch&&c().removeChannel(V.ch)}catch(e){}
+ function chiudiVista(){if(!V)return;SFX.stop();clearInterval(V.timer);clearInterval(V.poll);clearInterval(V.fzTimer);clearInterval(V.trTimer);try{V.ch&&c().removeChannel(V.ch)}catch(e){}
   document.removeEventListener('visibilitychange',V.vis);V.el.remove();document.body.classList.remove('qz-open');V=null}
  async function apriVista(ruolo,sid){chiudiVista();const el=document.createElement('div');el.className='qz '+(ruolo==='play'?'qz-phone':ruolo==='proj'?'qz-proj':'qz-staff');el.setAttribute('role','dialog');el.setAttribute('aria-label','Quiz');document.body.append(el);document.body.classList.add('qz-open');
-  V={el,ruolo,sid,st:null,sel:new Set(),selD:null,audioOn:false,animKey:null,nuovoStato:false,vistiPart:new Set(),sfxTimers:[],fzTimer:null,fzKey:null,fzScad:0,fzBusy:false,fzJustOpened:null,spieg:{visti:new Set(),apertaPer:null},vis:()=>{if(document.visibilityState==='visible')aggiorna()}};
+  V={el,ruolo,sid,st:null,sel:new Set(),selD:null,audioOn:false,animKey:null,nuovoStato:false,vistiPart:new Set(),sfxTimers:[],fzTimer:null,fzKey:null,fzScad:0,fzBusy:false,fzJustOpened:null,trTimer:null,trKey:null,trScad:0,trBusy:false,spieg:{visti:new Set(),apertaPer:null},vis:()=>{if(document.visibilityState==='visible')aggiorna()}};
   document.addEventListener('visibilitychange',V.vis);
   el.innerHTML='<div class="qz-body"><p class="qz-muted">Caricamento…</p></div>';
   if(ruolo==='play'){try{V.st=await rpc('quiz_entra',{p_sessione:sid})}catch(e){el.innerHTML=testa('')+'<div class="qz-body"><div class="qz-msg ko">'+esc(msg(e))+'</div><button class="qz-btn sec" data-qz-x>Chiudi</button></div>';lega();return}}
@@ -93,7 +93,7 @@ const QUIZ=(()=>{
   try{V.ch=c().channel('quiz-'+sid).on('postgres_changes',{event:'*',schema:'public',table:'quiz_segnali',filter:'sessione_id=eq.'+sid},()=>aggiorna()).subscribe()}catch(e){}}
  async function aggiorna(){if(!V)return;const v=V;try{const st=await rpc(v.ruolo==='play'?'quiz_stato':'quiz_staff_stato',{p_sessione:v.sid});if(V!==v)return;
    const k=JSON.stringify(st,['stato','idx','n_risposte','n_partecipanti','mio_punteggio','mia_risposta','partecipanti','classifica']);
-   const k2=JSON.stringify([st.stato,st.idx,st.domanda&&st.domanda.n_risposte,st.n_partecipanti,st.mio_punteggio,st.domanda&&st.domanda.mia_risposta,st.partecipanti,st.classifica,st.modalita_gioco,st.modalita_squadre,st.squadre_calcolo,st.modalita_precisione,st.mia_squadra,st.squadre,st.classifica_squadre,st.mia_posizione,st.distanza_sopra,st.moltiplicatore_prossima,st.scudo_attivo,st.mio_forziere,st.puo_aprire_forziere,st.forzieri_aperti]);
+   const k2=JSON.stringify([st.stato,st.idx,st.domanda&&st.domanda.n_risposte,st.n_partecipanti,st.mio_punteggio,st.domanda&&st.domanda.mia_risposta,st.partecipanti,st.classifica,st.modalita_gioco,st.modalita_squadre,st.squadre_calcolo,st.modalita_precisione,st.mia_squadra,st.squadre,st.classifica_squadre,st.mia_posizione,st.distanza_sopra,st.moltiplicatore_prossima,st.scudo_attivo,st.mio_forziere,st.puo_aprire_forziere,st.forzieri_aperti,st.mie_scatole,st.mia_serie_torre,st.mio_x2_torre,st.mio_torre_delta,st.mia_carta_torre,st.puo_scegliere_carta_torre,st.torre_carte_round]);
    // lo staff sta scrivendo i nomi delle squadre: non ridisegnare sotto le dita
    if(v.ruolo==='staff'&&v.disegnato&&v.el.contains(document.activeElement)&&document.activeElement.closest('[data-sqbox]')&&document.activeElement.matches('input[type=text],input:not([type]),[data-sqn]')){v.st=st;return}
    v.st=st;if(v.ultimo!==k2||!v.disegnato){v.ultimo=k2;await disegna()}void k}catch(e){if(V===v&&!v.disegnato){v.el.innerHTML=testa('')+'<div class="qz-body"><div class="qz-msg ko">'+esc(msg(e))+'</div><button class="qz-btn sec" data-qz-x>Chiudi</button></div>';lega()}}}
@@ -266,7 +266,7 @@ const QUIZ=(()=>{
     [1,2,3].map(n=>{const scelto=+mf.scelta===n;
      if(scelto)return '<div class="qz-fz-card open '+ef.cls+(animOpen?' qz-anim':'')+'">'+fzSvgAperto(ef.short)+'<div><div class="qz-fz-big">'+esc(ef.lbl)+'</div><div class="qz-fz-sub">'+esc(mf.dettaglio||'')+'</div></div></div>';
      return '<div class="qz-fz-card dim">'+fzSvgChiuso()+'<div><div class="qz-fz-lbl">Forziere '+n+'</div><small>Non scelto</small></div></div>'}).join('')+
-    '</div>'+statoForzieriBadgeHtml(st)+FZ_NOTA+'</div>'}
+    '</div>'+statoForzieriBadgeHtml(st)+statoTorreBadgeHtml(st)+FZ_NOTA+'</div>'}
   if(!st.puo_aprire_forziere)return '<div class="qz-fz-box">'+statoForzieriBadgeHtml(st)+FZ_NOTA+'</div>';
   const rem=V&&V.fzKey===fk?Math.max(0,Math.ceil((V.fzScad-Date.now())/1000)):7;
   const pc=V&&V.fzKey===fk?Math.max(0,Math.min(100,((V.fzScad-Date.now())/7000)*100)):100;
@@ -301,6 +301,83 @@ const QUIZ=(()=>{
    if(ms<=0&&!v.fzBusy){clearInterval(v.fzTimer);v.fzTimer=null;apriForziere(1+Math.floor(Math.random()*3))}};
   aggTimer();v.fzTimer=setInterval(aggTimer,200)}
 
+
+ // ---------- v41.37.0: Modalità Torre di Scatole ----------
+ const TR_NOTA='<p class="qz-fz-nota"><b>Solo per la serata:</b> scatole e Carte Bonus valgono solo per la classifica della serata · l\x27EXP resta sulle risposte giuste.</p>';
+ const TR_COLS=['#E5484D','#f2b134','#2563EB','#10B981','#E59500','#7c4dbe','#2a9d8f','#e76f51'];
+ const TR_CARTE=[
+  {id:'x2',tit:'Scatola Gigante ×2',desc:'La prossima risposta giusta vale 2 scatole'},
+  {id:'scudo',tit:'Scudo anti-crollo',desc:'Blocca il prossimo crollo o un furto (non cumulabile)'},
+  {id:'ruba',tit:'Ruba 1 scatola',desc:'Sottrae 1 scatola al 1° in classifica (o al 2° se sei già 1°)'}
+ ];
+ function trScudoSvg(){return '<svg class="qz-tr-sh" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1.5l9.5 3.4v8.2c0 6-4 10.8-9.5 13.4C6.5 23.9 2.5 19.1 2.5 13.1V4.9z" fill="#ffd76a" stroke="#8a5a10" stroke-width="1.6"/><path d="M7.5 13.5l3.2 3.2 6-6.4" fill="none" stroke="#14254a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
+ function statoTorreBadgeHtml(st){if(!st||st.modalita_gioco!=='torre')return '';
+  let s='<span class="qz-tag qz-tag-torre">'+(+st.mie_scatole||0)+' '+(+st.mie_scatole===1?'scatola':'scatole')+'</span>';
+  if(+st.mia_serie_torre>0)s+='<span class="qz-tag qz-fx-blue">Serie '+st.mia_serie_torre+'/2</span>';
+  if(st.mio_x2_torre)s+='<span class="qz-tag qz-fx-gold">×2 pronto</span>';
+  if(st.scudo_attivo)s+='<span class="qz-tag qz-fx-shield">Scudo attivo</span>';
+  return '<div class="qz-fz-stato">'+s+'</div>'}
+ function torrePlayHtml(st){if(!st||st.modalita_gioco!=='torre'||!st.domanda||st.domanda.tipo==='sondaggio')return '';
+  const mc=st.mia_carta_torre;const tk=st.id+':'+st.idx;
+  const ev=st.mio_torre_evento||'';const d=+st.mio_torre_delta||0;
+  const evHtml=ev==='scudo'?'<div class="qz-msg ok">Lo Scudo anti-crollo ha salvato la tua torre!</div>'
+   :d>0?'<div class="qz-msg ok">+'+d+' '+(d===1?'scatola':'scatole')+' sulla tua torre (totale: '+(+st.mie_scatole||0)+')</div>'
+   :d<0?'<div class="qz-msg ko">−'+Math.abs(d)+' scatola dalla tua torre (totale: '+(+st.mie_scatole||0)+')</div>':'';
+  if(mc&&mc.carta){
+   const lbl=mc.carta==='x2'?'Scatola Gigante ×2':mc.carta==='scudo'?'Scudo anti-crollo':'Ruba 1 scatola';
+   return '<div class="qz-fz-box">'+evHtml+'<div class="qz-fz-head"><b>Carta Bonus giocata'+(mc.auto_scelta?' (automatica)':'')+'</b></div>'+
+    '<div class="qz-fz-res gold"><b>'+esc(lbl)+'</b><span>'+esc(mc.dettaglio||'')+'</span></div>'+statoTorreBadgeHtml(st)+TR_NOTA+'</div>'}
+  if(!st.puo_scegliere_carta_torre)return '<div class="qz-fz-box">'+evHtml+statoTorreBadgeHtml(st)+TR_NOTA+'</div>';
+  const rem=V&&V.trKey===tk?Math.max(0,Math.ceil((V.trScad-Date.now())/1000)):8;
+  const pc=V&&V.trKey===tk?Math.max(0,Math.min(100,((V.trScad-Date.now())/8000)*100)):100;
+  return '<div class="qz-fz-box" data-tr-box>'+evHtml+'<div class="qz-fz-head"><b>Carta Bonus sbloccata!</b><span>'+(mc&&mc.soggetto_tipo==='squadra'?'Scegli tu per la squadra (1 di 3 carte scoperte)':'2 giuste di fila: scegli 1 di 3 carte scoperte')+'</span></div>'+
+   '<div class="qz-fz-trow"><span>Tempo</span><div class="qz-fz-bar"><i data-tr-bar style="width:'+pc.toFixed(1)+'%"></i></div><b data-tr-sec>'+rem+' s</b></div>'+
+   '<div class="qz-tr-cards">'+TR_CARTE.map(cc=>'<button type="button" class="qz-tr-card" data-tr-c="'+cc.id+'"><b>'+esc(cc.tit)+'</b><small>'+esc(cc.desc)+(cc.id==='scudo'&&st.scudo_attivo?' (già attivo)':'')+'</small></button>').join('')+'</div>'+TR_NOTA+'</div>'}
+ async function scegliCartaTorre(carta){if(!V||V.trBusy)return;const v=V;v.trBusy=true;clearInterval(v.trTimer);v.trTimer=null;
+  v.el.querySelectorAll('[data-tr-c]').forEach(b=>b.disabled=true);
+  try{await rpc('quiz_torre_carta_scegli',{p_sessione:v.sid,p_carta:carta||null});
+   if(V!==v)return;v.ultimo=null;await aggiorna()}
+  catch(e){if(V===v){err(e);v.el.querySelectorAll('[data-tr-c]').forEach(b=>b.disabled=false)}}
+  finally{if(V===v)v.trBusy=false}}
+ function legaTorrePlay(st){if(!V)return;
+  if(!st||st.modalita_gioco!=='torre'||st.stato!=='risposta_chiusa'||!st.puo_scegliere_carta_torre){
+   clearInterval(V.trTimer);V.trTimer=null;if(!st||st.stato!=='risposta_chiusa')V.trKey=null;return}
+  const tk=st.id+':'+st.idx;
+  if(V.trKey!==tk){V.trKey=tk;V.trScad=Date.now()+8000;V.trBusy=false}
+  V.el.querySelectorAll('[data-tr-c]').forEach(b=>b.onclick=()=>scegliCartaTorre(b.dataset.trC));
+  clearInterval(V.trTimer);const v=V;
+  const agg=()=>{if(V!==v||!v.st||v.st.stato!=='risposta_chiusa'||!v.st.puo_scegliere_carta_torre){clearInterval(v.trTimer);v.trTimer=null;return}
+   const ms=Math.max(0,v.trScad-Date.now());
+   const bar=v.el.querySelector('[data-tr-bar]');if(bar)bar.style.width=(ms/80).toFixed(1)+'%';
+   const sec=v.el.querySelector('[data-tr-sec]');if(sec)sec.textContent=Math.ceil(ms/1000)+' s';
+   if(ms<=0&&!v.trBusy){clearInterval(v.trTimer);v.trTimer=null;scegliCartaTorre(null)}};
+  agg();v.trTimer=setInterval(agg,200)}
+ function torreProjHtml(st,anim){if(!st||st.modalita_gioco!=='torre')return '';
+  const sq=!!st.modalita_squadre;
+  const lista=sq?(st.classifica_squadre||[]):(st.classifica||[]).slice(0,8);
+  const maxSc=Math.max(1,...lista.map(x=>+x.scatole||0));
+  const visMax=Math.min(10,Math.max(5,maxSc));
+  const carte=st.torre_carte_round||[];
+  const cols=lista.map((x,idx)=>{
+   const sc=+x.scatole||0;const vis=Math.min(sc,visMax);
+   const d=sq?(+x.ultimo_delta||0):(+x.torre_ultimo_delta||0);
+   const ev=sq?(x.ultimo_evento||''):(x.torre_ultimo_evento||'');
+   const x2=sq?!!x.x2_attivo:!!x.torre_x2;
+   const sh=!!x.scudo_attivo;
+   const bdg=ev==='scudo'?'<div class="qz-tr-bdg gold'+(anim?' qz-anim':'')+'">Scudo!</div>'
+    :d>=2?'<div class="qz-tr-bdg gold'+(anim?' qz-anim':'')+'">+'+d+' ×2!</div>'
+    :d===1?'<div class="qz-tr-bdg ok'+(anim?' qz-anim':'')+'">+1</div>'
+    :d<0?'<div class="qz-tr-bdg red'+(anim?' qz-anim':'')+'">−'+Math.abs(d)+' scatola</div>'
+    :x2?'<div class="qz-tr-bdg gold">×2 pronto</div>':'<div class="qz-tr-bdg ghost">·</div>';
+   const boxes=[];
+   for(let i=0;i<vis;i++){const bc=sq?coloreSq(x.colore):TR_COLS[(idx+i)%TR_COLS.length];boxes.push('<div class="qz-tr-box" style="--bc:'+bc+'"><span></span></div>')}
+   const extra=sc>vis?'<div class="qz-tr-extra">+'+(sc-vis)+'</div>':'';
+   const topVis=sq?'<div class="qz-tr-sqdot" style="background:'+coloreSq(x.colore)+'">'+esc((x.nome||'S').slice(0,2).toUpperCase())+'</div>':avHtml(x,'qz-tr-av');
+   return '<div class="qz-tr-col">'+bdg+'<div class="qz-tr-topper"><div class="qz-tr-avw">'+topVis+(sh?trScudoSvg():'')+'</div><div class="qz-tr-nm">'+esc(x.nome)+'</div><div class="qz-tr-sc">'+sc+' '+(sc===1?'scatola':'scatole')+'</div></div><div class="qz-tr-stack">'+boxes.join('')+extra+'</div><div class="qz-tr-base">'+x.pos+'°</div></div>'});
+  const feed=carte.length?'<div class="qz-fz-feed" style="margin-top:8px">'+carte.slice(0,8).map(c=>'<div class="qz-fz-row">'+avHtml(c,'qz-av-sm')+'<span class="qz-fz-nm">'+esc(c.nome)+'</span><span class="qz-fz-fx gold">'+esc(c.dettaglio||c.carta)+'</span></div>').join('')+'</div>':'';
+  return '<div class="qz-tr-proj"><div class="qz-fz-phead"><b>Torre di Scatole'+(sq?' · Squadre':' · Top '+lista.length)+'</b><span class="qz-tag qz-tag-torre">Vince chi ha più scatole</span></div>'+
+   '<div class="qz-tr-arena">'+(cols.join('')||'<p class="qz-muted">Nessun partecipante.</p>')+'</div><div class="qz-tr-floor"></div>'+feed+TR_NOTA+'</div>'}
+
  // squadre e precisione
  const nomeSq=(st,id)=>{const s=(st.squadre||[]).find(x=>x.id===id);return s?s.nome:''};
  const coloreSq=c=>/^#[0-9A-Fa-f]{6}$/.test(c||'')?c:'#888';
@@ -318,11 +395,15 @@ const QUIZ=(()=>{
   const col=p=>{const xs=by(p);const coppa=p===1&&xs.length?'<img class="qz-coppa" src="img/ricompense/icone/coppa.svg" alt="" aria-hidden="true">':'';
    return '<div class="qz-pd p'+p+'" style="--sq:'+coloreSq(xs[0]&&xs[0].colore)+'"><div class="qz-pinfo">'+coppa+'<div class="qz-pn">'+(xs.map(x=>esc(x.nome)).join('<br>')||'—')+'</div><div class="qz-pp">'+(xs[0]?(somma?xs[0].totale+' punti':'media '+xs[0].media):'')+'</div></div><div class="qz-pb">'+p+'</div></div>'};
   return '<div class="qz-podio qz-podio-sq'+(anim?' qz-anim':'')+'">'+col(2)+col(1)+col(3)+'</div>'}
- function squadreStaffHtml(st){if(st.stato!=='bozza'&&st.stato!=='lobby')return '';const att=!!st.modalita_squadre;const prec=!!st.modalita_precisione;const calc=st.squadre_calcolo==='somma'?'somma':'media';const mod=st.modalita_gioco==='forzieri'?'forzieri':'classica';
+ function squadreStaffHtml(st){if(st.stato!=='bozza'&&st.stato!=='lobby')return '';const att=!!st.modalita_squadre;const prec=!!st.modalita_precisione;const calc=st.squadre_calcolo==='somma'?'somma':'media';const mod=st.modalita_gioco||'classica';
   const sq=(V.sqEdit&&V.sqEdit.length?V.sqEdit:(st.squadre&&st.squadre.length?st.squadre:[{id:'rosso',nome:'Rosso',colore:'#E5484D'},{id:'blu',nome:'Blu',colore:'#2563EB'},{id:'oro',nome:'Oro',colore:'#f2b134'},{id:'verde',nome:'Verde',colore:'#10B981'}]));
-  return '<div class="qz-sqcfg" data-sqbox><div class="qz-mod-lbl">Modalità di gioco</div><div class="qz-sqcalc" role="radiogroup" aria-label="Modalità di gioco">'+
-   '<label class="'+(mod==='classica'?'on':'')+'"><input type="radio" name="qzmodgioco" value="classica"'+(mod==='classica'?' checked':'')+'> Classica</label>'+
-   '<label class="'+(mod==='forzieri'?'on':'')+'"><input type="radio" name="qzmodgioco" value="forzieri"'+(mod==='forzieri'?' checked':'')+'> Forzieri &amp; Imprevisti</label></div>'+
+  const MODS=[
+   {id:'classica',t:'Classica',d:'Punti per risposta giusta (con o senza bonus velocità).'},
+   {id:'forzieri',t:'Forzieri & Imprevisti',d:'Chi indovina apre 1 di 3 forzieri coperti con premi o imprevisti per la serata.'},
+   {id:'torre',t:'Torre di Scatole',d:'+1 scatola se indovini, −1 se sbagli, Carta Bonus ogni 2 giuste di fila.'}
+  ];
+  return '<div class="qz-sqcfg" data-sqbox><div class="qz-mod-lbl">Modalità di gioco</div><div class="qz-mod-list" role="radiogroup" aria-label="Modalità di gioco">'+
+   MODS.map(m=>'<label class="qz-mod-opt'+(mod===m.id?' on':'')+'"><input type="radio" name="qzmodgioco" value="'+m.id+'"'+(mod===m.id?' checked':'')+'><span><b>'+esc(m.t)+'</b><small>'+esc(m.d)+'</small></span></label>').join('')+'</div>'+
    '<label class="qz-ckt"><input type="checkbox" data-precatt'+(prec?' checked':'')+'> Modalità Precisione <small style="opacity:.8;font-weight:500">(senza bonus velocità)</small></label>'+
    '<label class="qz-ckt"><input type="checkbox" data-sqatt'+(att?' checked':'')+'> Modalità Squadre</label>'+
    (att?'<div class="qz-sqcalc" role="radiogroup" aria-label="Calcolo punteggio squadre">'+
@@ -377,15 +458,16 @@ const QUIZ=(()=>{
     '<div class="qz-center" style="display:flex;gap:24px;justify-content:center;align-items:center;flex-wrap:wrap"><div class="qz-code"><small>Codice stanza</small><b style="font-size:56px">'+esc(st.codice_stanza||'')+'</b></div>'+(st.codice_stanza?'<div class="qz-qr">'+QR.svg(link)+'</div>':'')+'</div>'+
     '<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+badgeModHtml(st)+'</p>'+
     (st.modalita_squadre&&st.stato==='lobby'?squadreLobbyHtml(st,true):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>lobbyChip(p)).join('')+'</div>')}
-  else if(st.stato==='domanda_aperta'&&d){b='<div class="qz-center"><div class="qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?'<span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':'')+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">Punti doppi ×2</span>':'')+(d.scommessa?'<span class="qz-tag">Scommessa</span>':'')+'</div></div><div class="qz-q">'+esc(d.testo)+'</div>'+
+  else if(st.stato==='domanda_aperta'&&d){b='<div class="qz-center"><div class="qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?'<span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':st.modalita_gioco==='torre'?'<span class="qz-tag qz-tag-torre">Torre di Scatole</span>':'')+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">Punti doppi ×2</span>':'')+(d.scommessa?'<span class="qz-tag">Scommessa</span>':'')+'</div></div><div class="qz-q">'+esc(d.testo)+'</div>'+
     '<div class="qz-mid">'+timerHtml()+(d.tipo==='pin'?(await pinHtml(d,{})):((await imgHtml(d))||'<div></div>'))+'<div class="qz-count"><b>'+d.n_risposte+' / '+st.n_partecipanti+'</b><small>risposte</small></div></div>'+
     (d.tipo==='multipla_tutti'?'<p class="qz-muted">Si possono scegliere più risposte</p>':'')+
     (speciale(d)?(d.tipo==='pin'?'<p class="qz-center qz-muted">Tocca l\'immagine sul telefono per mettere il pin</p>':d.tipo==='stima'?'<p class="qz-center">Scegli un valore tra <b>'+fmtN((d.config||{}).min)+unita(d)+'</b> e <b>'+fmtN((d.config||{}).max)+unita(d)+'</b> sul telefono</p>'
       :'<ul class="qz-ord ris mescolati">'+mescolaVista(d).map(k=>'<li class="qz-ordi"><span class="qz-t">'+esc(d.opzioni[k])+'</span></li>').join('')+'</ul><p class="qz-center qz-muted">Metti gli elementi nell\'ordine giusto sul telefono</p>'):tessere(d,{}))}
-  else if(st.stato==='risposta_chiusa'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?' <span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':'')+'</div><div class="qz-q">'+esc(d.testo)+'</div>'+
+  else if(st.stato==='risposta_chiusa'&&d){b='<div class="qz-center"><span class="qz-tag">'+esc(nD)+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?' <span class="qz-tag qz-tag-forz">Forzieri &amp; Imprevisti</span>':st.modalita_gioco==='torre'?' <span class="qz-tag qz-tag-torre">Torre di Scatole</span>':'')+'</div><div class="qz-q">'+esc(d.testo)+'</div>'+
     (speciale(d)?await specialeRisultati(d,null):(await imgHtml(d))+barre(d,anim)+
-    (d.tipo==='sondaggio'?'<p class="qz-muted">Sondaggio: nessuna risposta giusta</p>':'<p class="qz-center">Risposta giusta: <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></p>'))+forzieriProjHtml(st)}
+    (d.tipo==='sondaggio'?'<p class="qz-muted">Sondaggio: nessuna risposta giusta</p>':'<p class="qz-center">Risposta giusta: <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></p>'))+forzieriProjHtml(st)+torreProjHtml(st,anim)}
   else if(st.stato==='classifica'){b='<div class="qz-big">'+(st.modalita_squadre&&st.classifica_squadre?'Classifica a squadre':'Classifica')+'</div><div class="qz-center"><span class="qz-tag">'+esc(nD)+'</span>'+badgeModHtml(st)+'</div>'+
+    (st.modalita_gioco==='torre'?torreProjHtml(st,anim):'')+
     (st.modalita_squadre&&st.classifica_squadre?classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo)+'<div class="qz-center"><span class="qz-tag">Classifica individuale</span></div>':'')+classificaHtml(st.classifica,st.modalita_squadre?5:8)}
   else if(st.stato==='conclusa'){b=coriandoli(anim)+(st.modalita_squadre&&st.podio_squadre?'<div class="qz-big">Podio delle squadre</div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo)+'<div class="qz-big">Podio individuale</div>':'<div class="qz-big">Podio finale</div>')+podio(st.podio||st.classifica,anim)+'<div style="max-width:600px;margin:auto;width:100%">'+classificaHtml(st.classifica,10)+'</div>'}
   V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>'+barraProj(st);legaProj()}
@@ -430,19 +512,19 @@ const QUIZ=(()=>{
   else if(st.stato==='lobby')b='<div class="qz-big">'+esc(st.titolo)+'</div><div class="qz-msg">Sei dentro! Aspetta che lo staff inizi.</div>'+(st.partecipo?sceltaSquadraHtml(st):'')+'<p class="qz-center"><b>'+st.n_partecipanti+'</b> '+(st.n_partecipanti===1?'partecipante':'partecipanti')+badgeModHtml(st)+'</p>'+
     (st.modalita_squadre?squadreLobbyHtml(st,false):'<div class="qz-lobby">'+(st.partecipanti||[]).map(p=>lobbyChip(p)).join('')+'</div>');
   else if(st.stato==='domanda_aperta'&&d){const mia=haRisposto(d);if(V.selD!==d.id){V.selD=d.id;V.sel=new Set();V.sc='normale'}
-   b='<div class="qz-dhead">'+timerHtml()+'<div class="qz-dhead-t qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">Domanda '+(st.idx+1)+'/'+st.n_domande+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?'<span class="qz-tag qz-tag-forz">Forzieri</span>':'')+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">×2</span>':'')+(d.scommessa&&d.tipo!=='sondaggio'?'<span class="qz-tag">Scommessa</span>':'')+'</div></div>'+statoForzieriBadgeHtml(st)+
+   b='<div class="qz-dhead">'+timerHtml()+'<div class="qz-dhead-t qz-tipo-banner'+(anim?' qz-anim':'')+'"><span class="qz-tag">Domanda '+(st.idx+1)+'/'+st.n_domande+' · '+esc(TIPI[d.tipo]||'')+'</span>'+(st.modalita_gioco==='forzieri'?'<span class="qz-tag qz-tag-forz">Forzieri</span>':st.modalita_gioco==='torre'?'<span class="qz-tag qz-tag-torre">Torre</span>':'')+(st.modalita_precisione?'<span class="qz-tag qz-tag-prec">Precisione</span>':'')+(d.punti_doppi?'<span class="qz-tag">×2</span>':'')+(d.scommessa&&d.tipo!=='sondaggio'?'<span class="qz-tag">Scommessa</span>':'')+'</div></div>'+statoForzieriBadgeHtml(st)+
     '<div class="qz-q">'+esc(d.testo)+'</div>'+(d.tipo==='pin'?'':(await imgHtml(d)));
    if(!mia)b+=spiegazioneHtml(d,V.spieg)+scommessaHtml(d,V.sc);
    if(mia)b+='<div class="qz-msg ok">Risposta inviata! Aspetta che lo staff chiuda la domanda.</div>'+(speciale(d)?await specialePlay(st,d):tessere(d,{dis:true,mia:Array.isArray(d.mia_risposta)?d.mia_risposta.map(Number):[]}));
    else if(speciale(d))b+=await specialePlay(st,d);
    else{b+=tessere(d,{sel:V.sel});if(d.tipo==='multipla_tutti')b+='<button class="qz-btn" data-qz-conf'+(V.sel.size?'':' disabled')+'>Conferma</button>'}}
-  else if(st.stato==='risposta_chiusa'&&d){b=esitoHtml(d,st,anim)+forzieriPlayHtml(st)+'<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,d.mia_risposta):barre(d,anim))}
+  else if(st.stato==='risposta_chiusa'&&d){b=esitoHtml(d,st,anim)+forzieriPlayHtml(st)+torrePlayHtml(st)+'<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,d.mia_risposta):barre(d,anim))}
   else if(st.stato==='classifica')b='<div class="qz-big">Classifica</div>'+(st.mia_posizione?'<div class="qz-fb">'+posPillHtml(st)+'</div>':'')+
     (st.modalita_squadre&&st.classifica_squadre?'<div class="qz-center"><b>Classifica a squadre</b></div>'+classificaSquadreHtml(st.classifica_squadre,st.squadre_calcolo):'')+classificaHtml(st.classifica,5);
   else if(st.stato==='conclusa')b=coriandoli(anim)+'<div class="qz-big">Quiz concluso!</div>'+(st.mia_posizione?'<div class="qz-msg">Sei al '+st.mia_posizione+'° posto · '+st.mio_punteggio+' punti · '+st.mie_giuste+' '+(st.mie_giuste===1?'risposta giusta':'risposte giuste')+'</div>':'')+
     (st.modalita_squadre&&st.podio_squadre?'<div class="qz-center"><b>Podio delle squadre</b></div>'+podioSquadre(st.podio_squadre,anim,st.squadre_calcolo)+classificaSquadreHtml(st.classifica_squadre||st.podio_squadre,st.squadre_calcolo):'')+podio(st.podio||st.classifica,anim);
   V.el.innerHTML=h+'<div class="qz-body">'+b+'</div>';
-  legaSceltaSquadra();legaForzieriPlay(st);
+  legaSceltaSquadra();legaForzieriPlay(st);legaTorrePlay(st);
   const dd=st.domanda;
   if(st.stato==='domanda_aperta'&&dd&&!haRisposto(dd)){legaSpiegazione(V.el,dd,V.spieg);legaScommessa(V.el,()=>V.sc,v=>{V.sc=v});
    if(speciale(dd))legaSpecialePlay(dd);
@@ -470,7 +552,7 @@ const QUIZ=(()=>{
      :'<div class="qz-staff-corr">Risposta giusta (solo staff): <b>'+(d.corrette||[]).map(i=>L[i]+' · '+esc(d.opzioni[i])).join(' + ')+'</b></div>')+
     '<div class="qz-actions"><button class="qz-btn red" data-qz-a="chiudi">Chiudi domanda e mostra risposta</button>'+proj+'<button class="qz-btn sec" data-qz-a="concludi">Termina il quiz</button></div>'}
   else if(st.stato==='risposta_chiusa'&&d){const ultima=st.idx+1>=st.n_domande;
-   b+='<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,null):barre(d,anim))+forzieriProjHtml(st)+sq+'<div class="qz-actions"><button class="qz-btn" data-qz-a="classifica">Mostra classifica / Podio</button>'+
+   b+='<div class="qz-q">'+esc(d.testo)+'</div>'+(speciale(d)?await specialeRisultati(d,null):barre(d,anim))+forzieriProjHtml(st)+torreProjHtml(st,anim)+sq+'<div class="qz-actions"><button class="qz-btn" data-qz-a="classifica">Mostra classifica / Podio</button>'+
     (ultima?'<button class="qz-btn red" data-qz-a="concludi">Termina e mostra il podio finale</button>':'<button class="qz-btn sec" data-qz-a="prossima">Prossima domanda</button>')+proj+'</div>'}
   else if(st.stato==='classifica'){const ultima=st.idx+1>=st.n_domande;b+=sq+'<div class="qz-big">Classifica</div>'+classificaHtml(st.classifica,10)+'<div class="qz-actions">'+
     (ultima?'<button class="qz-btn red" data-qz-a="concludi">Termina e mostra il podio finale</button>':'<button class="qz-btn" data-qz-a="prossima">Prossima domanda</button>')+proj+'</div>'}
